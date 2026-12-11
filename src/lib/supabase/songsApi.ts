@@ -179,13 +179,67 @@ export async function updateSongInDb(
   return dbSongToApp(data as DbSongRow)
 }
 
+async function resolveSongUuid(
+  orgId: string,
+  appSongId: string,
+): Promise<string | null> {
+  const bySlug = await songUuidBySlug(orgId, appSongId)
+  if (bySlug) return bySlug
+  if (!supabase) return null
+  const { data } = await supabase
+    .from('gs_songs')
+    .select('id')
+    .eq('organization_id', orgId)
+    .eq('id', appSongId)
+    .maybeSingle()
+  return data?.id ?? null
+}
+
 export async function deleteSongFromDb(slug: string): Promise<void> {
   if (!supabase) throw new Error('Not connected')
   const orgId = await getActiveOrganizationId()
-  const uuid = await songUuidBySlug(orgId, slug)
+  const uuid = await resolveSongUuid(orgId, slug)
   if (!uuid) throw new Error('Song not found')
   const { error } = await supabase.from('gs_songs').delete().eq('id', uuid)
   if (error) throw new Error(error.message)
+}
+
+export type DeleteSongsResult = {
+  removed: string[]
+  failed: Array<{ id: string; message: string }>
+}
+
+export async function deleteSongsFromDb(
+  songIds: string[],
+): Promise<DeleteSongsResult> {
+  if (!supabase) throw new Error('Not connected')
+  if (songIds.length === 0) return { removed: [], failed: [] }
+  const orgId = await getActiveOrganizationId()
+  const removed: string[] = []
+  const failed: DeleteSongsResult['failed'] = []
+
+  for (const id of songIds) {
+    try {
+      const uuid = await resolveSongUuid(orgId, id)
+      if (!uuid) {
+        failed.push({ id, message: 'Song not found' })
+        continue
+      }
+      const { error } = await supabase.from('gs_songs').delete().eq('id', uuid)
+      if (error) {
+        failed.push({ id, message: error.message })
+        continue
+      }
+      removed.push(id)
+    } catch (e) {
+      failed.push({
+        id,
+        message: e instanceof Error ? e.message : 'Delete failed',
+      })
+    }
+  }
+
+  return { removed, failed }
 }
 
 export async function resolveSongUuidsBySlugs(

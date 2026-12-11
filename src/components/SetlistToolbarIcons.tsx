@@ -138,6 +138,30 @@ export function IconSongLibrary() {
   )
 }
 
+export function IconEditSetlist() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M5 19h3.8l9.7-9.7-3.8-3.8L5 15.2V19z"
+        fill="currentColor"
+        opacity="0.22"
+      />
+      <path
+        d="M5 19h3.8l9.7-9.7-3.8-3.8L5 15.2V19z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M14.5 6.5l3 3"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 export function IconNewSong() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>

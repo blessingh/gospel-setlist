@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ChangeEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { SongFavoriteButton } from '../components/SongFavoriteButton'
 import { SONG_CATALOG_KEYS } from '../lib/chords/keys'
@@ -21,7 +21,8 @@ export function SongLibraryPage() {
   const setlistId = searchParams.get('setlistId')
   const fromSetlist = searchParams.get('from') === 'setlist' && setlistId
   const { user } = useAuth()
-  const { songs, loading, error, toggleSongFavorite } = useSongs()
+  const { songs, loading, error, toggleSongFavorite, removeSongs } =
+    useSongs()
   const { setlists, addSongToSetlist, canEditSetlist } = useSetlists()
   const setlist = setlistId ? setlists.find((s) => s.id === setlistId) : undefined
   const canAddToSetlist =
@@ -33,6 +34,10 @@ export function SongLibraryPage() {
     language: 'all',
     key: 'all',
   })
+  const [selectMode, setSelectMode] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
+  const [bulkDeleting, setBulkDeleting] = useState(false)
+  const [bulkMessage, setBulkMessage] = useState<string | null>(null)
 
   useDocumentTitle('Song library')
 
@@ -48,6 +53,88 @@ export function SongLibraryPage() {
       return matchesSongQuery(song, filters.query)
     })
   }, [filters, songs, tab])
+
+  const filteredIds = useMemo(
+    () => filtered.map((s) => s.id),
+    [filtered],
+  )
+
+  const allFilteredSelected =
+    filtered.length > 0 && filteredIds.every((id) => selectedIds.has(id))
+  const someFilteredSelected =
+    !allFilteredSelected && filteredIds.some((id) => selectedIds.has(id))
+
+  function exitSelectMode() {
+    setSelectMode(false)
+    setSelectedIds(new Set())
+    setBulkMessage(null)
+  }
+
+  function toggleSongSelected(songId: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(songId)) next.delete(songId)
+      else next.add(songId)
+      return next
+    })
+  }
+
+  function onSelectAllChange(e: ChangeEvent<HTMLInputElement>) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (e.target.checked) {
+        for (const id of filteredIds) next.add(id)
+      } else {
+        for (const id of filteredIds) next.delete(id)
+      }
+      return next
+    })
+  }
+
+  async function deleteSelected() {
+    const ids = [...selectedIds]
+    if (ids.length === 0) return
+    if (
+      !window.confirm(
+        `Remove ${ids.length} song${ids.length === 1 ? '' : 's'} from the library? Songs used on setlists may not delete. This cannot be undone.`,
+      )
+    ) {
+      return
+    }
+    setBulkDeleting(true)
+    setBulkMessage(null)
+    try {
+      const { removed, failed } = await removeSongs(ids)
+      setSelectedIds((prev) => {
+        const next = new Set(prev)
+        for (const id of removed) next.delete(id)
+        return next
+      })
+      if (failed.length === 0) {
+        setBulkMessage(
+          `Removed ${removed.length} song${removed.length === 1 ? '' : 's'}.`,
+        )
+        if (removed.length === ids.length) {
+          exitSelectMode()
+        }
+      } else if (removed.length === 0) {
+        setBulkMessage(
+          failed[0]?.message.includes('violates foreign key') ||
+            failed[0]?.message.toLowerCase().includes('restrict')
+            ? 'Could not delete — remove these songs from setlists first.'
+            : failed.map((f) => f.message).join(' · '),
+        )
+      } else {
+        setBulkMessage(
+          `Removed ${removed.length}; ${failed.length} could not be deleted (often still on a setlist).`,
+        )
+      }
+    } catch (e) {
+      setBulkMessage(e instanceof Error ? e.message : 'Delete failed')
+    } finally {
+      setBulkDeleting(false)
+    }
+  }
 
   async function addToSetlist(songId: string) {
     if (!setlistId) return
@@ -83,11 +170,74 @@ export function SongLibraryPage() {
       </div>
 
       {admin && (
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          <Link to="/songs/new" className="btn-primary px-4 py-2 text-sm">
-            Add song
-          </Link>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {selectMode ? (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="size-4 shrink-0"
+                  checked={allFilteredSelected}
+                  ref={(el) => {
+                    if (el) el.indeterminate = someFilteredSelected
+                  }}
+                  onChange={onSelectAllChange}
+                  disabled={filtered.length === 0 || bulkDeleting}
+                  aria-label="Select all songs in this list"
+                />
+                <span className="text-label">
+                  {selectedIds.size > 0
+                    ? `${selectedIds.size} selected`
+                    : 'Select songs'}
+                </span>
+              </label>
+              <button
+                type="button"
+                className="btn-danger px-3 py-1.5 text-sm"
+                disabled={selectedIds.size === 0 || bulkDeleting}
+                onClick={() => void deleteSelected()}
+              >
+                {bulkDeleting ? 'Removing…' : 'Delete selected'}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary px-3 py-1.5 text-sm"
+                disabled={bulkDeleting}
+                onClick={exitSelectMode}
+              >
+                Done
+              </button>
+            </div>
+          ) : (
+            <span />
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {!selectMode && (
+              <button
+                type="button"
+                className="btn-secondary px-4 py-2 text-sm"
+                onClick={() => {
+                  setSelectMode(true)
+                  setBulkMessage(null)
+                }}
+              >
+                Select
+              </button>
+            )}
+            <Link to="/songs/new" className="btn-primary px-4 py-2 text-sm">
+              Add song
+            </Link>
+          </div>
         </div>
+      )}
+
+      {admin && bulkMessage && (
+        <p
+          className="banner banner--info text-sm"
+          role="status"
+        >
+          {bulkMessage}
+        </p>
       )}
 
       <div
@@ -181,9 +331,30 @@ export function SongLibraryPage() {
           return (
             <li key={song.id}>
               <div className="flex items-stretch gap-2">
+                {admin && selectMode && (
+                  <label className="flex cursor-pointer items-center pl-3">
+                    <input
+                      type="checkbox"
+                      className="size-4 shrink-0"
+                      checked={selectedIds.has(song.id)}
+                      disabled={bulkDeleting}
+                      aria-label={`Select ${song.titleTa ?? song.titleEn ?? 'song'}`}
+                      onChange={() => toggleSongSelected(song.id)}
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  </label>
+                )}
                 <Link
                   to={`/songs/${song.id}`}
                   className="song-list-row min-w-0 flex-1 px-4 py-3 transition"
+                  onClick={
+                    admin && selectMode
+                      ? (e) => {
+                          e.preventDefault()
+                          toggleSongSelected(song.id)
+                        }
+                      : undefined
+                  }
                 >
                   <div className="font-medium">
                     <span

@@ -8,21 +8,28 @@ import {
   findSetlistInCatalog,
   getSetlistCatalogSnapshot,
   patchSetlistCatalog,
+  removeSetlistFromCatalog,
   subscribeSetlistCatalog,
   updateSetlistInCatalog,
   upsertSetlistInCatalog,
 } from '../lib/cache/setlistCatalogMemory'
 import { useAuth } from '../lib/auth/AuthProvider'
-import { isAdmin } from '../lib/auth/roles'
-import type { CreateSetlistInput } from '../lib/setlists/types'
+import { isAdmin, isViewer } from '../lib/auth/roles'
+import type {
+  CreateSetlistInput,
+  UpdateSetlistInput,
+} from '../lib/setlists/types'
 import type { SetlistScope } from '../types/setlist'
 import {
   addSongToSetlistInDb,
   reorderSetlistSongsInDb,
   createSetlistInDb,
   createSundayPairInDb,
+  deleteSetlistInDb,
   setSetlistFavoriteInDb,
+  updateSetlistDetailsInDb,
   updateSetlistShareInDb,
+  updateSetlistSongNoteInDb,
 } from '../lib/supabase/setlistsApi'
 
 export function useSetlists() {
@@ -157,7 +164,12 @@ export function useSetlists() {
         prev.map((s) => {
           if (s.id !== setlistId) return s
           const songIds = [...s.songIds, songId]
-          return { ...s, songIds, songCount: songIds.length }
+          return {
+            ...s,
+            songIds,
+            songCount: songIds.length,
+            songNotes: { ...s.songNotes, [songId]: s.songNotes[songId] ?? '' },
+          }
         }),
       )
 
@@ -184,10 +196,15 @@ export function useSetlists() {
 
   const canEditSetlist = useCallback(
     (id: string) => {
+      if (!user || user.isDemo) {
+        const list = findSetlistInCatalog(id) ?? setlists.find((s) => s.id === id)
+        return list?.scope === 'personal'
+      }
+      if (isViewer(user)) return false
       if (isAdmin(user)) return true
-      return isUserOwned(id)
+      return user.role === 'musician' && isUserOwned(id)
     },
-    [isUserOwned, user],
+    [isUserOwned, setlists, user],
   )
 
   const toggleSetlistFavorite = useCallback(
@@ -218,10 +235,15 @@ export function useSetlists() {
       patchSetlistCatalog((prev) =>
         prev.map((s) => {
           if (s.id !== setlistId) return s
+          const songNotes: Record<string, string> = {}
+          for (const id of orderedSongIds) {
+            songNotes[id] = s.songNotes[id] ?? ''
+          }
           return {
             ...s,
             songIds: orderedSongIds,
             songCount: orderedSongIds.length,
+            songNotes,
           }
         }),
       )
@@ -247,6 +269,107 @@ export function useSetlists() {
     [supabaseReady, user],
   )
 
+  const removeSongFromSetlist = useCallback(
+    async (setlistId: string, songId: string) => {
+      const existing = findSetlistInCatalog(setlistId)
+      const previous = existing?.songIds ?? []
+      if (!previous.includes(songId)) return
+      await reorderSetlist(
+        setlistId,
+        previous.filter((id) => id !== songId),
+      )
+    },
+    [reorderSetlist],
+  )
+
+  const deleteSetlist = useCallback(
+    async (setlistId: string) => {
+      if (!canEditSetlist(setlistId)) {
+        throw new Error('You cannot delete this setlist')
+      }
+      const snapshot = findSetlistInCatalog(setlistId)
+      removeSetlistFromCatalog(setlistId)
+      if (!supabaseReady || !user || user.isDemo) return
+      try {
+        await deleteSetlistInDb(setlistId)
+      } catch (e) {
+        if (snapshot) upsertSetlistInCatalog(snapshot)
+        throw e
+      }
+    },
+    [canEditSetlist, supabaseReady, user],
+  )
+
+  const updateSetlistSongNote = useCallback(
+    async (setlistId: string, songId: string, note: string) => {
+      if (!canEditSetlist(setlistId)) {
+        throw new Error('You cannot edit this setlist')
+      }
+      const previous = findSetlistInCatalog(setlistId)
+      const trimmed = note.trim()
+      if (previous) {
+        updateSetlistInCatalog(setlistId, {
+          songNotes: { ...previous.songNotes, [songId]: trimmed },
+        })
+      }
+      if (!supabaseReady || !user || user.isDemo) return
+      try {
+        const updated = await updateSetlistSongNoteInDb(
+          setlistId,
+          songId,
+          trimmed || null,
+          user.id,
+        )
+        upsertSetlistInCatalog({
+          ...updated,
+          isFavorite: previous?.isFavorite ?? updated.isFavorite,
+        })
+      } catch (e) {
+        if (previous) upsertSetlistInCatalog(previous)
+        throw e
+      }
+    },
+    [canEditSetlist, supabaseReady, user],
+  )
+
+  const updateSetlist = useCallback(
+    async (setlistId: string, input: UpdateSetlistInput) => {
+      if (!canEditSetlist(setlistId)) {
+        throw new Error('You cannot edit this setlist')
+      }
+      const previous = findSetlistInCatalog(setlistId)
+      if (previous) {
+        updateSetlistInCatalog(setlistId, {
+          title: input.title ?? previous.title,
+          serviceDate:
+            input.serviceDate !== undefined
+              ? input.serviceDate
+              : previous.serviceDate,
+          notes:
+            input.notes !== undefined
+              ? input.notes ?? undefined
+              : previous.notes,
+        })
+      }
+      if (!supabaseReady || !user || user.isDemo) return
+      try {
+        const updated = await updateSetlistDetailsInDb(
+          setlistId,
+          user.id,
+          input,
+        )
+        upsertSetlistInCatalog({
+          ...updated,
+          isFavorite: previous?.isFavorite ?? updated.isFavorite,
+        })
+      } catch (e) {
+        if (previous) upsertSetlistInCatalog(previous)
+        throw e
+      }
+    },
+    [canEditSetlist, supabaseReady, user],
+  )
+
   return {
     setlists,
     loading,
@@ -255,6 +378,10 @@ export function useSetlists() {
     createSundayPair,
     setShareEnabled,
     addSongToSetlist,
+    removeSongFromSetlist,
+    deleteSetlist,
+    updateSetlist,
+    updateSetlistSongNote,
     reorderSetlist,
     toggleSetlistFavorite,
     isUserOwned,

@@ -11,11 +11,16 @@ import {
 import { supabase } from '../supabaseClient'
 
 import { storageKey } from '../branding'
-import { isValidLoginUsername, normalizeLoginUsername } from './loginUsername'
+import {
+  isTeamSharedLogin,
+  isValidLoginUsername,
+  normalizeLoginUsername,
+} from './loginUsername'
 import { resolveLoginEmail, saveLoginUsernameForCurrentUser } from '../supabase/loginApi'
 import { clearOrganizationSessionCache } from '../supabase/org'
 import {
   fetchUserSettings,
+  updateUserDisplayName,
   worshipRoleFromSettings,
 } from '../supabase/userSettingsApi'
 import type { UserRole } from './roles'
@@ -26,6 +31,7 @@ export interface AuthUser {
   id: string
   email: string
   displayName: string
+  loginUsername?: string
   isDemo: boolean
   role: UserRole
 }
@@ -43,6 +49,11 @@ type AuthContextValue = {
   ) => Promise<{ error?: string }>
   signInDemo: () => void
   signOut: () => Promise<void>
+  updateDisplayName: (displayName: string) => Promise<{ error?: string }>
+  changePassword: (
+    currentPassword: string,
+    newPassword: string,
+  ) => Promise<{ error?: string }>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -56,7 +67,12 @@ function roleFromMetadata(user: User): UserRole {
   return 'musician'
 }
 
-function mapUser(user: User, displayName?: string, role?: UserRole): AuthUser {
+function mapUser(
+  user: User,
+  displayName?: string,
+  role?: UserRole,
+  loginUsername?: string,
+): AuthUser {
   return {
     id: user.id,
     email: user.email ?? '',
@@ -65,6 +81,7 @@ function mapUser(user: User, displayName?: string, role?: UserRole): AuthUser {
       (user.user_metadata?.display_name as string | undefined) ??
       user.email?.split('@')[0] ??
       'Musician',
+    loginUsername,
     isDemo: false,
     role: role ?? roleFromMetadata(user),
   }
@@ -101,6 +118,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const settingsRole = worshipRoleFromSettings(settings)
         if (settingsRole) {
           authUser = { ...authUser, role: settingsRole }
+        }
+        const loginUsername = settings?.login_username?.trim()
+        if (loginUsername) {
+          authUser = { ...authUser, loginUsername }
         }
       } catch {
         // keep metadata role
@@ -211,6 +232,64 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(demo)
   }, [supabaseReady])
 
+  const updateDisplayName = useCallback(
+    async (displayName: string) => {
+      if (!user || user.isDemo) {
+        return { error: 'Sign in to update your profile' }
+      }
+      if (!supabase) return { error: 'Supabase is not configured' }
+      try {
+        await updateUserDisplayName(user.id, displayName)
+        setUser({ ...user, displayName: displayName.trim() })
+        return {}
+      } catch (e) {
+        return {
+          error: e instanceof Error ? e.message : 'Could not update profile',
+        }
+      }
+    },
+    [user],
+  )
+
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      if (!user || user.isDemo) {
+        return { error: 'Sign in to change your password' }
+      }
+      if (isTeamSharedLogin(user)) {
+        return {
+          error:
+            'Team passwords are updated by an admin under Users. Personal accounts can change password here.',
+        }
+      }
+      if (!supabase) return { error: 'Supabase is not configured' }
+      if (newPassword.length < 6) {
+        return { error: 'New password must be at least 6 characters' }
+      }
+      if (newPassword === currentPassword) {
+        return { error: 'Choose a different password' }
+      }
+
+      const {
+        data: { user: authUser },
+      } = await supabase.auth.getUser()
+      const email = authUser?.email ?? user.email
+      if (!email) return { error: 'Could not verify account' }
+
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email,
+        password: currentPassword,
+      })
+      if (verifyError) {
+        return { error: 'Current password is incorrect' }
+      }
+
+      const { error } = await supabase.auth.updateUser({ password: newPassword })
+      return error ? { error: error.message } : {}
+    },
+    [user],
+  )
+
   const signOut = useCallback(async () => {
     sessionStorage.removeItem(DEMO_USER_KEY)
     clearOrganizationSessionCache()
@@ -229,8 +308,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUp,
       signInDemo,
       signOut,
+      updateDisplayName,
+      changePassword,
     }),
-    [user, loading, supabaseReady, signIn, signUp, signInDemo, signOut],
+    [
+      user,
+      loading,
+      supabaseReady,
+      signIn,
+      signUp,
+      signInDemo,
+      signOut,
+      updateDisplayName,
+      changePassword,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

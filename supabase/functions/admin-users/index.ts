@@ -329,6 +329,43 @@ Deno.serve(async (req) => {
       return json({ ok: true })
     }
 
+    if (action === 'setPassword') {
+      const userId = String(body.userId ?? '')
+      const password = String(body.password ?? '')
+      if (!userId || password.length < 6) {
+        throw new Error('userId and password (min 6 chars) required')
+      }
+      if (userId === caller.id) {
+        throw new Error('Use Profile to change your own password')
+      }
+
+      const [{ data: settings }, { data: authData }] = await Promise.all([
+        adminClient
+          .from('gs_user_settings')
+          .select('login_username')
+          .eq('user_id', userId)
+          .maybeSingle(),
+        adminClient.auth.admin.getUserById(userId),
+      ])
+
+      const email = authData?.user?.email ?? ''
+      const isTeamLogin =
+        Boolean(settings?.login_username) ||
+        email.endsWith(`@${TEAM_LOGIN_EMAIL_DOMAIN}`)
+
+      if (!isTeamLogin) {
+        throw new Error(
+          'Only shared team logins can be reset here. Personal users use Profile.',
+        )
+      }
+
+      const { error } = await adminClient.auth.admin.updateUserById(userId, {
+        password,
+      })
+      if (error) throw error
+      return json({ ok: true })
+    }
+
     if (action === 'delete') {
       const userId = String(body.userId ?? '')
       if (!userId) throw new Error('userId required')

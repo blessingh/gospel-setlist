@@ -88,9 +88,6 @@ function SundaySlotCard({
           )}
         </ul>
       )}
-      {setlist.notes?.trim() && (
-        <p className="home-slot__notes">{setlist.notes.trim()}</p>
-      )}
       <p className="home-slot__hint">Open setlist →</p>
     </Link>
   )

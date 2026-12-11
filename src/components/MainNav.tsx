@@ -18,7 +18,7 @@ export function MainNav() {
       : []),
     {
       to: user ? '/account' : '/login',
-      label: user ? 'Account' : 'Sign in',
+      label: user ? 'Profile' : 'Sign in',
       end: false,
     },
   ]

@@ -114,11 +114,13 @@ In [Supabase](https://supabase.com/dashboard) → your project → **Authenticat
 
 Add `http://localhost:5173/**` for local dev if it is not already there.
 
-**Edge Function** (admin user management) is already on Supabase, not on Pages — deploy once:
+**Edge Function** (admin user management) lives on Supabase, not on Pages — deploy once:
 
 ```bash
 npx supabase functions deploy admin-users --project-ref gkjwgoxxkcuqbxfegrgq
 ```
+
+**No CLI?** Paste `supabase/functions/admin-users/index.ts` in the Dashboard → **Edge Functions** → `admin-users` → **Deploy**. Step-by-step: [docs/SUPABASE_DASHBOARD_ADMIN_USERS.md](./SUPABASE_DASHBOARD_ADMIN_USERS.md).
 
 ---
 

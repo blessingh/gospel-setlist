@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import { LoginMusicHeroDecor } from '../components/LoginMusicDecor'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useAuth } from '../lib/auth/AuthProvider'
-import { APP_NAME } from '../lib/branding'
+import { APP_NAME, APP_TAGLINE } from '../lib/branding'
 
 export function LoginPage() {
   const { user, signIn, signUp, signInDemo, supabaseReady } = useAuth()
@@ -48,27 +49,26 @@ export function LoginPage() {
     <div className="login-page">
       <div className="login-page__panel app-card">
         <div className="login-page__hero" aria-hidden>
+          <LoginMusicHeroDecor />
           <div className="login-page__glow" />
           <div className="login-page__brand">
             <span className="login-page__logo">♪</span>
             <div>
               <p className="login-page__app-name">{APP_NAME}</p>
-              <p className="login-page__tagline">
-                Tamil &amp; English charts · Sunday setlists · your worship team
-              </p>
+              <p className="login-page__tagline">{APP_TAGLINE}</p>
             </div>
           </div>
         </div>
 
         <div className="login-page__body">
           <h1 className="login-page__title">
-            {mode === 'in' ? 'Welcome back' : 'Join the team'}
+            {mode === 'in' ? 'Welcome!' : 'Create account'}
           </h1>
-          <p className="login-page__lead">
-            {mode === 'in'
-              ? 'Sign in with your email or a shared team username.'
-              : 'Create a personal account, or ask an admin for a shared team login.'}
-          </p>
+          {mode === 'up' && (
+            <p className="login-page__lead">
+              Team logins are set up by your worship admin.
+            </p>
+          )}
 
           <form
             className="login-page__form"
@@ -76,69 +76,69 @@ export function LoginPage() {
           >
             {mode === 'in' ? (
               <label className="login-page__field">
-                <span className="text-label text-xs">Email or username</span>
+                <span className="sr-only">Email or username</span>
                 <input
-                  className="field-input mt-1 w-full px-3 py-2.5"
+                  className="login-page__input"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   required
                   autoComplete="username"
-                  placeholder="you@church.org or cog-team"
+                  spellCheck={false}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  placeholder="Email or username"
                   autoFocus
                 />
               </label>
             ) : (
               <>
                 <label className="login-page__field">
-                  <span className="text-label text-xs">Email</span>
+                  <span className="sr-only">Email</span>
                   <input
                     type="email"
-                    className="field-input mt-1 w-full px-3 py-2.5"
+                    className="login-page__input"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
                     autoComplete="email"
-                    placeholder="name@church.org"
+                    placeholder="Email"
                   />
                 </label>
                 <label className="login-page__field">
-                  <span className="text-label text-xs">
-                    Username{' '}
-                    <span className="text-muted font-normal">(optional)</span>
-                  </span>
+                  <span className="sr-only">Username (optional)</span>
                   <input
-                    className="field-input mt-1 w-full px-3 py-2.5"
+                    className="login-page__input"
                     value={loginUsername}
                     onChange={(e) => setLoginUsername(e.target.value)}
                     autoComplete="username"
-                    placeholder="e.g. cog-pudur-team"
+                    placeholder="Username (optional)"
                   />
                 </label>
                 <label className="login-page__field">
-                  <span className="text-label text-xs">Display name</span>
+                  <span className="sr-only">Display name</span>
                   <input
-                    className="field-input mt-1 w-full px-3 py-2.5"
+                    className="login-page__input"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                     required
                     autoComplete="name"
-                    placeholder="How the team sees you"
+                    placeholder="Display name"
                   />
                 </label>
               </>
             )}
 
             <label className="login-page__field">
-              <span className="text-label text-xs">Password</span>
+              <span className="sr-only">Password</span>
               <input
                 type="password"
-                className="field-input mt-1 w-full px-3 py-2.5"
+                className="login-page__input"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 minLength={6}
                 autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
-                placeholder={mode === 'in' ? '••••••••' : 'At least 6 characters'}
+                placeholder="Password"
               />
             </label>
 

@@ -6,6 +6,7 @@ import type { UserRole } from '../lib/auth/roles'
 import {
   createManagedUser,
   deleteManagedUser,
+  setManagedUserPassword,
   listManagedOrganizations,
   listManagedUsers,
   updateManagedUserOrganizations,
@@ -13,7 +14,10 @@ import {
   type ManagedOrganization,
   type ManagedUser,
 } from '../lib/supabase/adminUsersApi'
-import { TEAM_LOGIN_EMAIL_DOMAIN } from '../lib/auth/loginUsername'
+import {
+  isTeamSharedLogin,
+  TEAM_LOGIN_EMAIL_DOMAIN,
+} from '../lib/auth/loginUsername'
 import { PRIMARY_ORG_SLUG } from '../lib/supabase/org'
 
 const ROLES: { value: UserRole; label: string }[] = [
@@ -77,6 +81,10 @@ export function AdminUsersPage() {
     null,
   )
   const [draftOrgIds, setDraftOrgIds] = useState<string[]>([])
+  const [passwordEditUserId, setPasswordEditUserId] = useState<string | null>(
+    null,
+  )
+  const [teamPasswordDraft, setTeamPasswordDraft] = useState(DEFAULT_PASSWORD)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -186,6 +194,20 @@ export function AdminUsersPage() {
       await load()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Update failed')
+    }
+  }
+
+  async function saveTeamPassword(userId: string) {
+    setError(null)
+    try {
+      if (teamPasswordDraft.length < 6) {
+        throw new Error('Password must be at least 6 characters')
+      }
+      await setManagedUserPassword(userId, teamPasswordDraft)
+      setPasswordEditUserId(null)
+      setTeamPasswordDraft(DEFAULT_PASSWORD)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Password update failed')
     }
   }
 
@@ -516,6 +538,34 @@ export function AdminUsersPage() {
                           </span>
                         )}
                       </div>
+                      {passwordEditUserId === u.id && (
+                        <div className="mt-2 flex flex-wrap items-end gap-2">
+                          <label className="min-w-[10rem] flex-1 text-xs">
+                            <span className="text-label block">New team password</span>
+                            <input
+                              type="text"
+                              className="field-input mt-1 w-full px-2 py-1.5 font-mono"
+                              value={teamPasswordDraft}
+                              onChange={(e) => setTeamPasswordDraft(e.target.value)}
+                              minLength={6}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            className="catalog-add-btn"
+                            onClick={() => void saveTeamPassword(u.id)}
+                          >
+                            Save password
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-secondary px-2 py-1 text-xs"
+                            onClick={() => setPasswordEditUserId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )}
                       {editingOrgsUserId === u.id && (
                         <div className="admin-users__org-grid mt-2">
                           {organizations.map((org) => (
@@ -568,10 +618,29 @@ export function AdminUsersPage() {
                           </option>
                         ))}
                       </select>
+                      {isTeamSharedLogin({
+                        email: u.email,
+                        loginUsername: u.loginUsername,
+                      }) && (
+                        <button
+                          type="button"
+                          className="btn-secondary px-2 py-1.5 text-xs"
+                          onClick={() => {
+                            setPasswordEditUserId(u.id)
+                            setTeamPasswordDraft(DEFAULT_PASSWORD)
+                            setEditingOrgsUserId(null)
+                          }}
+                        >
+                          Password
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="btn-secondary px-2 py-1.5 text-xs"
-                        onClick={() => startEditOrgs(u)}
+                        onClick={() => {
+                          startEditOrgs(u)
+                          setPasswordEditUserId(null)
+                        }}
                       >
                         Churches
                       </button>

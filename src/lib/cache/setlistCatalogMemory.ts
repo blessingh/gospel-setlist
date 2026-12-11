@@ -131,3 +131,7 @@ export function updateSetlistInCatalog(
 export function findSetlistInCatalog(id: string): SetlistSummary | undefined {
   return state.setlists.find((s) => s.id === id)
 }
+
+export function removeSetlistFromCatalog(setlistId: string): void {
+  patchSetlistCatalog((prev) => prev.filter((s) => s.id !== setlistId))
+}

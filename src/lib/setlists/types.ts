@@ -16,3 +16,9 @@ export interface CreateSetlistInput {
   /** Church/org; defaults to user’s active church */
   organizationId?: string
 }
+
+export interface UpdateSetlistInput {
+  title?: string
+  serviceDate?: string | null
+  notes?: string | null
+}

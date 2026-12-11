@@ -181,3 +181,10 @@ export async function updateManagedUserOrganizations(
 export async function deleteManagedUser(userId: string): Promise<void> {
   await invoke({ action: 'delete', userId })
 }
+
+export async function setManagedUserPassword(
+  userId: string,
+  password: string,
+): Promise<void> {
+  await invoke({ action: 'setPassword', userId, password })
+}

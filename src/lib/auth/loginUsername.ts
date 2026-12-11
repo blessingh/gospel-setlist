@@ -20,3 +20,11 @@ export function teamLoginEmailForUsername(username: string): string {
 export function looksLikeEmail(identifier: string): boolean {
   return identifier.includes('@')
 }
+
+/** Username-only team account (shared password); not personal email sign-in. */
+export function isTeamSharedLogin(user: {
+  email: string
+  loginUsername?: string
+}): boolean {
+  return user.email.endsWith(`@${TEAM_LOGIN_EMAIL_DOMAIN}`)
+}

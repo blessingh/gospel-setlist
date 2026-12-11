@@ -6,6 +6,7 @@ export type SetlistActionVariant =
   | 'link'
   | 'copy'
   | 'share'
+  | 'edit'
   | 'search'
   | 'library'
   | 'create'

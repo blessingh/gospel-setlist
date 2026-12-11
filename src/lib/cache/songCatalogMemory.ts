@@ -119,6 +119,12 @@ export function removeSongFromCatalog(songId: string): void {
   patchSongCatalog((prev) => prev.filter((s) => s.id !== songId))
 }
 
+export function removeSongsFromCatalog(songIds: string[]): void {
+  if (songIds.length === 0) return
+  const drop = new Set(songIds)
+  patchSongCatalog((prev) => prev.filter((s) => !drop.has(s.id)))
+}
+
 export function findSongInCatalog(songId: string): Song | undefined {
   return state.songs.find((s) => s.id === songId)
 }

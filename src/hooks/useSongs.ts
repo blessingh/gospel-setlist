@@ -7,6 +7,7 @@ import {
   getSongCatalogSnapshot,
   patchSongCatalog,
   removeSongFromCatalog,
+  removeSongsFromCatalog,
   subscribeSongCatalog,
   upsertSongInCatalog,
 } from '../lib/cache/songCatalogMemory'
@@ -22,6 +23,7 @@ import {
 } from '../lib/songs/catalog'
 import {
   deleteSongFromDb,
+  deleteSongsFromDb,
   insertSong,
   setSongFavoriteInDb,
   updateSongInDb,
@@ -176,6 +178,21 @@ export function useSongs() {
     [supabaseReady, user],
   )
 
+  const removeSongs = useCallback(
+    async (ids: string[]) => {
+      if (!supabaseReady || !user || user.isDemo) {
+        throw new Error('Sign in to remove songs')
+      }
+      const unique = [...new Set(ids)]
+      const { removed, failed } = await deleteSongsFromDb(unique)
+      if (removed.length > 0) {
+        removeSongsFromCatalog(removed)
+      }
+      return { removed, failed }
+    },
+    [supabaseReady, user],
+  )
+
   return {
     songs: snapshot.songs,
     loading: authLoading || snapshot.loading,
@@ -184,6 +201,7 @@ export function useSongs() {
     addSong,
     editSong,
     removeSong,
+    removeSongs,
     toggleSongFavorite,
     refresh,
   }

@@ -1,5 +1,7 @@
 import type { SetlistSummary } from '../types/setlist'
 
+const emptySongNotes = {} as Record<string, string>
+
 export const sampleSetlists: SetlistSummary[] = [
   {
     id: 'sl-sun-1-dec14',
@@ -18,6 +20,7 @@ export const sampleSetlists: SetlistSummary[] = [
       'en-yesu-raajaa',
       'balamaaga',
     ],
+    songNotes: emptySongNotes,
     shareSlug: 'sun-dec14-first',
     shareEnabled: true,
     notes: 'Call to worship in Tamil; last song ×2',
@@ -38,6 +41,7 @@ export const sampleSetlists: SetlistSummary[] = [
       'raajaa-vaa',
       'thuthippen-naan',
     ],
+    songNotes: emptySongNotes,
     shareSlug: 'sun-dec14-second',
     shareEnabled: true,
     notes: 'Slightly shorter set; communion after song 3',
@@ -51,6 +55,7 @@ export const sampleSetlists: SetlistSummary[] = [
     isFavorite: false,
     songCount: 4,
     songIds: ['balamaaga', 'devan-anbu', 'magimai-unakke', 'yesuve-thuthippom'],
+    songNotes: emptySongNotes,
     shareSlug: 'rehearsal-dec-11',
     shareEnabled: true,
   },
@@ -63,6 +68,7 @@ export const sampleSetlists: SetlistSummary[] = [
     isFavorite: true,
     songCount: 3,
     songIds: ['nan-umidam', 'thuthippen-naan', 'karthar-vaarthai'],
+    songNotes: emptySongNotes,
     shareEnabled: false,
   },
   {
@@ -80,6 +86,7 @@ export const sampleSetlists: SetlistSummary[] = [
       'yesuve-thuthippom',
       'amazing-grace-en',
     ],
+    songNotes: emptySongNotes,
     shareSlug: 'youth-dec-21',
     shareEnabled: true,
   },
@@ -93,6 +100,7 @@ export const sampleSetlists: SetlistSummary[] = [
     isFavorite: false,
     songCount: 4,
     songIds: ['sthothiram-idhu', 'paralokathil', 'karthar-nanmai', 'nandri-solli'],
+    songNotes: emptySongNotes,
     shareSlug: 'sun-nov30-first',
     shareEnabled: true,
   },
@@ -106,6 +114,7 @@ export const sampleSetlists: SetlistSummary[] = [
     isFavorite: false,
     songCount: 3,
     songIds: ['ummaiyallamal', 'balamaaga', 'how-great-thou-art'],
+    songNotes: emptySongNotes,
     shareSlug: 'sun-nov30-second',
     shareEnabled: true,
   },
@@ -118,6 +127,7 @@ export const sampleSetlists: SetlistSummary[] = [
     isFavorite: true,
     songCount: 2,
     songIds: ['devan-anbu', 'nan-umidam'],
+    songNotes: emptySongNotes,
     shareEnabled: true,
     shareSlug: 'acoustic-personal',
   },

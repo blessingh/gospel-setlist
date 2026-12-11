@@ -19,12 +19,22 @@ const TABS: { id: SetlistTab; label: string }[] = [
   { id: 'shared', label: 'Shared' },
 ]
 
+function confirmDeleteSetlist(title: string): boolean {
+  return window.confirm(
+    `Delete “${title}”? Songs stay in the library; this cannot be undone.`,
+  )
+}
+
 function SetlistRow({
   sl,
+  canDelete,
   onToggleFavorite,
+  onDelete,
 }: {
   sl: SetlistSummary
+  canDelete: boolean
   onToggleFavorite: (id: string, favorite: boolean) => void | Promise<void>
+  onDelete: (id: string) => void | Promise<void>
 }) {
   return (
     <div
@@ -60,6 +70,20 @@ function SetlistRow({
         isFavorite={sl.isFavorite}
         onToggle={() => onToggleFavorite(sl.id, !sl.isFavorite)}
       />
+      {canDelete && (
+        <button
+          type="button"
+          className="setlist-row__delete"
+          title="Delete setlist"
+          aria-label={`Delete ${sl.title}`}
+          onClick={() => {
+            if (!confirmDeleteSetlist(sl.title)) return
+            void onDelete(sl.id)
+          }}
+        >
+          ×
+        </button>
+      )}
     </div>
   )
 }
@@ -67,7 +91,8 @@ function SetlistRow({
 export function SetlistsPage() {
   const [params, setParams] = useSearchParams()
   const tab = (params.get('tab') as SetlistTab) || 'upcoming'
-  const { setlists, toggleSetlistFavorite } = useSetlists()
+  const { setlists, toggleSetlistFavorite, deleteSetlist, canEditSetlist } =
+    useSetlists()
 
   const lists = useMemo(() => filterSetlists(setlists, tab), [setlists, tab])
 
@@ -127,7 +152,9 @@ export function SetlistsPage() {
                   <li key={sl.id}>
                     <SetlistRow
                       sl={sl}
+                      canDelete={canEditSetlist(sl.id)}
                       onToggleFavorite={toggleSetlistFavorite}
+                      onDelete={deleteSetlist}
                     />
                   </li>
                 ))}
@@ -147,7 +174,9 @@ export function SetlistsPage() {
             <li key={sl.id}>
               <SetlistRow
                 sl={sl}
+                canDelete={canEditSetlist(sl.id)}
                 onToggleFavorite={toggleSetlistFavorite}
+                onDelete={deleteSetlist}
               />
             </li>
           ))}

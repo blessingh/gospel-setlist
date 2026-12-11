@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { SetlistAddSongPanel } from '../components/SetlistAddSongPanel'
+import { SetlistDetailsEditor } from '../components/SetlistDetailsEditor'
 import { SetlistSongList } from '../components/SetlistSongList'
 import { SetlistToolbar } from '../components/SetlistToolbar'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -13,6 +14,7 @@ import type { SetlistSummary } from '../types/setlist'
 
 export function SetlistDetailPage() {
   const { setlistId } = useParams()
+  const navigate = useNavigate()
   const [params] = useSearchParams()
   const shareSlug = params.get('s') ?? undefined
   const isSharedView = params.has('share') || params.has('s')
@@ -23,12 +25,19 @@ export function SetlistDetailPage() {
     isUserOwned,
     canEditSetlist,
     addSongToSetlist,
+    removeSongFromSetlist,
+    deleteSetlist,
+    updateSetlist,
+    updateSetlistSongNote,
     reorderSetlist,
     toggleSetlistFavorite,
   } = useSetlists()
   const { getSong } = useSongs()
 
   const [addOpen, setAddOpen] = useState(false)
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [sharedSetlist, setSharedSetlist] = useState<SetlistSummary | null>(
     null,
   )
@@ -116,6 +125,28 @@ export function SetlistDetailPage() {
     )
   }
 
+  const activeSetlist = setlist
+
+  function handleDeleteSetlist() {
+    if (
+      !window.confirm(
+        `Delete “${activeSetlist.title}”? Songs stay in the library; this cannot be undone.`,
+      )
+    ) {
+      return
+    }
+    setDeleteError(null)
+    setDeleting(true)
+    void deleteSetlist(activeSetlist.id)
+      .then(() => navigate('/setlists', { replace: true }))
+      .catch((e) => {
+        setDeleteError(
+          e instanceof Error ? e.message : 'Could not delete setlist',
+        )
+      })
+      .finally(() => setDeleting(false))
+  }
+
   const songs = setlist.songIds
     .map((id, index) => {
       const song = getSong(id)
@@ -146,7 +177,15 @@ export function SetlistDetailPage() {
             setlistId={setlist.id}
             canEdit={!!canEdit}
             addOpen={addOpen}
-            onAddOpenChange={setAddOpen}
+            onAddOpenChange={(open) => {
+              setAddOpen(open)
+              if (open) setDetailsOpen(false)
+            }}
+            detailsOpen={detailsOpen}
+            onDetailsOpenChange={(open) => {
+              setDetailsOpen(open)
+              if (open) setAddOpen(false)
+            }}
             onShareEnabledChange={
               canEditShare
                 ? (enabled) => setShareEnabled(setlist.id, enabled)
@@ -162,6 +201,22 @@ export function SetlistDetailPage() {
           />
         </div>
 
+        {setlist.notes?.trim() && !detailsOpen && (
+          <div className="setlist-notes">
+            <span className="setlist-notes__label">Notes</span>
+            <p className="setlist-notes__body">{setlist.notes.trim()}</p>
+          </div>
+        )}
+
+        {canEdit && (
+          <SetlistDetailsEditor
+            setlist={setlist}
+            open={detailsOpen}
+            onOpenChange={setDetailsOpen}
+            onSave={(input) => updateSetlist(setlist.id, input)}
+          />
+        )}
+
         {canEdit && (
           <SetlistAddSongPanel
             songIdsInSetlist={setlist.songIds}
@@ -174,14 +229,43 @@ export function SetlistDetailPage() {
 
       <SetlistSongList
         songs={songs}
+        songNotes={setlist.songNotes ?? {}}
         draggable={!!canEdit}
         onReorder={(ids) => reorderSetlist(setlist.id, ids)}
+        onRemove={
+          canEdit
+            ? (songId) => removeSongFromSetlist(setlist.id, songId)
+            : undefined
+        }
+        onSongNoteChange={
+          canEdit
+            ? (songId, note) => updateSetlistSongNote(setlist.id, songId, note)
+            : undefined
+        }
         emptyMessage={
           canEdit
             ? 'No songs yet — use Add songs in the toolbar above.'
             : 'No songs in this setlist.'
         }
       />
+
+      {canEdit && (
+        <div className="space-y-2 border-t border-[var(--border)] pt-4">
+          <button
+            type="button"
+            className="btn-danger px-4 py-2 text-sm"
+            disabled={deleting}
+            onClick={handleDeleteSetlist}
+          >
+            {deleting ? 'Deleting…' : 'Delete setlist'}
+          </button>
+          {deleteError && (
+            <p className="text-sm text-red-600 dark:text-red-400" role="alert">
+              {deleteError}
+            </p>
+          )}
+        </div>
+      )}
 
       <Link to="/setlists" className="text-muted text-sm underline">
         ← All setlists

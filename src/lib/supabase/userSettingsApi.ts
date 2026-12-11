@@ -4,6 +4,7 @@ import { supabase } from '../supabaseClient'
 
 export interface UserSettingsRow {
   display_name: string | null
+  login_username: string | null
   default_notation: string | null
   default_key: string | null
   theme: string | null
@@ -17,7 +18,7 @@ export async function fetchUserSettings(
   const { data, error } = await supabase
     .from('gs_user_settings')
     .select(
-      'display_name, default_notation, default_key, theme, worship_role',
+      'display_name, login_username, default_notation, default_key, theme, worship_role',
     )
     .eq('user_id', userId)
     .maybeSingle()
@@ -50,6 +51,30 @@ export function worshipRoleFromSettings(
   if (r === 'admin' || r === 'leader') return 'admin'
   if (r === 'musician' || r === 'viewer') return r
   return null
+}
+
+export async function updateUserDisplayName(
+  userId: string,
+  displayName: string,
+): Promise<void> {
+  if (!supabase) return
+  const name = displayName.trim()
+  if (!name) throw new Error('Display name is required')
+
+  const { error } = await supabase.from('gs_user_settings').upsert(
+    {
+      user_id: userId,
+      display_name: name,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'user_id' },
+  )
+  if (error) throw new Error(error.message)
+
+  const { error: metaErr } = await supabase.auth.updateUser({
+    data: { display_name: name },
+  })
+  if (metaErr) throw new Error(metaErr.message)
 }
 
 export async function saveUserSettings(

@@ -17,6 +17,8 @@ export interface SetlistSummary {
   isFavorite: boolean
   songCount: number
   songIds: string[]
+  /** Setlist-specific note per song (e.g. key change, repeat). Key = song id. */
+  songNotes: Record<string, string>
   shareSlug?: string
   /** Personal lists can opt in to link sharing */
   shareEnabled: boolean

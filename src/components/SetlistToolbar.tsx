@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import { SETLIST_ADD_PANEL_ID } from '../lib/setlistA11y'
+import {
+  SETLIST_ADD_PANEL_ID,
+  SETLIST_DETAILS_PANEL_ID,
+} from '../lib/setlistA11y'
 import { buildSetlistShareUrl, copySetlistShareLink } from '../lib/share'
 import type { SetlistSummary } from '../types/setlist'
 import { SetlistFavoriteButton } from './SetlistFavoriteButton'
@@ -8,6 +11,7 @@ import {
   IconCopied,
   IconCopy,
   IconLinkShare,
+  IconEditSetlist,
   IconNewSong,
   IconSearchSongs,
   IconShareOut,
@@ -20,6 +24,8 @@ interface SetlistToolbarProps {
   canEdit: boolean
   addOpen: boolean
   onAddOpenChange: (open: boolean) => void
+  detailsOpen: boolean
+  onDetailsOpenChange: (open: boolean) => void
   onShareEnabledChange?: (enabled: boolean) => void
   isFavorite?: boolean
   onToggleFavorite?: () => void | Promise<void>
@@ -31,6 +37,8 @@ export function SetlistToolbar({
   canEdit,
   addOpen,
   onAddOpenChange,
+  detailsOpen,
+  onDetailsOpenChange,
   onShareEnabledChange,
   isFavorite,
   onToggleFavorite,
@@ -149,6 +157,22 @@ export function SetlistToolbar({
       {canEdit && (
         <>
           <span className="setlist-toolbar__sep" aria-hidden />
+          <SetlistActionButton
+            iconOnly
+            variant="edit"
+            caption={detailsOpen ? 'Close' : 'Edit'}
+            tooltip={
+              detailsOpen
+                ? 'Close setlist details editor'
+                : 'Edit name, service date, and notes'
+            }
+            active={detailsOpen}
+            aria-expanded={detailsOpen}
+            aria-controls={SETLIST_DETAILS_PANEL_ID}
+            onClick={() => onDetailsOpenChange(!detailsOpen)}
+          >
+            <IconEditSetlist />
+          </SetlistActionButton>
           <SetlistActionButton
             iconOnly
             variant="search"
