@@ -1306,38 +1306,41 @@ a.icon-btn {
 .login-page__brand {
   position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .login-page__logo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 0.85rem;
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: var(--accent);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: 0 2px 8px rgb(28 25 23 / 0.06);
+  flex-shrink: 0;
+  display: block;
+  line-height: 0;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  box-shadow:
+    0 2px 10px rgb(13 148 136 / 0.22),
+    0 1px 2px rgb(28 25 23 / 0.06);
+}
+
+.login-page__brand-copy {
+  flex: 1;
+  min-width: 0;
+  padding: 0.1rem 0;
 }
 
 .login-page__app-name {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.125rem;
   font-weight: 800;
+  line-height: 1.25;
   letter-spacing: -0.02em;
 }
 
 .login-page__tagline {
-  margin: 0.25rem 0 0;
-  font-size: 0.8rem;
-  line-height: 1.45;
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
   color: var(--muted);
-  max-width: 18rem;
+  text-wrap: balance;
 }
 
 .login-page__body {

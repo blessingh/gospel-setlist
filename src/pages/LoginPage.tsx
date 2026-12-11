@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
+import { AppMark } from '../components/AppMark'
 import { LoginMusicHeroDecor } from '../components/LoginMusicDecor'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useAuth } from '../lib/auth/AuthProvider'
@@ -52,8 +53,10 @@ export function LoginPage() {
           <LoginMusicHeroDecor />
           <div className="login-page__glow" />
           <div className="login-page__brand">
-            <span className="login-page__logo">♪</span>
-            <div>
+            <span className="login-page__logo">
+              <AppMark size={44} />
+            </span>
+            <div className="login-page__brand-copy">
               <p className="login-page__app-name">{APP_NAME}</p>
               <p className="login-page__tagline">{APP_TAGLINE}</p>
             </div>

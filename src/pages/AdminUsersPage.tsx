@@ -26,7 +26,7 @@ const ROLES: { value: UserRole; label: string }[] = [
   { value: 'viewer', label: 'Viewer' },
 ]
 
-const DEFAULT_PASSWORD = 'Welcome123!'
+const PASSWORD_PLACEHOLDER = 'Min 6 characters (e.g. Welcome123!)'
 
 function normalizeRole(role: ManagedUser['role']): UserRole {
   return role === 'leader' ? 'admin' : role
@@ -70,7 +70,7 @@ export function AdminUsersPage() {
   const [createKind, setCreateKind] = useState<'team' | 'person'>('team')
   const [email, setEmail] = useState('')
   const [loginUsername, setLoginUsername] = useState(PRIMARY_ORG_SLUG)
-  const [password, setPassword] = useState(DEFAULT_PASSWORD)
+  const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [newRole, setNewRole] = useState<UserRole>('musician')
   const [organizations, setOrganizations] = useState<ManagedOrganization[]>(
@@ -84,7 +84,7 @@ export function AdminUsersPage() {
   const [passwordEditUserId, setPasswordEditUserId] = useState<string | null>(
     null,
   )
-  const [teamPasswordDraft, setTeamPasswordDraft] = useState(DEFAULT_PASSWORD)
+  const [teamPasswordDraft, setTeamPasswordDraft] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -142,7 +142,7 @@ export function AdminUsersPage() {
       setEmail('')
       setLoginUsername(PRIMARY_ORG_SLUG)
       setDisplayName('')
-      setPassword(DEFAULT_PASSWORD)
+      setPassword('')
       setNewRole('musician')
       await load()
     } catch (err) {
@@ -205,11 +205,19 @@ export function AdminUsersPage() {
       }
       await setManagedUserPassword(userId, teamPasswordDraft)
       setPasswordEditUserId(null)
-      setTeamPasswordDraft(DEFAULT_PASSWORD)
+      setTeamPasswordDraft('')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Password update failed')
     }
   }
+
+  const trimmedUsername = loginUsername.trim().toLowerCase()
+  const createUsernameTaken =
+    createKind === 'team' &&
+    trimmedUsername.length > 0 &&
+    users.some(
+      (u) => (u.loginUsername ?? '').trim().toLowerCase() === trimmedUsername,
+    )
 
   async function handleRemove(user: ManagedUser) {
     if (
@@ -356,6 +364,13 @@ export function AdminUsersPage() {
                   autoComplete="off"
                   required={createKind === 'team'}
                 />
+                {createUsernameTaken && (
+                  <span className="text-muted mt-1 block text-xs leading-relaxed">
+                    This username already exists. To change its password, use{' '}
+                    <strong>Password</strong> on that person in the list below
+                    (stored passwords cannot be shown).
+                  </span>
+                )}
               </label>
             )}
             {createKind === 'person' && (
@@ -419,16 +434,27 @@ export function AdminUsersPage() {
             </fieldset>
             <label className="admin-users__field admin-users__field--full">
               <span className="text-label">
-                {createKind === 'team' ? 'Team password' : 'Temporary password'}
+                {createKind === 'team'
+                  ? 'Initial team password'
+                  : 'Temporary password'}
               </span>
               <input
-                type="text"
+                type="password"
                 required
                 minLength={6}
                 className="field-input w-full px-3 py-2 font-mono text-sm"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                placeholder={PASSWORD_PLACEHOLDER}
+                autoComplete="new-password"
               />
+              {createKind === 'team' && (
+                <span className="text-muted mt-1 block text-xs leading-relaxed">
+                  Only used when you create this login. If the team already
+                  exists, set a new password from the list below — we can&apos;t
+                  display the current one.
+                </span>
+              )}
             </label>
           </div>
 
@@ -446,7 +472,7 @@ export function AdminUsersPage() {
           <button
             type="submit"
             className="admin-users__submit"
-            disabled={busy}
+            disabled={busy || createUsernameTaken}
           >
             {busy
               ? 'Creating…'
@@ -541,14 +567,24 @@ export function AdminUsersPage() {
                       {passwordEditUserId === u.id && (
                         <div className="mt-2 flex flex-wrap items-end gap-2">
                           <label className="min-w-[10rem] flex-1 text-xs">
-                            <span className="text-label block">New team password</span>
+                            <span className="text-label block">
+                              New team password
+                            </span>
                             <input
-                              type="text"
+                              type="password"
                               className="field-input mt-1 w-full px-2 py-1.5 font-mono"
                               value={teamPasswordDraft}
-                              onChange={(e) => setTeamPasswordDraft(e.target.value)}
+                              onChange={(e) =>
+                                setTeamPasswordDraft(e.target.value)
+                              }
                               minLength={6}
+                              placeholder={PASSWORD_PLACEHOLDER}
+                              autoComplete="new-password"
                             />
+                            <span className="text-muted mt-1 block leading-relaxed">
+                              Replaces the current password. The old one
+                              can&apos;t be retrieved from the server.
+                            </span>
                           </label>
                           <button
                             type="button"
@@ -627,11 +663,11 @@ export function AdminUsersPage() {
                           className="btn-secondary px-2 py-1.5 text-xs"
                           onClick={() => {
                             setPasswordEditUserId(u.id)
-                            setTeamPasswordDraft(DEFAULT_PASSWORD)
+                            setTeamPasswordDraft('')
                             setEditingOrgsUserId(null)
                           }}
                         >
-                          Password
+                          Reset password
                         </button>
                       )}
                       <button

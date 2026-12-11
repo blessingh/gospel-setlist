@@ -16,7 +16,6 @@ import { EditSongPage } from './pages/EditSongPage'
 import { AdminChurchesPage } from './pages/AdminChurchesPage'
 import { AdminUsersPage } from './pages/AdminUsersPage'
 import { SongPage } from './pages/SongPage'
-
 export default function App() {
   return (
     <AuthProvider>
