@@ -1,0 +1,603 @@
+import { sampleSetlists } from '../../data/sampleSetlists'
+import type { Song, SongLanguage } from '../../types/song'
+import type { SetlistKind, SetlistScope, SetlistSummary, SundayServiceSlot } from '../../types/setlist'
+import { SUNDAY_SLOT_LABEL } from '../../types/setlist'
+import type {
+  CreateSetlistInput,
+} from '../setlists/types'
+import { supabase } from '../supabaseClient'
+import {
+  dbSetlistToApp,
+  type DbSetlistItemRow,
+  type DbSetlistRow,
+} from './mappers'
+import {
+  getActiveOrganizationId,
+  getOrganizationIdsForUser,
+} from './org'
+import { resolveSongUuidsBySlugs } from './songsApi'
+
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+}
+
+async function fetchSongSlugsForSetlists(
+  setlistIds: string[],
+): Promise<Map<string, string[]>> {
+  if (!supabase || setlistIds.length === 0) return new Map()
+
+  const { data: items, error } = await supabase
+    .from('gs_setlist_items')
+    .select('setlist_id, position, song_id')
+    .in('setlist_id', setlistIds)
+    .order('position')
+
+  if (error) throw new Error(error.message)
+
+  const songIds = [...new Set((items ?? []).map((i) => i.song_id))]
+  const { data: songs, error: songErr } = await supabase
+    .from('gs_songs')
+    .select('id, slug')
+    .in('id', songIds)
+
+  if (songErr) throw new Error(songErr.message)
+
+  const slugByUuid = new Map(
+    (songs ?? []).map((s) => [s.id, s.slug ?? s.id]),
+  )
+
+  const bySetlist = new Map<string, string[]>()
+  for (const row of (items ?? []) as DbSetlistItemRow[]) {
+    const slug = slugByUuid.get(row.song_id)
+    if (!slug) continue
+    const list = bySetlist.get(row.setlist_id) ?? []
+    list.push(slug)
+    bySetlist.set(row.setlist_id, list)
+  }
+  return bySetlist
+}
+
+async function fetchOrganizationMeta(
+  orgIds: string[],
+): Promise<Map<string, { slug: string; name: string }>> {
+  if (!supabase || orgIds.length === 0) return new Map()
+  const { data, error } = await supabase
+    .from('gs_organizations')
+    .select('id, slug, name')
+    .in('id', orgIds)
+
+  if (error) throw new Error(error.message)
+  return new Map(
+    (data ?? []).map((o) => [
+      o.id as string,
+      { slug: o.slug as string, name: o.name as string },
+    ]),
+  )
+}
+
+async function getSetlistOrganizationId(setlistUuid: string): Promise<string> {
+  if (!supabase) throw new Error('Not connected')
+  const { data, error } = await supabase
+    .from('gs_setlists')
+    .select('organization_id')
+    .eq('id', setlistUuid)
+    .single()
+  if (error || !data) throw new Error(error?.message ?? 'Setlist not found')
+  return data.organization_id as string
+}
+
+async function fetchFavoriteSetlistIds(
+  userId: string,
+): Promise<Set<string>> {
+  if (!supabase) return new Set()
+  const { data, error } = await supabase
+    .from('gs_setlist_favorites')
+    .select('setlist_id')
+    .eq('user_id', userId)
+
+  if (error) throw new Error(error.message)
+  return new Set((data ?? []).map((r) => r.setlist_id))
+}
+
+export async function fetchSetlistsFromDb(
+  userId: string,
+): Promise<SetlistSummary[]> {
+  if (!supabase) return []
+  const orgIds = await getOrganizationIdsForUser(userId)
+  if (orgIds.length === 0) return []
+
+  const { data, error } = await supabase
+    .from('gs_setlists')
+    .select(
+      'id, organization_id, title, service_date, notes, is_shared, owner_user_id, kind, sunday_slot, share_enabled, scope, legacy_id, share_slug',
+    )
+    .in('organization_id', orgIds)
+
+  if (error) throw new Error(error.message)
+  const rows = (data ?? []) as DbSetlistRow[]
+  const ids = rows.map((r) => r.id)
+  const uniqueOrgIds = [...new Set(rows.map((r) => r.organization_id))]
+  const [songMap, favorites, orgMeta] = await Promise.all([
+    fetchSongSlugsForSetlists(ids),
+    fetchFavoriteSetlistIds(userId),
+    fetchOrganizationMeta(uniqueOrgIds),
+  ])
+
+  return rows.map((row) =>
+    dbSetlistToApp(
+      row,
+      songMap.get(row.id) ?? [],
+      favorites.has(row.id),
+      orgMeta.get(row.organization_id),
+    ),
+  )
+}
+
+export async function seedSetlistsIfEmpty(userId: string): Promise<boolean> {
+  if (!supabase) return false
+  const orgId = await getActiveOrganizationId(userId)
+  const { count, error: countError } = await supabase
+    .from('gs_setlists')
+    .select('id', { count: 'exact', head: true })
+    .eq('organization_id', orgId)
+
+  if (countError) throw new Error(countError.message)
+  if ((count ?? 0) > 0) return false
+
+  const slugToUuid = await resolveSongUuidsBySlugs(
+    orgId,
+    [...new Set(sampleSetlists.flatMap((s) => s.songIds))],
+  )
+
+  for (const sample of sampleSetlists) {
+    const { data: inserted, error } = await supabase
+      .from('gs_setlists')
+      .insert({
+        organization_id: orgId,
+        title: sample.title,
+        service_date: sample.serviceDate,
+        notes: sample.notes ?? null,
+        is_shared: sample.scope === 'shared',
+        owner_user_id: sample.scope === 'personal' ? userId : userId,
+        kind: sample.kind,
+        sunday_slot: sample.sundaySlot ?? null,
+        share_enabled: sample.shareEnabled,
+        scope: sample.scope,
+        legacy_id: sample.id,
+        share_slug: sample.shareSlug ?? null,
+      })
+      .select('id')
+      .single()
+
+    if (error || !inserted) throw new Error(error?.message ?? 'Seed setlist failed')
+
+    const items = sample.songIds
+      .map((slug, index) => {
+        const songUuid = slugToUuid.get(slug)
+        if (!songUuid) return null
+        return {
+          setlist_id: inserted.id,
+          song_id: songUuid,
+          position: index + 1,
+        }
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+
+    if (items.length > 0) {
+      const { error: itemErr } = await supabase
+        .from('gs_setlist_items')
+        .insert(items)
+      if (itemErr) throw new Error(itemErr.message)
+    }
+
+    if (sample.isFavorite) {
+      await supabase.from('gs_setlist_favorites').upsert({
+        user_id: userId,
+        setlist_id: inserted.id,
+      })
+    }
+  }
+
+  return true
+}
+
+async function setlistUuidByAppId(appId: string): Promise<string | null> {
+  if (!supabase) return null
+  const { data: byLegacy } = await supabase
+    .from('gs_setlists')
+    .select('id')
+    .eq('legacy_id', appId)
+    .maybeSingle()
+  if (byLegacy?.id) return byLegacy.id
+
+  const { data: byUuid } = await supabase
+    .from('gs_setlists')
+    .select('id')
+    .eq('id', appId)
+    .maybeSingle()
+  return byUuid?.id ?? null
+}
+
+export async function createSetlistInDb(
+  input: CreateSetlistInput,
+  userId: string,
+): Promise<SetlistSummary> {
+  if (!supabase) throw new Error('Not connected')
+  const orgId =
+    input.organizationId ?? (await getActiveOrganizationId(userId))
+  const songIds = input.songIds ?? []
+  const shareSlug =
+    input.scope === 'shared' || input.shareEnabled
+      ? slugify(`${input.title}-${input.serviceDate ?? 'nodate'}`)
+      : undefined
+
+  const { data, error } = await supabase
+    .from('gs_setlists')
+    .insert({
+      organization_id: orgId,
+      title: input.title,
+      service_date: input.serviceDate,
+      notes: input.notes ?? null,
+      is_shared: input.scope === 'shared',
+      owner_user_id: userId,
+      kind: input.kind,
+      sunday_slot: input.sundaySlot ?? null,
+      share_enabled: input.shareEnabled ?? input.scope === 'shared',
+      scope: input.scope,
+      share_slug: shareSlug ?? null,
+    })
+    .select(
+      'id, organization_id, title, service_date, notes, is_shared, owner_user_id, kind, sunday_slot, share_enabled, scope, legacy_id, share_slug',
+    )
+    .single()
+
+  if (error || !data) throw new Error(error?.message ?? 'Create failed')
+
+  const slugMap = await resolveSongUuidsBySlugs(orgId, songIds)
+  const items = songIds
+    .map((slug, index) => {
+      const uuid = slugMap.get(slug)
+      if (!uuid) return null
+      return {
+        setlist_id: data.id,
+        song_id: uuid,
+        position: index + 1,
+      }
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null)
+
+  if (items.length > 0) {
+    const { error: itemErr } = await supabase
+      .from('gs_setlist_items')
+      .insert(items)
+    if (itemErr) throw new Error(itemErr.message)
+  }
+
+  return dbSetlistToApp(data as DbSetlistRow, songIds, false)
+}
+
+export async function createSundayPairInDb(
+  serviceDate: string,
+  userId: string,
+  scope: CreateSetlistInput['scope'] = 'shared',
+  organizationId?: string,
+): Promise<SetlistSummary[]> {
+  const slots = ['first', 'second'] as const
+  const dateLabel = new Date(serviceDate + 'T12:00:00').toLocaleDateString(
+    undefined,
+    { month: 'short', day: 'numeric' },
+  )
+
+  const created: SetlistSummary[] = []
+  for (const slot of slots) {
+    const title = `Sunday ${dateLabel} — ${SUNDAY_SLOT_LABEL[slot]}`
+    created.push(
+      await createSetlistInDb(
+        {
+          title,
+          scope,
+          serviceDate,
+          kind: 'sunday',
+          sundaySlot: slot,
+          notes:
+            slot === 'first'
+              ? 'Tamil / English worship — first gathering'
+              : 'Tamil / English worship — second gathering',
+          songIds: [],
+          shareEnabled: scope === 'shared',
+          organizationId,
+        },
+        userId,
+      ),
+    )
+  }
+  return created
+}
+
+export async function updateSetlistShareInDb(
+  appId: string,
+  shareEnabled: boolean,
+): Promise<SetlistSummary> {
+  if (!supabase) throw new Error('Not connected')
+  const setlistUuid = await setlistUuidByAppId(appId)
+  if (!setlistUuid) throw new Error('Setlist not found')
+
+  const { data: current, error: readErr } = await supabase
+    .from('gs_setlists')
+    .select(
+      'id, organization_id, title, service_date, notes, is_shared, owner_user_id, kind, sunday_slot, share_enabled, scope, legacy_id, share_slug',
+    )
+    .eq('id', setlistUuid)
+    .single()
+
+  if (readErr || !current) throw new Error(readErr?.message ?? 'Not found')
+
+  const row = current as DbSetlistRow
+  const shareSlug = shareEnabled
+    ? row.share_slug ??
+      slugify(`${row.title}-${row.service_date ?? appId}`)
+    : row.scope === 'shared'
+      ? row.share_slug
+      : null
+
+  const { data, error } = await supabase
+    .from('gs_setlists')
+    .update({
+      share_enabled: shareEnabled,
+      share_slug: shareSlug,
+    })
+    .eq('id', setlistUuid)
+    .select(
+      'id, organization_id, title, service_date, notes, is_shared, owner_user_id, kind, sunday_slot, share_enabled, scope, legacy_id, share_slug',
+    )
+    .single()
+
+  if (error || !data) throw new Error(error?.message ?? 'Update failed')
+
+  const songMap = await fetchSongSlugsForSetlists([setlistUuid])
+  return dbSetlistToApp(
+    data as DbSetlistRow,
+    songMap.get(setlistUuid) ?? [],
+    false,
+  )
+}
+
+export async function addSongToSetlistInDb(
+  appSetlistId: string,
+  songSlug: string,
+  userId: string,
+): Promise<SetlistSummary> {
+  if (!supabase) throw new Error('Not connected')
+  const setlistUuid = await setlistUuidByAppId(appSetlistId)
+  if (!setlistUuid) throw new Error('Setlist not found')
+
+  const setlistUuidConfirmed = setlistUuid
+  const orgId = await getSetlistOrganizationId(setlistUuidConfirmed)
+  const slugMap = await resolveSongUuidsBySlugs(orgId, [songSlug])
+  const songUuid = slugMap.get(songSlug)
+  if (!songUuid) throw new Error('Song not found')
+
+  const { data: existingItems, error: listErr } = await supabase
+    .from('gs_setlist_items')
+    .select('position, song_id')
+    .eq('setlist_id', setlistUuidConfirmed)
+    .order('position')
+
+  if (listErr) throw new Error(listErr.message)
+
+  if ((existingItems ?? []).some((i) => i.song_id === songUuid)) {
+    throw new Error('Song is already on this setlist')
+  }
+
+  const nextPosition =
+    (existingItems ?? []).reduce(
+      (max, row) => Math.max(max, row.position),
+      0,
+    ) + 1
+
+  const { error: insertErr } = await supabase.from('gs_setlist_items').insert({
+    setlist_id: setlistUuid,
+    song_id: songUuid,
+    position: nextPosition,
+  })
+
+  if (insertErr) throw new Error(insertErr.message)
+
+  const { data: row, error: fetchErr } = await supabase
+    .from('gs_setlists')
+    .select(
+      'id, organization_id, title, service_date, notes, is_shared, owner_user_id, kind, sunday_slot, share_enabled, scope, legacy_id, share_slug',
+    )
+    .eq('id', setlistUuid)
+    .single()
+
+  if (fetchErr || !row) throw new Error(fetchErr?.message ?? 'Reload failed')
+
+  const favorites = await fetchFavoriteSetlistIds(userId)
+  const songMap = await fetchSongSlugsForSetlists([setlistUuid])
+  return dbSetlistToApp(
+    row as DbSetlistRow,
+    songMap.get(setlistUuid) ?? [],
+    favorites.has(setlistUuid),
+  )
+}
+
+export async function reorderSetlistSongsInDb(
+  appSetlistId: string,
+  orderedSongSlugs: string[],
+  userId: string,
+): Promise<SetlistSummary> {
+  if (!supabase) throw new Error('Not connected')
+  const setlistUuid = await setlistUuidByAppId(appSetlistId)
+  if (!setlistUuid) throw new Error('Setlist not found')
+
+  const orgId = await getSetlistOrganizationId(setlistUuid)
+  const slugMap = await resolveSongUuidsBySlugs(orgId, orderedSongSlugs)
+
+  const items = orderedSongSlugs
+    .map((slug, index) => {
+      const songUuid = slugMap.get(slug)
+      if (!songUuid) return null
+      return {
+        setlist_id: setlistUuid,
+        song_id: songUuid,
+        position: index + 1,
+      }
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null)
+
+  const { error: delErr } = await supabase
+    .from('gs_setlist_items')
+    .delete()
+    .eq('setlist_id', setlistUuid)
+
+  if (delErr) throw new Error(delErr.message)
+
+  if (items.length > 0) {
+    const { error: insErr } = await supabase
+      .from('gs_setlist_items')
+      .insert(items)
+    if (insErr) throw new Error(insErr.message)
+  }
+
+  const { data: row, error: fetchErr } = await supabase
+    .from('gs_setlists')
+    .select(
+      'id, organization_id, title, service_date, notes, is_shared, owner_user_id, kind, sunday_slot, share_enabled, scope, legacy_id, share_slug',
+    )
+    .eq('id', setlistUuid)
+    .single()
+
+  if (fetchErr || !row) throw new Error(fetchErr?.message ?? 'Reload failed')
+
+  const favorites = await fetchFavoriteSetlistIds(userId)
+  return dbSetlistToApp(
+    row as DbSetlistRow,
+    orderedSongSlugs.filter((slug) => slugMap.has(slug)),
+    favorites.has(setlistUuid),
+  )
+}
+
+export async function setSetlistFavoriteInDb(
+  appId: string,
+  userId: string,
+  favorite: boolean,
+): Promise<void> {
+  if (!supabase) throw new Error('Not connected')
+  const setlistUuid = await setlistUuidByAppId(appId)
+  if (!setlistUuid) throw new Error('Setlist not found')
+
+  if (favorite) {
+    const { error } = await supabase.from('gs_setlist_favorites').upsert({
+      user_id: userId,
+      setlist_id: setlistUuid,
+    })
+    if (error) throw new Error(error.message)
+    return
+  }
+
+  const { error } = await supabase
+    .from('gs_setlist_favorites')
+    .delete()
+    .eq('user_id', userId)
+    .eq('setlist_id', setlistUuid)
+  if (error) throw new Error(error.message)
+}
+
+export interface SharedSetlistPayload {
+  setlist: SetlistSummary
+  songs: Song[]
+}
+
+type SharedSetlistRpcRow = {
+  setlist: {
+    id: string
+    title: string
+    service_date: string | null
+    kind: SetlistKind
+    sunday_slot: SundayServiceSlot | null
+    notes: string | null
+    scope: SetlistScope
+    share_slug: string | null
+    share_enabled: boolean
+    song_ids: string[]
+  }
+  songs: {
+    id: string
+    title_ta: string | null
+    title_en: string | null
+    title_translit: string | null
+    language: SongLanguage
+    original_key: string
+    time_signature: string
+    tags: string[] | null
+    chordpro_content: string
+  }[]
+}
+
+/** Anonymous / shared-link load — current DB order and songs, not static samples */
+export async function fetchSharedSetlistFromDb(
+  legacyId: string,
+  shareSlug?: string | null,
+): Promise<SharedSetlistPayload | null> {
+  if (!supabase) return null
+
+  const { data, error } = await supabase.rpc('gs_get_shared_setlist', {
+    p_legacy_id: legacyId,
+    p_share_slug: shareSlug?.trim() ? shareSlug.trim() : null,
+  })
+
+  if (error) throw new Error(error.message)
+  if (!data) return null
+
+  const row = data as SharedSetlistRpcRow
+  const songIds = row.setlist.song_ids ?? []
+
+  const setlist: SetlistSummary = {
+    id: row.setlist.id,
+    title: row.setlist.title,
+    serviceDate: row.setlist.service_date,
+    kind: row.setlist.kind,
+    sundaySlot: row.setlist.sunday_slot ?? undefined,
+    notes: row.setlist.notes ?? undefined,
+    scope: row.setlist.scope,
+    isFavorite: false,
+    songCount: songIds.length,
+    songIds,
+    shareSlug: row.setlist.share_slug ?? undefined,
+    shareEnabled: row.setlist.share_enabled,
+  }
+
+  const songs: Song[] = (row.songs ?? []).map((s) => ({
+    id: s.id,
+    titleTa: s.title_ta ?? undefined,
+    titleEn: s.title_en ?? undefined,
+    titleTranslit: s.title_translit ?? undefined,
+    language: s.language,
+    originalKey: s.original_key,
+    timeSignature: s.time_signature,
+    tags: s.tags ?? [],
+    chordproContent: s.chordpro_content,
+    isFavorite: false,
+  }))
+
+  return { setlist, songs }
+}
+
+export async function isSetlistOwnedByUser(
+  appId: string,
+  userId: string,
+): Promise<boolean> {
+  if (!supabase) return false
+  const setlistUuid = await setlistUuidByAppId(appId)
+  if (!setlistUuid) return false
+  const { data } = await supabase
+    .from('gs_setlists')
+    .select('owner_user_id')
+    .eq('id', setlistUuid)
+    .maybeSingle()
+  return data?.owner_user_id === userId
+}

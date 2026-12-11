@@ -1,0 +1,35 @@
+export type SetlistScope = 'shared' | 'personal'
+
+/** Standard Sunday morning: two services */
+export type SundayServiceSlot = 'first' | 'second'
+
+export type SetlistKind = 'sunday' | 'general'
+
+export interface SetlistSummary {
+  id: string
+  title: string
+  serviceDate: string | null
+  kind: SetlistKind
+  /** Set for kind === 'sunday' */
+  sundaySlot?: SundayServiceSlot
+  notes?: string
+  scope: SetlistScope
+  isFavorite: boolean
+  songCount: number
+  songIds: string[]
+  shareSlug?: string
+  /** Personal lists can opt in to link sharing */
+  shareEnabled: boolean
+  /** Creator (Supabase user id) when loaded from database */
+  ownerUserId?: string
+  organizationId?: string
+  organizationSlug?: string
+  organizationName?: string
+}
+
+export type SetlistTab = 'upcoming' | 'past' | 'favorites' | 'mine' | 'shared'
+
+export const SUNDAY_SLOT_LABEL: Record<SundayServiceSlot, string> = {
+  first: '1st service',
+  second: '2nd service',
+}

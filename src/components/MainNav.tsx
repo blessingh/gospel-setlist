@@ -1,0 +1,42 @@
+import { NavLink } from 'react-router-dom'
+import { useAuth } from '../lib/auth/AuthProvider'
+import { isAdmin } from '../lib/auth/roles'
+
+export function MainNav() {
+  const { user } = useAuth()
+  const admin = isAdmin(user)
+
+  const links = [
+    { to: '/', label: 'Home', end: true },
+    { to: '/songs', label: 'Songs', end: false },
+    { to: '/setlists', label: 'Setlists', end: false },
+    ...(admin
+      ? [
+          { to: '/admin/users', label: 'Users', end: false as const },
+          { to: '/admin/churches', label: 'Churches', end: false as const },
+        ]
+      : []),
+    {
+      to: user ? '/account' : '/login',
+      label: user ? 'Account' : 'Sign in',
+      end: false,
+    },
+  ]
+
+  return (
+    <nav className="main-nav" aria-label="Main">
+      {links.map((link) => (
+        <NavLink
+          key={link.label}
+          to={link.to}
+          end={link.end}
+          className={({ isActive }) =>
+            `main-nav__link ${isActive ? 'main-nav__link--active' : ''}`
+          }
+        >
+          {link.label}
+        </NavLink>
+      ))}
+    </nav>
+  )
+}

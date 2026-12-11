@@ -1,0 +1,47 @@
+import { sampleSongs } from '../../data/sampleSongs'
+import type { Song, SongLanguage } from '../../types/song'
+
+export interface SongInput {
+  titleTa?: string
+  titleEn?: string
+  titleTranslit?: string
+  language: SongLanguage
+  originalKey: string
+  timeSignature?: string
+  tags?: string[]
+  chordproContent: string
+}
+
+export function slugifySongId(title: string): string {
+  const base =
+    title
+      .trim()
+      .toLowerCase()
+      .replace(/[^\w\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .slice(0, 40) || 'song'
+  return `${base}-${crypto.randomUUID().slice(0, 6)}`
+}
+
+export function inputToSong(input: SongInput, id?: string): Song {
+  return {
+    id: id ?? slugifySongId(input.titleTa ?? input.titleEn ?? 'song'),
+    titleTa: input.titleTa,
+    titleEn: input.titleEn,
+    titleTranslit: input.titleTranslit ?? input.titleEn,
+    language: input.language,
+    originalKey: input.originalKey,
+    timeSignature: input.timeSignature ?? '4/4',
+    tags: input.tags ?? [],
+    chordproContent: input.chordproContent,
+  }
+}
+
+/** Offline demo catalog only (no persistence). */
+export function demoCatalogSongs(): Song[] {
+  return [...sampleSongs]
+}
+
+export function getDemoSong(id: string): Song | undefined {
+  return sampleSongs.find((s) => s.id === id)
+}
