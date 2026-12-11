@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useAuth } from '../lib/auth/AuthProvider'
 import { APP_NAME } from '../lib/branding'
@@ -7,11 +7,7 @@ import { APP_NAME } from '../lib/branding'
 export function LoginPage() {
   const { user, signIn, signUp, signInDemo, supabaseReady } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
-  const redirectTo =
-    (location.state as { from?: string } | null)?.from?.startsWith('/login')
-      ? '/'
-      : (location.state as { from?: string } | null)?.from ?? '/'
+  const homeAfterLogin = '/'
   const [mode, setMode] = useState<'in' | 'up'>('in')
   const [identifier, setIdentifier] = useState('')
   const [email, setEmail] = useState('')
@@ -24,7 +20,7 @@ export function LoginPage() {
   useDocumentTitle(mode === 'in' ? 'Sign in' : 'Create account')
 
   if (user && (supabaseReady ? !user.isDemo : true)) {
-    return <Navigate to={redirectTo} replace />
+    return <Navigate to={homeAfterLogin} replace />
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -45,7 +41,7 @@ export function LoginPage() {
       setError(result.error)
       return
     }
-    navigate(redirectTo)
+    navigate(homeAfterLogin, { replace: true })
   }
 
   return (
