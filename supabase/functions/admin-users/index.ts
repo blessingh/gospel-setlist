@@ -24,6 +24,20 @@ function normalizeSlug(raw: string): string {
     .replace(/^-|-$/g, '')
 }
 
+const TEAM_LOGIN_EMAIL_DOMAIN = 'login.gospel-setlist.app'
+
+function normalizeLoginUsername(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+function isValidLoginUsername(username: string): boolean {
+  return /^[a-z0-9][a-z0-9_-]{2,31}$/.test(username)
+}
+
 async function assertCallerIsAdmin(
   supabaseUrl: string,
   anonKey: string,
@@ -170,7 +184,7 @@ Deno.serve(async (req) => {
         await Promise.all([
           adminClient
             .from('gs_user_settings')
-            .select('user_id, display_name, worship_role')
+            .select('user_id, display_name, worship_role, login_username')
             .in('user_id', ids),
           adminClient
             .from('gs_organization_members')
@@ -213,6 +227,7 @@ Deno.serve(async (req) => {
             (u.user_metadata?.display_name as string | undefined) ??
             '',
           role: (row?.worship_role as WorshipRole | undefined) ?? 'musician',
+          loginUsername: (row?.login_username as string | undefined) ?? '',
           organizations: orgsByUser.get(u.id) ?? [],
           createdAt: u.created_at,
         }
@@ -222,16 +237,27 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'create') {
-      const email = String(body.email ?? '').trim().toLowerCase()
+      let email = String(body.email ?? '').trim().toLowerCase()
       const password = String(body.password ?? '')
       const displayName = String(body.displayName ?? '').trim()
       const role = (body.role as WorshipRole) ?? 'musician'
+      const loginUsername = normalizeLoginUsername(
+        String(body.loginUsername ?? ''),
+      )
       const organizationIds = Array.isArray(body.organizationIds)
         ? (body.organizationIds as string[])
         : []
 
+      if (loginUsername && !isValidLoginUsername(loginUsername)) {
+        throw new Error(
+          'Username: 3–32 chars, lowercase letters, numbers, _ or -',
+        )
+      }
+      if (!email && loginUsername) {
+        email = `${loginUsername}@${TEAM_LOGIN_EMAIL_DOMAIN}`
+      }
       if (!email || !password || password.length < 6) {
-        throw new Error('Email and password (min 6 chars) required')
+        throw new Error('Email or username, and password (min 6 chars) required')
       }
       if (organizationIds.length === 0) {
         throw new Error('Select at least one church')
@@ -241,15 +267,18 @@ Deno.serve(async (req) => {
         email,
         password,
         email_confirm: true,
-        user_metadata: { display_name: displayName || email.split('@')[0] },
+        user_metadata: {
+          display_name: displayName || loginUsername || email.split('@')[0],
+        },
       })
       if (error) throw error
       if (!data.user) throw new Error('Create failed')
 
       await adminClient.from('gs_user_settings').upsert({
         user_id: data.user.id,
-        display_name: displayName || email.split('@')[0],
+        display_name: displayName || loginUsername || email.split('@')[0],
         worship_role: role,
+        login_username: loginUsername || null,
         active_organization_id: organizationIds[0],
         updated_at: new Date().toISOString(),
       })

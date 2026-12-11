@@ -133,6 +133,7 @@ export function HomePage() {
   useDocumentTitle('Home')
   const { user } = useAuth()
   const { setlists, loading, error } = useSetlists()
+  const showSkeleton = loading && setlists.length === 0
   const { getSong } = useSongs()
   const { memberships, activeOrgId } = useUserOrganizations()
   const activeOrg =
@@ -179,7 +180,7 @@ export function HomePage() {
               : 'Your Sunday setlists are ready to fill in.'
             : 'Create your next Sunday pair to get the team aligned.'}
         </p>
-        {!loading && (
+        {!showSkeleton && (
           <p className="home-welcome__stats text-muted text-sm">
             {upcoming.length} upcoming
             <span aria-hidden> · </span>
@@ -195,7 +196,7 @@ export function HomePage() {
         )}
       </header>
 
-      {loading && (
+      {showSkeleton && (
         <p className="text-muted text-sm" aria-live="polite">
           Loading setlists…
         </p>
@@ -207,7 +208,7 @@ export function HomePage() {
         </p>
       )}
 
-      {!loading && nextSunday && (
+      {!showSkeleton && nextSunday && (
         <SundayWeekSection
           date={nextSunday.date}
           firstService={firstService}
@@ -217,7 +218,7 @@ export function HomePage() {
         />
       )}
 
-      {!loading && !nextSunday && (
+      {!showSkeleton && !nextSunday && (
         <div className="app-card home-empty">
           <h2 className="text-lg font-semibold">No upcoming Sunday pair</h2>
           <p className="text-muted mt-1 text-sm">
@@ -230,7 +231,7 @@ export function HomePage() {
         </div>
       )}
 
-      {!loading && followingSunday && (
+      {!showSkeleton && followingSunday && (
         <SundayWeekSection
           date={followingSunday.date}
           firstService={followingFirst}
@@ -240,7 +241,7 @@ export function HomePage() {
         />
       )}
 
-      {!loading && rehearsalLists.length > 0 && (
+      {!showSkeleton && rehearsalLists.length > 0 && (
         <section className="home-more app-card" aria-labelledby="home-more-h">
           <h2 id="home-more-h" className="home-more__title">
             Also coming up

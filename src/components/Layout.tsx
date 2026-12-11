@@ -58,7 +58,7 @@ export function Layout() {
       </header>
       <main
         id="main-content"
-        className="app-shell__main mx-auto max-w-3xl py-5"
+        className={`app-shell__main mx-auto max-w-3xl py-5 ${onLogin ? 'app-shell__main--login' : ''}`}
         tabIndex={-1}
       >
         <Outlet />

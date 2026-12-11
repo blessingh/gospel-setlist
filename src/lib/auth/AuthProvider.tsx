@@ -11,6 +11,8 @@ import {
 import { supabase } from '../supabaseClient'
 
 import { storageKey } from '../branding'
+import { isValidLoginUsername, normalizeLoginUsername } from './loginUsername'
+import { resolveLoginEmail, saveLoginUsernameForCurrentUser } from '../supabase/loginApi'
 import { clearOrganizationSessionCache } from '../supabase/org'
 import {
   fetchUserSettings,
@@ -32,8 +34,13 @@ type AuthContextValue = {
   user: AuthUser | null
   loading: boolean
   supabaseReady: boolean
-  signIn: (email: string, password: string) => Promise<{ error?: string }>
-  signUp: (email: string, password: string, displayName: string) => Promise<{ error?: string }>
+  signIn: (identifier: string, password: string) => Promise<{ error?: string }>
+  signUp: (
+    email: string,
+    password: string,
+    displayName: string,
+    loginUsername?: string,
+  ) => Promise<{ error?: string }>
   signInDemo: () => void
   signOut: () => Promise<void>
 }
@@ -122,25 +129,71 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe()
   }, [applySession])
 
-  const signIn = useCallback(async (email: string, password: string) => {
+  const signIn = useCallback(async (identifier: string, password: string) => {
     if (!supabase) {
       return { error: 'Supabase is not configured. Use demo sign-in or add .env keys.' }
     }
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    return error ? { error: error.message } : {}
+    try {
+      const email = await resolveLoginEmail(identifier)
+      if (!email) {
+        return {
+          error:
+            'Enter a valid email or username (letters, numbers, hyphens, underscores).',
+        }
+      }
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
+      return error ? { error: error.message } : {}
+    } catch (e) {
+      return {
+        error: e instanceof Error ? e.message : 'Sign in failed',
+      }
+    }
   }, [])
 
   const signUp = useCallback(
-    async (email: string, password: string, displayName: string) => {
+    async (
+      email: string,
+      password: string,
+      displayName: string,
+      loginUsername?: string,
+    ) => {
       if (!supabase) {
         return { error: 'Supabase is not configured.' }
       }
+      const username = loginUsername
+        ? normalizeLoginUsername(loginUsername)
+        : ''
+      if (username && !isValidLoginUsername(username)) {
+        return {
+          error:
+            'Username: 3–32 characters, lowercase letters, numbers, _ or -',
+        }
+      }
+
       const { error } = await supabase.auth.signUp({
         email,
         password,
         options: { data: { display_name: displayName } },
       })
-      return error ? { error: error.message } : {}
+      if (error) return { error: error.message }
+
+      if (username) {
+        try {
+          await saveLoginUsernameForCurrentUser(username)
+        } catch (e) {
+          return {
+            error:
+              e instanceof Error
+                ? e.message
+                : 'Account created but username could not be saved',
+          }
+        }
+      }
+
+      return {}
     },
     [],
   )

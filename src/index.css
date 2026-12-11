@@ -1247,6 +1247,168 @@ a.icon-btn {
   font-size: 0.78rem;
 }
 
+.app-shell__main--login {
+  max-width: 28rem;
+  padding-top: 1.25rem;
+  padding-bottom: 2rem;
+}
+
+.login-page {
+  width: 100%;
+}
+
+.login-page__panel {
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--border);
+  box-shadow:
+    0 4px 24px rgb(28 25 23 / 0.06),
+    0 1px 3px rgb(28 25 23 / 0.04);
+}
+
+.login-page__hero {
+  position: relative;
+  padding: 1.5rem 1.35rem 1.35rem;
+  background: linear-gradient(
+    135deg,
+    var(--accent-soft) 0%,
+    var(--surface) 55%,
+    var(--rose-soft) 100%
+  );
+  border-bottom: 1px solid var(--border);
+}
+
+:root[data-theme='dark'] .login-page__hero {
+  background: linear-gradient(
+    135deg,
+    rgb(13 148 136 / 0.22) 0%,
+    var(--surface) 50%,
+    rgb(190 24 93 / 0.12) 100%
+  );
+}
+
+.login-page__glow {
+  position: absolute;
+  inset: -20% 10% auto auto;
+  width: 55%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(13 148 136 / 0.35) 0%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.login-page__brand {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.login-page__logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.85rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 8px rgb(28 25 23 / 0.06);
+}
+
+.login-page__app-name {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.login-page__tagline {
+  margin: 0.25rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--muted);
+  max-width: 16rem;
+}
+
+.login-page__body {
+  padding: 1.35rem 1.35rem 1.5rem;
+}
+
+.login-page__title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.login-page__lead {
+  margin: 0.4rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.login-page__form {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.login-page__field {
+  display: block;
+  font-size: 0.875rem;
+}
+
+.login-page__hint {
+  margin: -0.25rem 0 0;
+  line-height: 1.45;
+}
+
+.login-page__code {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.72rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+}
+
+.login-page__submit {
+  margin-top: 0.15rem;
+}
+
+.login-page__footer {
+  margin-top: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.login-page__toggle {
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.login-page__toggle:hover {
+  opacity: 0.85;
+}
+
 /* ——— Home (legacy hero / stats — unused on home, kept for other pages) ——— */
 .home-hero {
   position: relative;

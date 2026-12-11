@@ -1,79 +1,89 @@
-import { useCallback, useEffect, useState } from 'react'
-import { sampleSetlists } from '../data/sampleSetlists'
-import { readCachedSetlists, writeCachedSetlists } from '../lib/cache/dbCache'
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
+import {
+  invalidateSetlistCatalogLoad,
+  loadSetlistCatalog,
+  setlistCatalogCacheKey,
+} from '../lib/cache/loadSetlistCatalog'
+import {
+  findSetlistInCatalog,
+  getSetlistCatalogSnapshot,
+  patchSetlistCatalog,
+  subscribeSetlistCatalog,
+  updateSetlistInCatalog,
+  upsertSetlistInCatalog,
+} from '../lib/cache/setlistCatalogMemory'
 import { useAuth } from '../lib/auth/AuthProvider'
 import { isAdmin } from '../lib/auth/roles'
 import type { CreateSetlistInput } from '../lib/setlists/types'
-import type { SetlistScope, SetlistSummary } from '../types/setlist'
+import type { SetlistScope } from '../types/setlist'
 import {
   addSongToSetlistInDb,
   reorderSetlistSongsInDb,
   createSetlistInDb,
   createSundayPairInDb,
-  fetchSetlistsFromDb,
-  seedSetlistsIfEmpty,
   setSetlistFavoriteInDb,
   updateSetlistShareInDb,
 } from '../lib/supabase/setlistsApi'
 
 export function useSetlists() {
   const { user, supabaseReady, loading: authLoading } = useAuth()
-  const [setlists, setSetlists] = useState<SetlistSummary[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [version, setVersion] = useState(0)
+  const snapshot = useSyncExternalStore(
+    subscribeSetlistCatalog,
+    getSetlistCatalogSnapshot,
+    getSetlistCatalogSnapshot,
+  )
 
-  const reload = useCallback(async () => {
-    if (authLoading) return
-
-    if (!user) {
-      setSetlists([])
-      setLoading(false)
-      setError(null)
-      return
-    }
-
-    if (!supabaseReady || user.isDemo) {
-      setSetlists(sampleSetlists)
-      setLoading(false)
-      setError(null)
-      return
-    }
-
-    setLoading(true)
-    setError(null)
-
-    try {
-      const cached = await readCachedSetlists()
-      if (cached?.length) {
-        setSetlists(cached)
-      }
-
-      if (isAdmin(user)) {
-        await seedSongsIfEmptyGuard()
-      }
-      await seedSetlistsIfEmpty(user.id)
-
-      const fresh = await fetchSetlistsFromDb(user.id)
-      setSetlists(fresh)
-      await writeCachedSetlists(fresh)
-    } catch (e) {
-      const message = e instanceof Error ? e.message : 'Failed to load setlists'
-      setError(message)
-      const cached = await readCachedSetlists()
-      if (cached?.length) {
-        setSetlists(cached)
-      }
-    } finally {
-      setLoading(false)
-    }
-  }, [authLoading, supabaseReady, user])
+  const cacheKey = useMemo(
+    () => setlistCatalogCacheKey(supabaseReady, user),
+    [supabaseReady, user],
+  )
 
   useEffect(() => {
-    void reload()
-  }, [reload, version])
+    if (authLoading) return
+    void loadSetlistCatalog({ cacheKey, supabaseReady, user })
+  }, [authLoading, cacheKey, supabaseReady, user])
 
-  const refresh = useCallback(() => setVersion((v) => v + 1), [])
+  useEffect(() => {
+    function onOrgChanged() {
+      invalidateSetlistCatalogLoad()
+      void loadSetlistCatalog({
+        cacheKey,
+        supabaseReady,
+        user,
+        force: true,
+      })
+    }
+    window.addEventListener('gs:org-changed', onOrgChanged)
+    return () => window.removeEventListener('gs:org-changed', onOrgChanged)
+  }, [cacheKey, supabaseReady, user])
+
+  useEffect(() => {
+    function onVisible() {
+      if (document.visibilityState !== 'visible' || authLoading) return
+      void loadSetlistCatalog({
+        cacheKey,
+        supabaseReady,
+        user,
+        force: true,
+      })
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [authLoading, cacheKey, supabaseReady, user])
+
+  const revalidate = useCallback(() => {
+    invalidateSetlistCatalogLoad()
+    void loadSetlistCatalog({
+      cacheKey,
+      supabaseReady,
+      user,
+      force: true,
+    })
+  }, [cacheKey, supabaseReady, user])
+
+  const setlists = snapshot.setlists
+  const loading = snapshot.loading && !snapshot.hydrated
+  const error = snapshot.error
 
   const createOne = useCallback(
     async (input: CreateSetlistInput) => {
@@ -81,10 +91,10 @@ export function useSetlists() {
         throw new Error('Sign in to create setlists')
       }
       const list = await createSetlistInDb(input, user.id)
-      refresh()
+      upsertSetlistInCatalog(list)
       return list
     },
-    [refresh, supabaseReady, user],
+    [supabaseReady, user],
   )
 
   const createSundayPair = useCallback(
@@ -102,10 +112,12 @@ export function useSetlists() {
         scope,
         organizationId,
       )
-      refresh()
+      for (const list of lists) {
+        upsertSetlistInCatalog(list)
+      }
       return lists
     },
-    [refresh, supabaseReady, user],
+    [supabaseReady, user],
   )
 
   const setShareEnabled = useCallback(
@@ -114,15 +126,15 @@ export function useSetlists() {
         throw new Error('Sign in to update sharing')
       }
       const updated = await updateSetlistShareInDb(id, enabled)
-      refresh()
+      upsertSetlistInCatalog(updated)
       return updated
     },
-    [refresh, supabaseReady, user],
+    [supabaseReady, user],
   )
 
   const isUserOwned = useCallback(
     (id: string) => {
-      const list = setlists.find((s) => s.id === id)
+      const list = findSetlistInCatalog(id) ?? setlists.find((s) => s.id === id)
       if (!list) return false
       if (!supabaseReady || !user || user.isDemo) {
         return list.scope === 'personal'
@@ -134,25 +146,40 @@ export function useSetlists() {
 
   const addSongToSetlist = useCallback(
     async (setlistId: string, songId: string) => {
-      if (setlists.find((s) => s.id === setlistId)?.songIds.includes(songId)) {
+      const existing = findSetlistInCatalog(setlistId)
+      if (existing?.songIds.includes(songId)) {
         throw new Error('Song is already on this setlist')
       }
 
-      if (!supabaseReady || !user || user.isDemo) {
-        setSetlists((prev) =>
+      const snapshotBefore = existing?.songIds ?? []
+
+      patchSetlistCatalog((prev) =>
+        prev.map((s) => {
+          if (s.id !== setlistId) return s
+          const songIds = [...s.songIds, songId]
+          return { ...s, songIds, songCount: songIds.length }
+        }),
+      )
+
+      if (!supabaseReady || !user || user.isDemo) return
+
+      try {
+        await addSongToSetlistInDb(setlistId, songId, user.id)
+      } catch (e) {
+        patchSetlistCatalog((prev) =>
           prev.map((s) => {
             if (s.id !== setlistId) return s
-            const songIds = [...s.songIds, songId]
-            return { ...s, songIds, songCount: songIds.length }
+            return {
+              ...s,
+              songIds: snapshotBefore,
+              songCount: snapshotBefore.length,
+            }
           }),
         )
-        return
+        throw e
       }
-
-      await addSongToSetlistInDb(setlistId, songId, user.id)
-      refresh()
     },
-    [refresh, setlists, supabaseReady, user],
+    [supabaseReady, user],
   )
 
   const canEditSetlist = useCallback(
@@ -165,29 +192,18 @@ export function useSetlists() {
 
   const toggleSetlistFavorite = useCallback(
     async (setlistId: string, favorite: boolean) => {
-      setSetlists((prev) => {
-        const next = prev.map((s) =>
+      patchSetlistCatalog((prev) =>
+        prev.map((s) =>
           s.id === setlistId ? { ...s, isFavorite: favorite } : s,
-        )
-        if (!supabaseReady || !user || user.isDemo) {
-          void writeCachedSetlists(next)
-        }
-        return next
-      })
+        ),
+      )
 
       if (!supabaseReady || !user || user.isDemo) return
 
       try {
         await setSetlistFavoriteInDb(setlistId, user.id, favorite)
-        const fresh = await fetchSetlistsFromDb(user.id)
-        setSetlists(fresh)
-        await writeCachedSetlists(fresh)
       } catch (e) {
-        setSetlists((prev) =>
-          prev.map((s) =>
-            s.id === setlistId ? { ...s, isFavorite: !favorite } : s,
-          ),
-        )
+        updateSetlistInCatalog(setlistId, { isFavorite: !favorite })
         throw e
       }
     },
@@ -196,24 +212,39 @@ export function useSetlists() {
 
   const reorderSetlist = useCallback(
     async (setlistId: string, orderedSongIds: string[]) => {
-      if (!supabaseReady || !user || user.isDemo) {
-        setSetlists((prev) =>
+      const previous =
+        findSetlistInCatalog(setlistId)?.songIds ?? []
+
+      patchSetlistCatalog((prev) =>
+        prev.map((s) => {
+          if (s.id !== setlistId) return s
+          return {
+            ...s,
+            songIds: orderedSongIds,
+            songCount: orderedSongIds.length,
+          }
+        }),
+      )
+
+      if (!supabaseReady || !user || user.isDemo) return
+
+      try {
+        await reorderSetlistSongsInDb(setlistId, orderedSongIds, user.id)
+      } catch (e) {
+        patchSetlistCatalog((prev) =>
           prev.map((s) => {
             if (s.id !== setlistId) return s
             return {
               ...s,
-              songIds: orderedSongIds,
-              songCount: orderedSongIds.length,
+              songIds: previous,
+              songCount: previous.length,
             }
           }),
         )
-        return
+        throw e
       }
-
-      await reorderSetlistSongsInDb(setlistId, orderedSongIds, user.id)
-      refresh()
     },
-    [refresh, supabaseReady, user],
+    [supabaseReady, user],
   )
 
   return {
@@ -228,11 +259,6 @@ export function useSetlists() {
     toggleSetlistFavorite,
     isUserOwned,
     canEditSetlist,
-    refresh,
+    refresh: revalidate,
   }
-}
-
-async function seedSongsIfEmptyGuard() {
-  const { seedSongsIfEmpty } = await import('../lib/supabase/songsApi')
-  await seedSongsIfEmpty()
 }

@@ -1,9 +1,15 @@
 import type { UserRole } from '../auth/roles'
 import { supabase } from '../supabaseClient'
 import {
+  isValidLoginUsername,
+  normalizeLoginUsername,
+  teamLoginEmailForUsername,
+} from '../auth/loginUsername'
+import {
   fetchMembershipsByUserIds,
   syncUserOrganizationMemberships,
 } from './adminOrgMembership'
+import { setManagedUserLoginUsername } from './adminUserLoginApi'
 import {
   createOrganization,
   listAllOrganizations,
@@ -21,6 +27,7 @@ export interface ManagedUser {
   id: string
   email: string
   displayName: string
+  loginUsername?: string
   role: UserRole | 'leader'
   createdAt: string
   organizations: UserOrganizationRef[]
@@ -111,21 +118,44 @@ export async function listManagedUsers(): Promise<ManagedUser[]> {
 }
 
 export async function createManagedUser(input: {
-  email: string
+  email?: string
+  loginUsername?: string
   password: string
   displayName: string
   role: UserRole
   organizationIds: string[]
 }): Promise<void> {
+  const loginUsername = input.loginUsername
+    ? normalizeLoginUsername(input.loginUsername)
+    : ''
+  if (loginUsername && !isValidLoginUsername(loginUsername)) {
+    throw new Error(
+      'Username: 3–32 characters, lowercase letters, numbers, _ or -',
+    )
+  }
+
+  let email = input.email?.trim().toLowerCase() ?? ''
+  if (!email && loginUsername) {
+    email = teamLoginEmailForUsername(loginUsername)
+  }
+  if (!email) {
+    throw new Error('Enter an email or a team username')
+  }
+
   const { organizationIds, ...createPayload } = input
   const data = await invoke<{ user?: { id: string } }>({
     action: 'create',
     ...createPayload,
+    email,
+    loginUsername,
     organizationIds,
   })
 
   const userId = data.user?.id
   if (userId) {
+    if (loginUsername) {
+      await setManagedUserLoginUsername(userId, loginUsername)
+    }
     await syncUserOrganizationMemberships(
       userId,
       organizationIds,

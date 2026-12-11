@@ -13,6 +13,7 @@ import {
   type ManagedOrganization,
   type ManagedUser,
 } from '../lib/supabase/adminUsersApi'
+import { TEAM_LOGIN_EMAIL_DOMAIN } from '../lib/auth/loginUsername'
 import { PRIMARY_ORG_SLUG } from '../lib/supabase/org'
 
 const ROLES: { value: UserRole; label: string }[] = [
@@ -62,7 +63,9 @@ export function AdminUsersPage() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
+  const [createKind, setCreateKind] = useState<'team' | 'person'>('team')
   const [email, setEmail] = useState('')
+  const [loginUsername, setLoginUsername] = useState(PRIMARY_ORG_SLUG)
   const [password, setPassword] = useState(DEFAULT_PASSWORD)
   const [displayName, setDisplayName] = useState('')
   const [newRole, setNewRole] = useState<UserRole>('musician')
@@ -108,14 +111,28 @@ export function AdminUsersPage() {
       if (createOrgIds.length === 0) {
         throw new Error('Select at least one church')
       }
+      const username = loginUsername.trim()
+      const personEmail = email.trim()
+      if (createKind === 'team') {
+        if (!username) {
+          throw new Error('Team username is required')
+        }
+      } else if (!personEmail) {
+        throw new Error('Email is required for a personal account')
+      }
+
       await createManagedUser({
-        email: email.trim(),
+        email: createKind === 'team' ? undefined : personEmail,
+        loginUsername: username || undefined,
         password,
-        displayName: displayName.trim(),
+        displayName:
+          displayName.trim() ||
+          (createKind === 'team' ? `Team (${username})` : ''),
         role: newRole,
         organizationIds: createOrgIds,
       })
       setEmail('')
+      setLoginUsername(PRIMARY_ORG_SLUG)
       setDisplayName('')
       setPassword(DEFAULT_PASSWORD)
       setNewRole('musician')
@@ -223,8 +240,8 @@ export function AdminUsersPage() {
               </p>
               <h1 className="admin-users__title">Team users</h1>
               <p className="text-muted mt-1 text-sm leading-relaxed">
-                Invite musicians and viewers, set roles, or remove access. Share a
-                temporary password and ask them to change it after first sign-in.
+                Create a shared team login (username + its own password) or
+                invite someone with their email.
               </p>
             </div>
           </div>
@@ -262,18 +279,76 @@ export function AdminUsersPage() {
             <h2 className="admin-users__card-title">Add someone</h2>
           </div>
 
+          <div
+            className="admin-users__kind-toggle mb-4 flex gap-1 rounded-lg p-1"
+            style={{ background: 'var(--segment-track)' }}
+            role="tablist"
+            aria-label="Account type"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={createKind === 'team'}
+              className={`flex-1 rounded-md px-3 py-2 text-xs font-semibold transition ${
+                createKind === 'team'
+                  ? 'bg-[var(--surface)] shadow-sm'
+                  : 'text-muted'
+              }`}
+              onClick={() => setCreateKind('team')}
+            >
+              Shared team login
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={createKind === 'person'}
+              className={`flex-1 rounded-md px-3 py-2 text-xs font-semibold transition ${
+                createKind === 'person'
+                  ? 'bg-[var(--surface)] shadow-sm'
+                  : 'text-muted'
+              }`}
+              onClick={() => setCreateKind('person')}
+            >
+              Personal (email)
+            </button>
+          </div>
+
+          {createKind === 'team' && (
+            <p className="text-muted mb-3 text-xs leading-relaxed">
+              One username and password for the whole team — independent from
+              anyone&apos;s email login.
+            </p>
+          )}
+
           <div className="admin-users__fields">
-            <label className="admin-users__field admin-users__field--full">
-              <span className="text-label">Email</span>
-              <input
-                type="email"
-                required
-                className="field-input w-full px-3 py-2"
-                placeholder="name@church.org"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </label>
+            {(createKind === 'team' || loginUsername) && (
+              <label className="admin-users__field">
+                <span className="text-label">
+                  {createKind === 'team' ? 'Team username' : 'Username (optional)'}
+                </span>
+                <input
+                  className="field-input w-full px-3 py-2 font-mono text-sm"
+                  placeholder={PRIMARY_ORG_SLUG}
+                  value={loginUsername}
+                  onChange={(e) => setLoginUsername(e.target.value)}
+                  autoComplete="off"
+                  required={createKind === 'team'}
+                />
+              </label>
+            )}
+            {createKind === 'person' && (
+              <label className="admin-users__field admin-users__field--full">
+                <span className="text-label">Email</span>
+                <input
+                  type="email"
+                  required
+                  className="field-input w-full px-3 py-2"
+                  placeholder="name@church.org"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </label>
+            )}
             <label className="admin-users__field">
               <span className="text-label">Display name</span>
               <input
@@ -321,7 +396,9 @@ export function AdminUsersPage() {
               </div>
             </fieldset>
             <label className="admin-users__field admin-users__field--full">
-              <span className="text-label">Temporary password</span>
+              <span className="text-label">
+                {createKind === 'team' ? 'Team password' : 'Temporary password'}
+              </span>
               <input
                 type="text"
                 required
@@ -349,7 +426,11 @@ export function AdminUsersPage() {
             className="admin-users__submit"
             disabled={busy}
           >
-            {busy ? 'Creating…' : 'Create user'}
+            {busy
+              ? 'Creating…'
+              : createKind === 'team'
+                ? 'Create team login'
+                : 'Create user'}
           </button>
         </form>
 
@@ -414,7 +495,11 @@ export function AdminUsersPage() {
                         </span>
                       </div>
                       <span className="text-label truncate text-xs">
-                        {u.email}
+                        {u.loginUsername
+                          ? `@${u.loginUsername} · team login`
+                          : u.email.endsWith(`@${TEAM_LOGIN_EMAIL_DOMAIN}`)
+                            ? 'Team login (no personal email)'
+                            : u.email}
                       </span>
                       <div className="mt-1 flex flex-wrap gap-1">
                         {u.organizations.map((org) => (

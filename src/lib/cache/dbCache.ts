@@ -23,23 +23,42 @@ export async function writeCachedSongs(songs: Song[]): Promise<void> {
   })
 }
 
-export async function readCachedSetlists(): Promise<SetlistSummary[] | null> {
-  const raw = await localDb.meta.get('cache:setlists:payload')
-  if (!raw?.value) return null
-  try {
-    return JSON.parse(raw.value) as SetlistSummary[]
-  } catch {
-    return null
-  }
+function setlistsPayloadKey(userId: string): string {
+  return `cache:setlists:payload:${userId}`
 }
 
-export async function writeCachedSetlists(lists: SetlistSummary[]): Promise<void> {
+export async function readCachedSetlists(
+  userId?: string,
+): Promise<SetlistSummary[] | null> {
+  const keys = userId
+    ? [setlistsPayloadKey(userId), 'cache:setlists:payload']
+    : ['cache:setlists:payload']
+
+  for (const key of keys) {
+    const raw = await localDb.meta.get(key)
+    if (!raw?.value) continue
+    try {
+      return JSON.parse(raw.value) as SetlistSummary[]
+    } catch {
+      continue
+    }
+  }
+  return null
+}
+
+export async function writeCachedSetlists(
+  lists: SetlistSummary[],
+  userId?: string,
+): Promise<void> {
+  const payloadKey = userId
+    ? setlistsPayloadKey(userId)
+    : 'cache:setlists:payload'
   await localDb.meta.put({
-    key: 'cache:setlists:payload',
+    key: payloadKey,
     value: JSON.stringify(lists),
   })
   await localDb.meta.put({
-    key: SETLISTS_META,
+    key: userId ? `${SETLISTS_META}:${userId}` : SETLISTS_META,
     value: String(Date.now()),
   })
 }
