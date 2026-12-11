@@ -39,11 +39,18 @@ git push -u origin main
 1. [Cloudflare Dashboard](https://dash.cloudflare.com) → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
 2. **GitHub** → authorize Cloudflare → install the app.
 3. Choose **All repositories** or **Only select repositories** and pick `gospel-setlist` (private is fine).
-4. **Set up builds**:
+4. **Set up builds** — pick **one** deploy style:
+
+   **Classic Pages (simplest)** — leave **Deploy command** empty; Cloudflare publishes `dist` only:
    - Production branch: `main`
    - Build command: `npm run build`
    - Build output: `dist`
-   - Root directory: `/` (leave blank if repo root *is* the app)
+   - Add a `public/_redirects` file with `/* /index.html 200` for client-side routing (not needed if you use Workers deploy below).
+
+   **Workers + static assets** (what Wrangler uses) — **do not** ship `public/_redirects` (it conflicts with SPA asset handling and fails with error `100324`). This repo includes `wrangler.jsonc` with `not_found_handling: "single-page-application"`.
+   - Build command: `npm run build`
+   - Deploy command: `npx wrangler deploy`
+   - Build output: `dist` (still set for caching; Wrangler reads assets from `wrangler.jsonc`)
 
 #### 3. Build environment variables (required)
 
