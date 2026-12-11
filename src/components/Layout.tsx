@@ -11,6 +11,8 @@ import { APP_NAME } from '../lib/branding'
 export function Layout() {
   const { prefs, update } = usePreferences()
   const { user } = useAuth()
+  const onLogin = Boolean(useMatch('/login'))
+  const signedIn = Boolean(user)
   const onSongPage = Boolean(useMatch('/songs/:songId'))
 
   return (
@@ -24,12 +26,15 @@ export function Layout() {
       >
         <div className="app-shell__inner mx-auto max-w-3xl py-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link to="/" className="shrink-0 text-lg font-semibold tracking-tight">
+            <Link
+              to={signedIn ? '/' : '/login'}
+              className="shrink-0 text-lg font-semibold tracking-tight"
+            >
               {APP_NAME}
             </Link>
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <OrgSwitcher />
-              {onSongPage && (
+              {signedIn && <OrgSwitcher />}
+              {signedIn && onSongPage && (
                 <NotationToggle
                   value={prefs.notation}
                   onChange={(notation) => update({ notation })}
@@ -41,17 +46,14 @@ export function Layout() {
                   update({ theme: prefs.theme === 'light' ? 'dark' : 'light' })
                 }
               />
-              {user && <SignOutButton />}
-              {!user && (
-                <Link to="/login" className="btn-secondary hidden px-3 py-1.5 text-xs sm:inline-flex">
-                  Sign in
-                </Link>
-              )}
+              {signedIn && <SignOutButton />}
             </div>
           </div>
-          <div className="mt-3">
-            <MainNav />
-          </div>
+          {signedIn && !onLogin && (
+            <div className="mt-3">
+              <MainNav />
+            </div>
+          )}
         </div>
       </header>
       <main

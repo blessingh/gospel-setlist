@@ -1,11 +1,16 @@
 import { useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useAuth } from '../lib/auth/AuthProvider'
 
 export function LoginPage() {
   const { user, signIn, signUp, signInDemo, supabaseReady } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const redirectTo =
+    (location.state as { from?: string } | null)?.from?.startsWith('/login')
+      ? '/'
+      : (location.state as { from?: string } | null)?.from ?? '/'
   const [mode, setMode] = useState<'in' | 'up'>('in')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -15,8 +20,8 @@ export function LoginPage() {
 
   useDocumentTitle(mode === 'in' ? 'Sign in' : 'Create account')
 
-  if (user) {
-    return <Navigate to="/account" replace />
+  if (user && (supabaseReady ? !user.isDemo : true)) {
+    return <Navigate to={redirectTo} replace />
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -32,7 +37,7 @@ export function LoginPage() {
       setError(result.error)
       return
     }
-    navigate('/account')
+    navigate(redirectTo)
   }
 
   return (
@@ -44,7 +49,7 @@ export function LoginPage() {
             {mode === 'in' ? 'Sign in' : 'Create account'}
           </h1>
           <p className="text-muted mt-1 text-sm">
-            Sync setlists and preferences across your devices.
+            Sign in to view Sunday setlists, songs, and your team&apos;s plans.
           </p>
         </div>
       </div>
@@ -109,16 +114,13 @@ export function LoginPage() {
               className="btn-secondary px-4 py-2 text-sm"
               onClick={() => {
                 signInDemo()
-                navigate('/songs')
+                navigate('/')
               }}
             >
               Continue as demo admin
             </button>
           </p>
         )}
-        <Link to="/" className="text-muted block">
-          ← Home
-        </Link>
       </div>
     </div>
   )

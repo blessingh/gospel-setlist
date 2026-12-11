@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { RequireAuth } from './components/RequireAuth'
 import { PreferencesProvider } from './components/PreferencesProvider'
 import { AuthProvider } from './lib/auth/AuthProvider'
 import { AccountPage } from './pages/AccountPage'
@@ -23,19 +24,21 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route element={<Layout />}>
-              <Route index element={<HomePage />} />
-              <Route path="songs" element={<SongLibraryPage />} />
-              <Route path="songs/new" element={<AddSongPage />} />
-              <Route path="songs/:songId/edit" element={<EditSongPage />} />
-              <Route path="songs/:songId" element={<SongPage />} />
-              <Route path="add" element={<Navigate to="/songs/new" replace />} />
-              <Route path="setlists" element={<SetlistsPage />} />
-              <Route path="setlists/new" element={<CreateSetlistPage />} />
-              <Route path="setlists/:setlistId" element={<SetlistDetailPage />} />
               <Route path="login" element={<LoginPage />} />
-              <Route path="account" element={<AccountPage />} />
-              <Route path="admin/users" element={<AdminUsersPage />} />
-              <Route path="admin/churches" element={<AdminChurchesPage />} />
+              <Route element={<RequireAuth />}>
+                <Route index element={<HomePage />} />
+                <Route path="songs" element={<SongLibraryPage />} />
+                <Route path="songs/new" element={<AddSongPage />} />
+                <Route path="songs/:songId/edit" element={<EditSongPage />} />
+                <Route path="songs/:songId" element={<SongPage />} />
+                <Route path="add" element={<Navigate to="/songs/new" replace />} />
+                <Route path="setlists" element={<SetlistsPage />} />
+                <Route path="setlists/new" element={<CreateSetlistPage />} />
+                <Route path="setlists/:setlistId" element={<SetlistDetailPage />} />
+                <Route path="account" element={<AccountPage />} />
+                <Route path="admin/users" element={<AdminUsersPage />} />
+                <Route path="admin/churches" element={<AdminChurchesPage />} />
+              </Route>
             </Route>
             <Route path="perform/:songId" element={<PerformPage />} />
           </Routes>

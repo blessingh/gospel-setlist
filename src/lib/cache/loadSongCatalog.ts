@@ -20,7 +20,8 @@ export function songCatalogCacheKey(
   supabaseReady: boolean,
   user: AuthUser | null,
 ): string {
-  if (!supabaseReady || !user || user.isDemo) return 'local'
+  if (!user) return 'guest'
+  if (!supabaseReady || user.isDemo) return 'local'
   return `cloud:${user.id}`
 }
 
@@ -39,6 +40,12 @@ export async function loadSongCatalog(options: {
   const { cacheKey, user, force = false } = options
 
   beginSongCatalogScope(cacheKey)
+
+  if (cacheKey === 'guest') {
+    inFlight = null
+    replaceSongCatalog([], { loading: false, error: null })
+    return
+  }
 
   if (cacheKey === 'local') {
     inFlight = null

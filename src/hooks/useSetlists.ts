@@ -26,7 +26,14 @@ export function useSetlists() {
   const reload = useCallback(async () => {
     if (authLoading) return
 
-    if (!supabaseReady || !user || user.isDemo) {
+    if (!user) {
+      setSetlists([])
+      setLoading(false)
+      setError(null)
+      return
+    }
+
+    if (!supabaseReady || user.isDemo) {
       setSetlists(sampleSetlists)
       setLoading(false)
       setError(null)
