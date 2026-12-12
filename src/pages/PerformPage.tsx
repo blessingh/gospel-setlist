@@ -6,6 +6,10 @@ import { ThemeToggle } from '../components/ThemeToggle'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useSongs } from '../hooks/useSongs'
 import { usePreferences } from '../hooks/usePreferences'
+import {
+  chartContentModeFromUrlParam,
+  songStageQueryString,
+} from '../lib/chords/chartContentMode'
 import { viewKeyFromUrlParam } from '../lib/chords/keys'
 import { resolveSongChartForDisplay } from '../lib/chords/transposeChartContent'
 
@@ -33,6 +37,11 @@ export function PerformPage() {
         ? viewKeyFromUrlParam(searchParams.get('key'), chartKey)
         : 'C',
     [song, searchParams, chartKey],
+  )
+
+  const contentMode = useMemo(
+    () => chartContentModeFromUrlParam(searchParams.get('view')),
+    [searchParams],
   )
 
   if (!song) {
@@ -67,7 +76,7 @@ export function PerformPage() {
             }
           />
           <Link
-            to={`/songs/${song.id}?key=${encodeURIComponent(viewKey)}`}
+            to={`/songs/${song.id}?${songStageQueryString(viewKey, contentMode)}`}
             className="perform-exit-btn rounded-lg border border-stone-600 px-3 py-2 text-sm"
           >
             Exit
@@ -86,6 +95,7 @@ export function PerformPage() {
             symbolKey={symbolKey}
             userKey={viewKey}
             notation={prefs.notation}
+            contentMode={contentMode}
             stage
             chartLabel={`Stage chart for ${displayTitle}`}
           />

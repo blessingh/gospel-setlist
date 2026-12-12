@@ -2,7 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChartContentToggle } from '../components/ChartContentToggle'
 import { ChordSheetView } from '../components/ChordSheetView'
-import type { ChartContentMode } from '../lib/chords/chartContentMode'
+import {
+  chartContentModeFromUrlParam,
+  songStageQueryString,
+  type ChartContentMode,
+} from '../lib/chords/chartContentMode'
 import { SongFavoriteButton } from '../components/SongFavoriteButton'
 import {
   CHROMATIC_KEYS,
@@ -44,6 +48,7 @@ export function SongPage() {
   useEffect(() => {
     if (song) {
       setViewKey(viewKeyFromUrlParam(searchParams.get('key'), chartKey))
+      setContentMode(chartContentModeFromUrlParam(searchParams.get('view')))
     }
   }, [song?.id, chartKey, searchParams])
 
@@ -159,7 +164,7 @@ export function SongPage() {
 
       <div className="flex justify-stretch pb-[max(2rem,env(safe-area-inset-bottom))] sm:justify-end">
         <Link
-          to={`/perform/${song.id}?key=${encodeURIComponent(viewKey)}`}
+          to={`/perform/${song.id}?${songStageQueryString(viewKey, contentMode)}`}
           className="btn-primary inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-sm shadow-lg sm:w-auto sm:py-2.5"
         >
           Stage
