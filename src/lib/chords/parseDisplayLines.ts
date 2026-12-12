@@ -32,7 +32,7 @@ const END_DIRECTIVE = /^\{end_of_\w+\}$/i
 const META_DIRECTIVE = /^\{[^}]+\}$/
 
 import { parsePlainSectionLabel } from './sectionLabels'
-import { isChordLine } from './twoLineToChordPro'
+import { isChordLine } from './chordLineDetect'
 
 const CHORD_ONLY = /^(\s*\[[^\]]+\]\s*)+$/
 const INLINE_ONE_CHORD = /^\[([^\]]+)\](.+)$/
@@ -106,7 +106,8 @@ export function parseDisplayLines(
       const chordLine = stripBracketsKeepSpacing(raw)
       const nextRaw = lines[i + 1] ?? ''
       const nextTrimmed = nextRaw.trim()
-      const nextIsChord = nextTrimmed && CHORD_ONLY.test(nextTrimmed)
+      const nextIsChord =
+        nextTrimmed && (CHORD_ONLY.test(nextTrimmed) || isChordLine(nextTrimmed))
       const nextIsStructural =
         !nextTrimmed ||
         END_DIRECTIVE.test(nextTrimmed) ||
@@ -135,12 +136,16 @@ export function parseDisplayLines(
         isSectionLine(nextTrimmed)
 
       if (!nextIsChordLine && !nextIsStructural && nextTrimmed) {
-        out.push({ type: 'pair', chordLine: trimmed, lyricLine: nextRaw })
+        out.push({
+          type: 'pair',
+          chordLine: raw.replace(/\s+$/, ''),
+          lyricLine: nextRaw,
+        })
         i += 2
         continue
       }
 
-      out.push({ type: 'pair', chordLine: trimmed, lyricLine: '' })
+      out.push({ type: 'pair', chordLine: raw.replace(/\s+$/, ''), lyricLine: '' })
       i += 1
       continue
     }

@@ -7,7 +7,7 @@ import {
   semitonesBetween,
   SONG_CATALOG_KEYS,
 } from './keys'
-import { isChordLine } from './twoLineToChordPro'
+import { isChordLine } from './chordLineDetect'
 import { setChordProDocumentKey } from './twoLineToChordPro'
 
 export const CHORD_TOKEN_IN_LINE =

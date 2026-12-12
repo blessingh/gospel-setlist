@@ -5,17 +5,18 @@ import {
   SongEditorToolbar,
   type SongEditorImportPayload,
 } from './SongEditorToolbar'
+import {
+  chartTextToStoredContent,
+  chordproContentToChartText,
+  parseChordStyleFromContent,
+} from '../lib/chords/chartText'
 import { SONG_CATALOG_KEYS } from '../lib/chords/keys'
 import {
   detectChordSymbolKey,
   transposeChartBetweenKeys,
-  transposeTwoLineRaw,
 } from '../lib/chords/transposeChartContent'
-import { twoLineToChordPro } from '../lib/chords/twoLineToChordPro'
 import type { SongInput } from '../lib/songs/catalog'
 import type { Song, SongLanguage } from '../types/song'
-
-type EditorMode = 'twoline' | 'chordpro'
 
 interface SongEditorFormProps {
   initial?: Song
@@ -24,7 +25,7 @@ interface SongEditorFormProps {
   onCancelTo: string
 }
 
-const defaultRaw = `INTRO
+const defaultChartText = `INTRO
 1
 பலமாக ரூபிக்கப்பட்ட தேவ
 
@@ -67,49 +68,43 @@ export function SongEditorForm({
   const [timeSignature, setTimeSignature] = useState(
     initial?.timeSignature ?? '4/4',
   )
-  const [mode, setMode] = useState<EditorMode>(
-    initial?.chordproContent ? 'chordpro' : 'twoline',
+  const [chordStyle, setChordStyle] = useState<'number' | 'symbol'>(() =>
+    parseChordStyleFromContent(initial?.chordproContent),
   )
-  const [raw, setRaw] = useState(
-    initial?.chordproContent ? '' : defaultRaw,
-  )
-  const [chordStyle, setChordStyle] = useState<'number' | 'symbol'>(() => {
-    if (initial?.chordproContent?.match(/\{chord_style:\s*symbol\}/i)) {
-      return 'symbol'
-    }
-    return 'number'
+  const [chartText, setChartText] = useState(() => {
+    const converted = chordproContentToChartText(initial?.chordproContent ?? '')
+    return converted.trim() ? converted : defaultChartText
   })
-  const [chordproDirect, setChordproDirect] = useState(
-    initial?.chordproContent ?? '',
+
+  const storedChart = useMemo(
+    () =>
+      chartTextToStoredContent(chartText, {
+        key,
+        chordStyle: chordStyle === 'symbol' ? 'symbol' : 'number',
+      }),
+    [chartText, chordStyle, key],
   )
 
-  const chordpro = useMemo(() => {
-    if (mode === 'chordpro' && chordproDirect.trim()) {
-      return chordproDirect
-    }
-    return twoLineToChordPro(raw, {
-      key,
-      chordStyle: chordStyle === 'symbol' ? 'symbol' : 'number',
-    })
-  }, [chordproDirect, chordStyle, key, mode, raw])
-
-  const previewChordpro = useMemo(
+  const previewStoredChart = useMemo(
     () =>
       chordSymbolsKey === key
-        ? chordpro
-        : transposeChartBetweenKeys(chordpro, chordSymbolsKey, key),
-    [chordpro, chordSymbolsKey, key],
+        ? storedChart
+        : transposeChartBetweenKeys(storedChart, chordSymbolsKey, key),
+    [storedChart, chordSymbolsKey, key],
   )
 
   function handleOriginalKeyChange(nextKey: string) {
     if (key === nextKey) return
     const fromKey = chordSymbolsKey
-    if (mode === 'chordpro' && chordproDirect.trim()) {
-      setChordproDirect((prev) =>
-        transposeChartBetweenKeys(prev, fromKey, nextKey),
-      )
-    } else if (mode === 'twoline' && raw.trim()) {
-      setRaw((prev) => transposeTwoLineRaw(prev, fromKey, nextKey))
+    if (chartText.trim()) {
+      setChartText((prev) => {
+        const wrapped = chartTextToStoredContent(prev, {
+          key: fromKey,
+          chordStyle: chordStyle === 'symbol' ? 'symbol' : 'number',
+        })
+        const transposed = transposeChartBetweenKeys(wrapped, fromKey, nextKey)
+        return chordproContentToChartText(transposed)
+      })
     }
     setSymbolsKeyManual(false)
     setChordSymbolsKey(nextKey)
@@ -125,8 +120,7 @@ export function SongEditorForm({
     setKey(importKey)
     setChordSymbolsKey(importKey)
     setChordStyle(payload.chordStyle)
-    setMode('twoline')
-    setRaw(payload.rawChart)
+    setChartText(payload.rawChart)
   }
 
   function handleSave(e: React.FormEvent) {
@@ -137,8 +131,8 @@ export function SongEditorForm({
       (titleTa.trim() && titleEn.trim() ? 'both' : titleTa.trim() ? 'ta' : 'en')
     const chordproToSave =
       chordSymbolsKey === key
-        ? chordpro
-        : transposeChartBetweenKeys(chordpro, chordSymbolsKey, key)
+        ? storedChart
+        : transposeChartBetweenKeys(storedChart, chordSymbolsKey, key)
     onSubmit({
       titleTa: titleTa.trim() || undefined,
       titleEn: titleEn.trim() || undefined,
@@ -255,6 +249,19 @@ export function SongEditorForm({
                 placeholder="4/4"
               />
             </label>
+            <label className="block text-sm sm:col-span-2">
+              <span className="text-label text-xs">Chord notation in chart</span>
+              <select
+                value={chordStyle}
+                onChange={(e) =>
+                  setChordStyle(e.target.value as 'number' | 'symbol')
+                }
+                className="field-input mt-1 w-full px-3 py-2"
+              >
+                <option value="symbol">Letter chords (E, D#, B7)</option>
+                <option value="number">Nashville numbers (1, 4, 5)</option>
+              </select>
+            </label>
           </div>
         </fieldset>
 
@@ -267,56 +274,26 @@ export function SongEditorForm({
           <span className="setlist-key-badge" title="Original chart key">
             {key}
           </span>
-          <div className="flex flex-1 flex-wrap gap-2 text-sm">
-          <button
-            type="button"
-            className={`tab-chip ${mode === 'twoline' ? 'tab-chip--active' : ''}`}
-            onClick={() => setMode('twoline')}
-          >
-            Two-line paste
-          </button>
-          <button
-            type="button"
-            className={`tab-chip ${mode === 'chordpro' ? 'tab-chip--active' : ''}`}
-            onClick={() => {
-              setMode('chordpro')
-              if (!chordproDirect) setChordproDirect(chordpro)
-            }}
-          >
-            ChordPro
-          </button>
-          </div>
         </div>
 
-        {mode === 'twoline' ? (
-          <label className="block text-sm">
-            <span className="text-label text-xs">Chords & lyrics</span>
-            <textarea
-              value={raw}
-              onChange={(e) => setRaw(e.target.value)}
-              rows={14}
-              placeholder={`VERSE 1\nG    C    G\nAmazing grace how sweet the sound\n\nOr Tamil + numbers:\n1       4       1\nபலமாக ரூபிக்கப்பட்ட தேவ`}
-              className="field-input song-chart-textarea mt-1 w-full px-3 py-2 font-mono text-sm"
-            />
-          </label>
-        ) : (
-          <label className="block text-sm">
-            <span className="text-label text-xs">ChordPro content</span>
-            <textarea
-              value={chordproDirect}
-              onChange={(e) => setChordproDirect(e.target.value)}
-              rows={12}
-              placeholder={`VERSE 1\n[F#m]  [D]  …\n\nCHORUS\n[A]  [Bm]  …\n\nOr: {start_of_chorus: Chorus}`}
-              className="field-input mt-1 w-full px-3 py-2 font-mono text-sm"
-            />
-            <p className="text-muted mt-1.5 text-xs leading-relaxed">
-              Put <strong className="font-semibold text-[var(--text)]">VERSE 1</strong>,{' '}
-              <strong className="font-semibold text-[var(--text)]">CHORUS</strong>,{' '}
-              <strong className="font-semibold text-[var(--text)]">BRIDGE</strong> on their own
-              line for labeled headings on the chord sheet (not only blank lines).
-            </p>
-          </label>
-        )}
+        <label className="block text-sm">
+          <span className="text-label text-xs">Chords & lyrics</span>
+          <textarea
+            value={chartText}
+            onChange={(e) => setChartText(e.target.value)}
+            rows={14}
+            placeholder={`VERSE 1\nE    D#    B7\nஎனக்கேன் இனி பயமே\n\nCHORUS\nA    Bm\n…`}
+            className="field-input song-chart-textarea mt-1 w-full px-3 py-2 font-mono text-sm"
+          />
+          <p className="text-muted mt-1.5 text-xs leading-relaxed">
+            One <strong className="font-semibold text-[var(--text)]">chord row</strong>, then a{' '}
+            <strong className="font-semibold text-[var(--text)]">lyric row</strong> — use spaces to
+            line chords up above the words. Section labels (
+            <strong className="font-semibold text-[var(--text)]">VERSE 1</strong>,{' '}
+            <strong className="font-semibold text-[var(--text)]">CHORUS</strong>) on their own
+            line. No square brackets needed.
+          </p>
+        </label>
 
         <div className="flex justify-end gap-2">
           <Link to={onCancelTo} className="btn-secondary px-4 py-2 text-sm">
@@ -329,7 +306,7 @@ export function SongEditorForm({
       </form>
 
       <ChordSheetView
-        chordproContent={previewChordpro}
+        chordproContent={previewStoredChart}
         originalKey={key}
         symbolKey={key}
         userKey={key}

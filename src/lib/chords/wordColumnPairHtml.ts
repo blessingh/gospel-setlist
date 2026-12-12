@@ -56,13 +56,12 @@ export function groupChordsByLyricWords(
   return groups
 }
 
+/** ChordPro pairs use a monospace chord row + lyric row (see renderSong). */
 export function canUseWordColumnLayout(
-  chordLine: string,
-  lyricLine: string,
+  _chordLine: string,
+  _lyricLine: string,
 ): boolean {
-  const words = lyricWords(lyricLine)
-  const chords = extractChordsWithPosition(chordLine)
-  return words.length >= 2 && chords.length >= 1 && /\s/.test(lyricLine.trim())
+  return false
 }
 
 export function buildWordColumnPairHtml(

@@ -1,4 +1,5 @@
-import Tesseract from 'tesseract.js'
+import { createWorker } from 'tesseract.js'
+import { chartFromOcrGeometry } from './chartFromOcrGeometry'
 import { parseOcrChartText } from './parseOcrChartText'
 
 export interface ChartFromImageResult {
@@ -14,7 +15,7 @@ export async function extractChartFromImage(
   file: File,
   onProgress?: (fraction: number) => void,
 ): Promise<ChartFromImageResult> {
-  const { data } = await Tesseract.recognize(file, 'eng+tam', {
+  const worker = await createWorker('eng+tam', undefined, {
     logger: (m) => {
       if (m.status === 'recognizing text' && typeof m.progress === 'number') {
         onProgress?.(m.progress)
@@ -22,14 +23,29 @@ export async function extractChartFromImage(
     },
   })
 
-  const parsed = parseOcrChartText(data.text)
+  try {
+    await worker.setParameters({
+      preserve_interword_spaces: '1',
+    })
 
-  return {
-    title: parsed.title,
-    titleTa: parsed.titleTa,
-    titleEn: parsed.titleEn,
-    key: parsed.key,
-    rawChart: parsed.rawChart,
-    chordStyle: parsed.chordStyle,
+    const { data } = await worker.recognize(
+      file,
+      {},
+      { text: true, blocks: true },
+    )
+
+    const parsed = parseOcrChartText(data.text)
+    const aligned = chartFromOcrGeometry(data)
+
+    return {
+      title: parsed.title,
+      titleTa: parsed.titleTa,
+      titleEn: parsed.titleEn,
+      key: parsed.key,
+      rawChart: aligned ?? parsed.rawChart,
+      chordStyle: parsed.chordStyle,
+    }
+  } finally {
+    await worker.terminate()
   }
 }

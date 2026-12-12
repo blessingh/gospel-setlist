@@ -812,6 +812,26 @@ a.icon-btn {
   margin-bottom: 0.3rem;
 }
 
+/* Match ChordPro editor: spaced chord row aligns with lyric columns. */
+.chord-sheet-card:not(.chord-sheet-card--lyrics)
+  .chord-sheet-content
+  .sheet-pair
+  .lyric-line {
+  font-family:
+    ui-monospace,
+    'SF Mono',
+    'Menlo',
+    monospace;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.15;
+  white-space: pre;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  tab-size: 4;
+  max-width: 100%;
+}
+
 .chord-sheet-content .sheet-pair--words {
   display: flex;
   flex-wrap: wrap;
