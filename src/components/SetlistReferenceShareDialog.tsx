@@ -103,7 +103,7 @@ export function SetlistReferenceShareDialog({
     try {
       const blob = await captureReferenceImagePng(node)
       if (share) {
-        const result = await shareReferenceImagePng(blob, setlist.title)
+        const result = await shareReferenceImagePng(blob)
         setImageStatus(
           result === 'shared' ? 'Image shared' : 'Image downloaded',
         )

@@ -25,7 +25,6 @@ export function downloadBlob(blob: Blob, filename: string) {
 
 export async function shareReferenceImagePng(
   blob: Blob,
-  title: string,
 ): Promise<'shared' | 'downloaded'> {
   const file = new File([blob], 'worship-setlist.png', { type: 'image/png' })
   if (
@@ -34,10 +33,8 @@ export async function shareReferenceImagePng(
     typeof navigator.canShare === 'function' &&
     navigator.canShare({ files: [file] })
   ) {
-    await navigator.share({
-      files: [file],
-      title,
-    })
+    // Image only — title/text become WhatsApp captions when combined with files.
+    await navigator.share({ files: [file] })
     return 'shared'
   }
   downloadBlob(blob, 'worship-setlist.png')
