@@ -53,7 +53,8 @@ export function setlistSongNeighbors(
 }
 
 export interface SongViewQueryOptions {
-  viewKey: string
+  /** Omitted when unset — song/stage page uses each chart’s original key. */
+  viewKey?: string
   contentMode: ChartContentMode
   setlistId?: string | null
   shareSlug?: string | null
@@ -62,7 +63,9 @@ export interface SongViewQueryOptions {
 
 export function songViewQueryString(options: SongViewQueryOptions): string {
   const params = new URLSearchParams()
-  params.set('key', options.viewKey)
+  if (options.viewKey) {
+    params.set('key', options.viewKey)
+  }
   if (options.contentMode === 'lyrics') params.set('view', 'lyrics')
   if (options.setlistId) params.set('setlist', options.setlistId)
   if (options.shareSlug) params.set('s', options.shareSlug)

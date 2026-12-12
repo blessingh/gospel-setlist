@@ -17,13 +17,13 @@ export function chartContentModeFromUrlParam(
 }
 
 export function songStageQueryString(
-  viewKey: string,
+  viewKey: string | undefined,
   contentMode: ChartContentMode,
   setlistId?: string | null,
   share?: { shareSlug?: string | null; shareFlag?: boolean },
 ): string {
   return songViewQueryString({
-    viewKey,
+    viewKey: viewKey || undefined,
     contentMode,
     setlistId,
     shareSlug: share?.shareSlug,

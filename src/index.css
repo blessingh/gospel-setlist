@@ -2160,23 +2160,30 @@ a.icon-btn {
 }
 
 .setlist-song-nav__actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
 }
 
-.setlist-song-nav__btn {
+.setlist-song-nav__actions .setlist-song-nav__btn {
+  flex: 0 0 auto;
+  min-height: 0;
+  min-width: 0;
+  padding: 0.28rem 0.55rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  border-radius: 0.4rem;
   justify-content: center;
   text-align: center;
-  font-size: 0.875rem;
+  text-decoration: none;
 }
 
 .setlist-song-nav__btn--disabled {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
   opacity: 0.45;
 }
 
@@ -2186,19 +2193,8 @@ a.icon-btn {
   border-bottom: 1px solid rgb(41 37 36);
 }
 
-.setlist-song-nav--stage .setlist-song-nav__actions {
-  grid-template-columns: 1fr 1fr;
-}
-
-.setlist-song-nav--stage .setlist-song-nav__btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.5rem;
+.setlist-song-nav--stage .setlist-song-nav__actions .setlist-song-nav__btn {
   border: 1px solid rgb(87 83 78);
-  padding: 0.5rem 0.75rem;
-  font-size: 0.8125rem;
-  text-decoration: none;
 }
 
 .song-chart-textarea {

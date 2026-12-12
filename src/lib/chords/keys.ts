@@ -119,13 +119,30 @@ export function isTransposeUiKey(value: string): value is ChromaticKey {
   return (CHROMATIC_KEYS as readonly string[]).includes(value)
 }
 
-/** `?key=` from song page → stage; falls back to the chart’s written key. */
+/**
+ * Target key after applying your saved preference to this chart (major/minor aware).
+ */
+export function displayTransposeKey(
+  chartKey: string,
+  userPreferredKey: string,
+): string {
+  return resolveTransposeToKey(chartKey, userPreferredKey)
+}
+
+/**
+ * Transpose key for chord view / stage.
+ * `?key=` wins; else transpose this chart to `userPreferredKey`; else chart key.
+ */
 export function viewKeyFromUrlParam(
   param: string | null,
   chartKey: string,
-): ChromaticKey {
-  if (param && isTransposeUiKey(param)) return param
-  return transposeUiKey(chartKey)
+  userPreferredKey?: string | null,
+): string {
+  if (param?.trim() && isTransposeUiKey(param.trim())) return param.trim()
+  if (userPreferredKey?.trim()) {
+    return displayTransposeKey(chartKey, userPreferredKey)
+  }
+  return normalizeCatalogKey(chartKey || 'C')
 }
 
 export function semitonesBetween(fromKey: string, toKey: string): number {

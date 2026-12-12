@@ -4,6 +4,7 @@ import { ChordSheetView } from '../components/ChordSheetView'
 import { NotationToggle } from '../components/NotationToggle'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useSongViewKey } from '../hooks/useSongViewKey'
 import { SetlistSongNav } from '../components/SetlistSongNav'
 import { useSetlistSongNavigation } from '../hooks/useSetlistSongNavigation'
 import { useSongs } from '../hooks/useSongs'
@@ -12,8 +13,8 @@ import {
   chartContentModeFromUrlParam,
   songStageQueryString,
 } from '../lib/chords/chartContentMode'
-import { viewKeyFromUrlParam } from '../lib/chords/keys'
 import { resolveSongChartForDisplay } from '../lib/chords/transposeChartContent'
+import { viewKeyForSong } from '../lib/chords/viewKeyForSong'
 
 export function PerformPage() {
   const { songId } = useParams()
@@ -23,6 +24,7 @@ export function PerformPage() {
   const setlistId = searchParams.get('setlist')
   const setlistNav = useSetlistSongNavigation(songId, setlistId, searchParams)
   const song = songId ? getSong(songId) : undefined
+  const { savedViewKey } = useSongViewKey(songId)
   const displayTitle = song?.titleTa ?? song?.titleEn ?? 'Song'
 
   useDocumentTitle(song ? `Stage: ${displayTitle}` : undefined)
@@ -37,10 +39,13 @@ export function PerformPage() {
 
   const viewKey = useMemo(
     () =>
-      song
-        ? viewKeyFromUrlParam(searchParams.get('key'), chartKey)
-        : 'C',
-    [song, searchParams, chartKey],
+      viewKeyForSong(
+        song,
+        searchParams.get('key'),
+        prefs.userKey,
+        savedViewKey,
+      ),
+    [song, searchParams, prefs.userKey, savedViewKey],
   )
 
   const contentMode = useMemo(
@@ -67,6 +72,12 @@ export function PerformPage() {
           <h1 className="truncate text-base font-medium sm:overflow-visible sm:whitespace-normal">
             {displayTitle}
           </h1>
+          <p className="perform-bar__keys mt-0.5 text-xs text-stone-500">
+            Original key{' '}
+            <span className="font-mono font-semibold text-stone-400">
+              {song.originalKey}
+            </span>
+          </p>
         </div>
         <div className="flex w-full shrink-0 items-center justify-end gap-2 sm:w-auto">
           <NotationToggle
@@ -99,6 +110,7 @@ export function PerformPage() {
               viewKey={viewKey}
               contentMode={contentMode}
               mode="stage"
+              perSongTransposeKeys
               getSongTitle={(id) => {
                 const s = getSong(id)
                 return s?.titleTa ?? s?.titleEn

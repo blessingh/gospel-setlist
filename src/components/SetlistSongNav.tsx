@@ -13,6 +13,8 @@ interface SetlistSongNavProps {
   /** Song detail page or stage perform route */
   mode: 'song' | 'stage'
   getSongTitle?: (songId: string) => string | undefined
+  /** Load transpose from per-song memory on prev/next (no shared ?key=). */
+  perSongTransposeKeys?: boolean
 }
 
 export function SetlistSongNav({
@@ -21,17 +23,16 @@ export function SetlistSongNav({
   contentMode,
   mode,
   getSongTitle,
+  perSongTransposeKeys,
 }: SetlistSongNavProps) {
-  const queryBase = {
-    viewKey,
-    contentMode,
-    setlistId: nav.setlistId,
-    shareSlug: nav.shareSlug,
-    shareFlag: nav.shareFlag,
-  }
-
   function hrefFor(songId: string): string {
-    const q = songViewQueryString(queryBase)
+    const q = songViewQueryString({
+      viewKey: perSongTransposeKeys ? undefined : viewKey,
+      contentMode,
+      setlistId: nav.setlistId,
+      shareSlug: nav.shareSlug,
+      shareFlag: nav.shareFlag,
+    })
     const path =
       mode === 'stage' ? `/perform/${songId}` : `/songs/${songId}`
     return `${path}?${q}`

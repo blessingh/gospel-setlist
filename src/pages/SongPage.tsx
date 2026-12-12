@@ -8,14 +8,13 @@ import {
   type ChartContentMode,
 } from '../lib/chords/chartContentMode'
 import { SongFavoriteButton } from '../components/SongFavoriteButton'
-import {
-  CHROMATIC_KEYS,
-  viewKeyFromUrlParam,
-} from '../lib/chords/keys'
+import { CHROMATIC_KEYS } from '../lib/chords/keys'
 import { resolveSongChartForDisplay } from '../lib/chords/transposeChartContent'
+import { viewKeyForSong } from '../lib/chords/viewKeyForSong'
 import { useAuth } from '../lib/auth/AuthProvider'
 import { isAdmin } from '../lib/auth/roles'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useSongViewKey } from '../hooks/useSongViewKey'
 import { usePreferences } from '../hooks/usePreferences'
 import { SetlistSongNav } from '../components/SetlistSongNav'
 import { useSetlistSongNavigation } from '../hooks/useSetlistSongNavigation'
@@ -26,6 +25,7 @@ export function SongPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { prefs } = usePreferences()
+  const { savedViewKey, persistSongViewKey } = useSongViewKey(songId)
   const { user } = useAuth()
   const { getSong, removeSong, toggleSongFavorite } = useSongs()
   const setlistId = searchParams.get('setlist')
@@ -51,10 +51,17 @@ export function SongPage() {
 
   useEffect(() => {
     if (song) {
-      setViewKey(viewKeyFromUrlParam(searchParams.get('key'), chartKey))
+      setViewKey(
+        viewKeyForSong(
+          song,
+          searchParams.get('key'),
+          prefs.userKey,
+          savedViewKey,
+        ),
+      )
       setContentMode(chartContentModeFromUrlParam(searchParams.get('view')))
     }
-  }, [song?.id, chartKey, searchParams])
+  }, [song?.id, chartKey, searchParams, prefs.userKey, savedViewKey])
 
   if (!song) {
     return (
@@ -96,6 +103,7 @@ export function SongPage() {
           viewKey={viewKey}
           contentMode={contentMode}
           mode="song"
+          perSongTransposeKeys
           getSongTitle={(id) => {
             const s = getSong(id)
             return s?.titleTa ?? s?.titleEn
@@ -142,7 +150,11 @@ export function SongPage() {
               </span>
               <select
                 value={viewKey}
-                onChange={(e) => setViewKey(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value
+                  setViewKey(next)
+                  persistSongViewKey(next)
+                }}
                 className="field-input px-3 py-2"
                 aria-label="Transpose chart to this key"
               >
