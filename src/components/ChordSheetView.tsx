@@ -21,24 +21,27 @@ export function ChordSheetView({
   symbolKey,
   userKey,
   notation,
-  contentMode = 'both',
+  contentMode = 'chords',
   stage = false,
   chartLabel = 'Chord chart',
 }: ChordSheetViewProps) {
-  const html = useMemo(
-    () =>
-      renderSongHtml(chordproContent, {
+  const html = useMemo(() => {
+    try {
+      return renderSongHtml(chordproContent ?? '', {
         originalKey,
         symbolKey,
         userKey,
         notation,
-      }),
-    [chordproContent, notation, originalKey, symbolKey, userKey],
-  )
+      })
+    } catch (err) {
+      console.error('Chord chart render failed', err)
+      return '<p class="text-muted text-sm">Could not display this chart. Try editing the song or refresh the page.</p>'
+    }
+  }, [chordproContent, notation, originalKey, symbolKey, userKey])
 
   return (
     <article
-      className={`chord-sheet-card chord-sheet-card--${contentMode} app-card p-4 ${stage ? 'stage-sheet text-lg' : ''}`}
+      className={`chord-sheet-card ${contentMode === 'lyrics' ? 'chord-sheet-card--lyrics' : ''} app-card p-4 ${stage ? 'stage-sheet text-lg' : ''}`}
       aria-label={chartLabel}
     >
       <div

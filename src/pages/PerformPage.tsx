@@ -6,6 +6,7 @@ import { ThemeToggle } from '../components/ThemeToggle'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useSongs } from '../hooks/useSongs'
 import { usePreferences } from '../hooks/usePreferences'
+import { transposeUiKey } from '../lib/chords/keys'
 import { resolveSongChartForDisplay } from '../lib/chords/transposeChartContent'
 
 export function PerformPage() {
@@ -19,13 +20,16 @@ export function PerformPage() {
 
   const { content: chartContent, chartKey, symbolKey } = useMemo(() => {
     if (!song) return { content: '', chartKey: 'C', symbolKey: 'C' }
-    return resolveSongChartForDisplay(song.chordproContent, song.originalKey)
+    return resolveSongChartForDisplay(
+      song.chordproContent ?? '',
+      song.originalKey,
+    )
   }, [song?.chordproContent, song?.originalKey, song?.id])
 
   const [viewKey, setViewKey] = useState('C')
 
   useEffect(() => {
-    if (song) setViewKey(chartKey)
+    if (song) setViewKey(transposeUiKey(chartKey))
   }, [song?.id, chartKey])
 
   if (!song) {

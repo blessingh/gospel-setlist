@@ -4,7 +4,7 @@ import { ChartContentToggle } from '../components/ChartContentToggle'
 import { ChordSheetView } from '../components/ChordSheetView'
 import type { ChartContentMode } from '../lib/chords/chartContentMode'
 import { SongFavoriteButton } from '../components/SongFavoriteButton'
-import { CHROMATIC_KEYS } from '../lib/chords/keys'
+import { CHROMATIC_KEYS, transposeUiKey } from '../lib/chords/keys'
 import { resolveSongChartForDisplay } from '../lib/chords/transposeChartContent'
 import { useAuth } from '../lib/auth/AuthProvider'
 import { isAdmin } from '../lib/auth/roles'
@@ -28,14 +28,17 @@ export function SongPage() {
 
   const { content: chartContent, chartKey, symbolKey } = useMemo(() => {
     if (!song) return { content: '', chartKey: 'C', symbolKey: 'C' }
-    return resolveSongChartForDisplay(song.chordproContent, song.originalKey)
+    return resolveSongChartForDisplay(
+      song.chordproContent ?? '',
+      song.originalKey,
+    )
   }, [song?.chordproContent, song?.originalKey, song?.id])
 
   const [viewKey, setViewKey] = useState('C')
-  const [contentMode, setContentMode] = useState<ChartContentMode>('both')
+  const [contentMode, setContentMode] = useState<ChartContentMode>('chords')
 
   useEffect(() => {
-    if (song) setViewKey(chartKey)
+    if (song) setViewKey(transposeUiKey(chartKey))
   }, [song?.id, chartKey])
 
   if (!song) {

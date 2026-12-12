@@ -787,11 +787,6 @@ a.icon-btn {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
 }
 
-.chord-sheet-card--chords .chord-sheet-content .lyric-line,
-.chord-sheet-card--chords .chord-sheet-content .inline-chordpro .lyrics {
-  display: none !important;
-}
-
 .chord-sheet-card--lyrics .chord-sheet-content .chord-line,
 .chord-sheet-card--lyrics .chord-sheet-content .chord-token,
 .chord-sheet-card--lyrics .chord-sheet-content .inline-chordpro .chord {
@@ -800,6 +795,17 @@ a.icon-btn {
 
 .chord-sheet-card--lyrics .chord-sheet-content .sheet-pair--words .chord-token {
   min-height: 0;
+}
+
+.chord-sheet-content .sheet-spacer--stanza {
+  height: 0.65rem;
+}
+
+.chord-sheet-content .sheet-spacer--section {
+  height: 0;
+  margin: 1.1rem 0;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
 }
 
 .chord-sheet-content .worship-sheet .sheet-pair {
@@ -873,15 +879,48 @@ a.icon-btn {
 }
 
 .chord-sheet-content .label {
-  margin: 0.65rem 0 0.2rem;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 1.15rem 0 0.45rem;
+  padding: 0.25rem 0.65rem 0.25rem 0.5rem;
+  border-radius: 0.4rem;
+  border-left: 3px solid var(--border);
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-weight: 700;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--label);
+  background: color-mix(in srgb, var(--border) 28%, transparent);
 }
 
-.chord-sheet-content .worship-sheet > .label:first-child {
+.chord-sheet-content .label--chorus {
+  color: var(--teal, #0d9488);
+  border-left-color: var(--teal, #0d9488);
+  background: color-mix(in srgb, var(--teal, #0d9488) 12%, transparent);
+}
+
+.chord-sheet-content .label--verse {
+  color: var(--muted);
+  border-left-color: color-mix(in srgb, var(--muted) 70%, var(--border));
+}
+
+.chord-sheet-content .label--bridge {
+  color: #b45309;
+  border-left-color: #d97706;
+  background: color-mix(in srgb, #f59e0b 14%, transparent);
+}
+
+.chord-sheet-content .label--intro {
+  color: var(--muted);
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0.04em;
+  border-left-style: dashed;
+}
+
+.chord-sheet-content .worship-sheet > .label:first-child,
+.chord-sheet-content .worship-sheet > .sheet-spacer:first-child + .label {
   margin-top: 0;
 }
 

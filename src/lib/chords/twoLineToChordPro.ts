@@ -1,5 +1,4 @@
-const SECTION_LINE =
-  /^(INTRO|OUTRO|VERSE\s*\d*|CHORUS|BRIDGE|PRE-?CHORUS|HOOK|INSTRUMENTAL|SECTION\s*\d*|END)(\s*\(\d+x?\))?$/i
+import { parsePlainSectionLabel } from './sectionLabels'
 
 const NUMBER_CHORD =
   /^[#b]?\d+(?:m|maj|min|sus\d*|add\d*|dim|aug)?(?:\/[#b]?\d+)?$/i
@@ -35,12 +34,14 @@ export function twoLineToChordPro(
     const trimmed = line.trim()
 
     if (!trimmed) {
+      out.push('')
       i += 1
       continue
     }
 
-    if (SECTION_LINE.test(trimmed)) {
-      const label = trimmed.replace(/\s+/g, ' ')
+    const sectionLabel = parsePlainSectionLabel(trimmed)
+    if (sectionLabel) {
+      const label = sectionLabel
       out.push(`{start_of_verse: ${label}}`)
       i += 1
       continue
@@ -48,7 +49,11 @@ export function twoLineToChordPro(
 
     if (isChordLine(trimmed) && i + 1 < lines.length) {
       const next = lines[i + 1]
-      if (next.trim() && !isChordLine(next.trim()) && !SECTION_LINE.test(next.trim())) {
+      if (
+        next.trim() &&
+        !isChordLine(next.trim()) &&
+        !parsePlainSectionLabel(next.trim())
+      ) {
         const bracketed = trimmed
           .split(/\s+/)
           .filter(Boolean)

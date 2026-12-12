@@ -15,12 +15,23 @@ export type DisplayInline = {
   chordproLine: string
 }
 
-export type DisplayLine = DisplaySection | DisplayPair | DisplayInline
+/** Blank line(s) in source — stanza break vs larger section gap. */
+export type DisplaySpacer = {
+  type: 'spacer'
+  size: 'stanza' | 'section'
+}
+
+export type DisplayLine =
+  | DisplaySection
+  | DisplayPair
+  | DisplayInline
+  | DisplaySpacer
 
 const SECTION_DIRECTIVE = /^\{start_of_\w+:\s*(.+?)\s*\}$/i
 const END_DIRECTIVE = /^\{end_of_\w+\}$/i
 const META_DIRECTIVE = /^\{[^}]+\}$/
 
+import { parsePlainSectionLabel } from './sectionLabels'
 import { isChordLine } from './twoLineToChordPro'
 
 const CHORD_ONLY = /^(\s*\[[^\]]+\]\s*)+$/
@@ -43,8 +54,10 @@ function chordTagCount(line: string): number {
  * Parses ChordPro / mixed worship text into chord-line + lyric-line pairs
  * so chords stay aligned above lyrics (fixed-width chord row).
  */
-export function parseDisplayLines(chordproSource: string): DisplayLine[] {
-  const lines = chordproSource.replace(/\r\n/g, '\n').split('\n')
+export function parseDisplayLines(
+  chordproSource: string | null | undefined,
+): DisplayLine[] {
+  const lines = (chordproSource ?? '').replace(/\r\n/g, '\n').split('\n')
   const out: DisplayLine[] = []
   let i = 0
 
@@ -53,7 +66,15 @@ export function parseDisplayLines(chordproSource: string): DisplayLine[] {
     const trimmed = raw.trim()
 
     if (!trimmed) {
-      i += 1
+      let blankRun = 0
+      while (i < lines.length && !lines[i].trim()) {
+        blankRun += 1
+        i += 1
+      }
+      out.push({
+        type: 'spacer',
+        size: blankRun >= 2 ? 'section' : 'stanza',
+      })
       continue
     }
 
@@ -62,9 +83,16 @@ export function parseDisplayLines(chordproSource: string): DisplayLine[] {
       continue
     }
 
-    const sectionLabel = isSectionLine(trimmed)
-    if (sectionLabel) {
-      out.push({ type: 'section', label: sectionLabel })
+    const chordProSection = isSectionLine(trimmed)
+    if (chordProSection) {
+      out.push({ type: 'section', label: chordProSection })
+      i += 1
+      continue
+    }
+
+    const plainSection = parsePlainSectionLabel(trimmed)
+    if (plainSection) {
+      out.push({ type: 'section', label: plainSection })
       i += 1
       continue
     }

@@ -1,11 +1,13 @@
 import { Chord, ChordProParser, HtmlDivFormatter } from 'chordsheetjs'
 import { parseDisplayLines } from './parseDisplayLines'
-import { semitonesBetween } from './keys'
+import { transposeLetterChordSymbol } from './chordSpelling'
+import { normalizeCatalogKey, semitonesBetween } from './keys'
 import {
   detectChordSymbolKey,
   parseChordProDocumentKey,
   transposeChartBetweenKeys,
 } from './transposeChartContent'
+import { sectionLabelCssClass } from './sectionLabels'
 import {
   buildWordColumnPairHtml,
   canUseWordColumnLayout,
@@ -39,26 +41,26 @@ function chordInUserKey(chord: Chord, tokenText: string, options: RenderOptions)
   }
   if (isNashvilleToken(tokenText.trim())) {
     const inChartKey = chord.toChordSymbol(options.originalKey)
-    const delta = semitonesBetween(options.originalKey, options.userKey)
-    if (delta === 0) {
-      return inChartKey.toString()
-    }
-    return inChartKey.transpose(delta).toString()
+    return transposeLetterChordSymbol(
+      inChartKey.toString(),
+      options.originalKey,
+      options.userKey,
+    )
   }
-  const delta = semitonesBetween(options.originalKey, options.userKey)
-  if (delta === 0) {
-    return chord.toString()
-  }
-  return chord.transpose(delta).toString()
+  return transposeLetterChordSymbol(
+    chord.toString(),
+    options.originalKey,
+    options.userKey,
+  )
 }
 
 /** Letter charts stored as symbols in the song’s original key. */
 function transposeChordSymbol(chord: Chord, options: RenderOptions): string {
-  const delta = semitonesBetween(options.originalKey, options.userKey)
-  if (delta === 0) {
-    return chord.toString()
-  }
-  return chord.transpose(delta).toString()
+  return transposeLetterChordSymbol(
+    chord.toString(),
+    options.originalKey,
+    options.userKey,
+  )
 }
 
 function convertChordsForLetterDisplay(
@@ -118,19 +120,25 @@ function transformChordLine(line: string, options: RenderOptions): string {
   )
 }
 
-export function renderSongHtml(content: string, options: RenderOptions): string {
-  let source = content
+export function renderSongHtml(
+  content: string | null | undefined,
+  options: RenderOptions,
+): string {
+  const body = content ?? ''
+  let source = body
   let opts = options
 
   if (options.notation === 'letter') {
-    const docKey = parseChordProDocumentKey(content)
+    const docKey = parseChordProDocumentKey(body)
     const symbolKey =
       options.symbolKey ??
       (docKey && docKey === options.originalKey
         ? options.originalKey
-        : detectChordSymbolKey(content, options.originalKey))
-    if (symbolKey !== options.userKey) {
-      source = transposeChartBetweenKeys(content, symbolKey, options.userKey)
+        : detectChordSymbolKey(body, options.originalKey))
+    const fromKey = normalizeCatalogKey(symbolKey ?? options.originalKey)
+    const toKey = options.userKey
+    if (semitonesBetween(fromKey, toKey) !== 0) {
+      source = transposeChartBetweenKeys(body, fromKey, toKey)
     }
     opts = {
       ...options,
@@ -143,46 +151,67 @@ export function renderSongHtml(content: string, options: RenderOptions): string 
   const parts: string[] = ['<div class="chord-sheet worship-sheet">']
 
   for (const item of displayLines) {
-    if (item.type === 'section') {
-      parts.push(`<h3 class="label">${escapeHtml(item.label)}</h3>`)
-      continue
-    }
+    switch (item.type) {
+      case 'section': {
+        const sectionClass = sectionLabelCssClass(item.label)
+        parts.push(
+          `<h3 class="${sectionClass}">${escapeHtml(item.label)}</h3>`,
+        )
+        break
+      }
+      case 'spacer': {
+        const size = item.size === 'section' ? 'section' : 'stanza'
+        parts.push(
+          `<div class="sheet-spacer sheet-spacer--${size}" aria-hidden="true"></div>`,
+        )
+        break
+      }
+      case 'inline': {
+        const chordproLine = item.chordproLine ?? ''
+        if (!chordproLine.trim()) break
+        const block = `{key: ${opts.notation === 'letter' ? opts.userKey : opts.originalKey}}\n${chordproLine}`
+        const inlineSource = buildDisplaySource(block, opts)
+        const song = new ChordProParser().parse(inlineSource)
+        const inner = new HtmlDivFormatter().format(song)
+        parts.push(`<div class="inline-chordpro">${inner}</div>`)
+        break
+      }
+      case 'pair': {
+        const chordLine = item.chordLine ?? ''
+        const lyricLine = item.lyricLine ?? ''
+        if (
+          chordLine.trim() &&
+          lyricLine.trim() &&
+          canUseWordColumnLayout(chordLine, lyricLine)
+        ) {
+          parts.push(
+            buildWordColumnPairHtml(
+              chordLine,
+              lyricLine,
+              escapeHtml,
+              transformChordToken,
+              opts,
+            ),
+          )
+          break
+        }
 
-    if (item.type === 'inline') {
-      const block = `{key: ${opts.notation === 'letter' ? opts.userKey : opts.originalKey}}\n${item.chordproLine}`
-      const inlineSource = buildDisplaySource(block, opts)
-      const song = new ChordProParser().parse(inlineSource)
-      const inner = new HtmlDivFormatter().format(song)
-      parts.push(`<div class="inline-chordpro">${inner}</div>`)
-      continue
+        parts.push('<div class="sheet-pair">')
+        if (chordLine.trim()) {
+          const chords = transformChordLine(chordLine, opts)
+          parts.push(
+            `<pre class="chord-line" aria-hidden="true">${escapeHtml(chords)}</pre>`,
+          )
+        }
+        if (lyricLine.trim()) {
+          parts.push(`<p class="lyric-line">${escapeHtml(lyricLine)}</p>`)
+        }
+        parts.push('</div>')
+        break
+      }
+      default:
+        break
     }
-
-    if (
-      item.chordLine.trim() &&
-      item.lyricLine.trim() &&
-      canUseWordColumnLayout(item.chordLine, item.lyricLine)
-    ) {
-      parts.push(
-        buildWordColumnPairHtml(
-          item.chordLine,
-          item.lyricLine,
-          escapeHtml,
-          transformChordToken,
-          opts,
-        ),
-      )
-      continue
-    }
-
-    parts.push('<div class="sheet-pair">')
-    if (item.chordLine.trim()) {
-      const chords = transformChordLine(item.chordLine, opts)
-      parts.push(`<pre class="chord-line" aria-hidden="true">${escapeHtml(chords)}</pre>`)
-    }
-    if (item.lyricLine.trim()) {
-      parts.push(`<p class="lyric-line">${escapeHtml(item.lyricLine)}</p>`)
-    }
-    parts.push('</div>')
   }
 
   parts.push('</div>')

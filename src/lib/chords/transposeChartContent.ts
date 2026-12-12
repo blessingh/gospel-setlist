@@ -1,5 +1,12 @@
 import { Chord, Key } from 'chordsheetjs'
-import { semitonesBetween, SONG_CATALOG_KEYS } from './keys'
+import { transposeLetterChordSymbol } from './chordSpelling'
+import {
+  catalogKeysEquivalent,
+  normalizeCatalogKey,
+  resolveTransposeToKey,
+  semitonesBetween,
+  SONG_CATALOG_KEYS,
+} from './keys'
 import { isChordLine } from './twoLineToChordPro'
 import { setChordProDocumentKey } from './twoLineToChordPro'
 
@@ -10,20 +17,26 @@ function isNashvilleToken(text: string): boolean {
   return /^[#b]?\d/.test(text.trim())
 }
 
-function transposeToken(token: string, delta: number): string {
-  if (delta === 0) return token
+function transposeToken(token: string, fromKey: string, toKey: string): string {
   const trimmed = token.trim()
   if (isNashvilleToken(trimmed)) return token
-  const chord = Chord.parse(trimmed)
-  if (!chord) return token
-  return chord.transpose(delta).toString()
+  return transposeLetterChordSymbol(token, fromKey, toKey)
 }
 
-function transposePlainChordLine(line: string, delta: number): string {
-  return line.replace(CHORD_TOKEN_IN_LINE, (match) => transposeToken(match, delta))
+function transposePlainChordLine(
+  line: string,
+  fromKey: string,
+  toKey: string,
+): string {
+  return line.replace(CHORD_TOKEN_IN_LINE, (match) =>
+    transposeToken(match, fromKey, toKey),
+  )
 }
 
-export function parseChordProDocumentKey(content: string): string | null {
+export function parseChordProDocumentKey(
+  content: string | null | undefined,
+): string | null {
+  if (content == null || content === '') return null
   const m = content.match(/\{key:\s*([^}]+)\}/i)
   return m?.[1]?.trim() ?? null
 }
@@ -33,14 +46,33 @@ export function parseChordProDocumentKey(content: string): string | null {
  * Nashville numbers (1, 4, 5…) stay the same; only `{key:}` updates.
  */
 export function transposeChartBetweenKeys(
-  content: string,
+  content: string | null | undefined,
   fromKey: string,
   toKey: string,
 ): string {
-  const delta = semitonesBetween(fromKey, toKey)
-  const normalized = content.replace(/\r\n/g, '\n')
+  const from = normalizeCatalogKey(fromKey)
+  const toResolved = resolveTransposeToKey(from, toKey)
+  const delta = semitonesBetween(from, toKey)
+  const normalized = (content ?? '').replace(/\r\n/g, '\n')
   if (delta === 0) {
-    return setChordProDocumentKey(normalized, toKey)
+    const respelled = normalized
+      .split('\n')
+      .map((line) => {
+        const trimmed = line.trim()
+        if (!trimmed || /^\{key:/i.test(trimmed)) return line
+        if (line.includes('[')) {
+          return line.replace(/\[([^\]]+)\]/g, (_m, inner: string) => {
+            const next = transposeLetterChordSymbol(inner, from, toResolved)
+            return `[${next}]`
+          })
+        }
+        if (isChordLine(trimmed)) {
+          return transposePlainChordLine(line, from, toResolved)
+        }
+        return line
+      })
+      .join('\n')
+    return setChordProDocumentKey(respelled, toResolved)
   }
 
   const lines = normalized.split('\n')
@@ -48,24 +80,24 @@ export function transposeChartBetweenKeys(
     const trimmed = line.trim()
     if (!trimmed) return line
     if (/^\{key:/i.test(trimmed)) {
-      return `{key: ${toKey}}`
+      return `{key: ${toResolved}}`
     }
 
     if (line.includes('[')) {
       return line.replace(/\[([^\]]+)\]/g, (_match, inner: string) => {
-        const next = transposeToken(inner, delta)
+        const next = transposeToken(inner, from, toResolved)
         return `[${next}]`
       })
     }
 
     if (isChordLine(trimmed)) {
-      return transposePlainChordLine(line, delta)
+      return transposePlainChordLine(line, from, toResolved)
     }
 
     return line
   })
 
-  return setChordProDocumentKey(out.join('\n'), toKey)
+  return setChordProDocumentKey(out.join('\n'), toResolved)
 }
 
 export function transposeTwoLineRaw(
@@ -73,19 +105,7 @@ export function transposeTwoLineRaw(
   fromKey: string,
   toKey: string,
 ): string {
-  const delta = semitonesBetween(fromKey, toKey)
-  if (delta === 0) return raw
-
-  return raw
-    .replace(/\r\n/g, '\n')
-    .split('\n')
-    .map((line) => {
-      if (isChordLine(line.trim())) {
-        return transposePlainChordLine(line, delta)
-      }
-      return line
-    })
-    .join('\n')
+  return transposeChartBetweenKeys(raw, fromKey, toKey)
 }
 
 /** Align stored chords when `{key:}` in the file differs from the song metadata key. */
@@ -228,40 +248,53 @@ export function detectChordSymbolKey(content: string, chartKey: string): string 
  * metadata disagree (common after changing original key without transposing).
  */
 export function resolveSongChartForDisplay(
-  content: string,
+  content: string | null | undefined,
   originalKey: string,
 ): { content: string; chartKey: string; symbolKey: string } {
-  const chartKey = originalKey
-  const docKey = parseChordProDocumentKey(content)
-  const preferKeys = [docKey, chartKey].filter(Boolean) as string[]
+  const body = content ?? ''
+  const chartKey = normalizeCatalogKey(originalKey || 'C')
+  const docKeyRaw = parseChordProDocumentKey(body)
+  const docKey = docKeyRaw ? normalizeCatalogKey(docKeyRaw) : null
+  const preferKeys = [...new Set([docKey, chartKey].filter(Boolean))] as string[]
 
-  if (docKey && docKey === chartKey) {
-    const misfit = symbolKeyMisfitVsDoc(content, docKey, preferKeys)
-    if (misfit) {
-      return {
-        content: transposeChartBetweenKeys(content, misfit, chartKey),
-        chartKey,
-        symbolKey: chartKey,
+  if (docKey && catalogKeysEquivalent(docKey, chartKey)) {
+    const docMatchesChartLabel =
+      docKeyRaw === chartKey || docKey === chartKey
+    if (docMatchesChartLabel) {
+      const misfit = symbolKeyMisfitVsDoc(
+        body,
+        docKeyRaw ?? docKey,
+        preferKeys,
+      )
+      if (misfit && !catalogKeysEquivalent(misfit, chartKey)) {
+        return {
+          content: transposeChartBetweenKeys(body, misfit, chartKey),
+          chartKey,
+          symbolKey: chartKey,
+        }
       }
     }
     return {
-      content: setChordProDocumentKey(content, chartKey),
+      content: setChordProDocumentKey(body, chartKey),
       chartKey,
       symbolKey: chartKey,
     }
   }
 
-  const inferred = inferChordBasisKey(content)
-  const bestKey = inferChordBasisKeyBest(content, preferKeys)
+  const inferred = inferChordBasisKey(body)
+  const bestKey = inferChordBasisKeyBest(body, preferKeys)
 
   const basisKey =
     inferred ??
-    (bestKey && bestKey !== chartKey ? bestKey : null) ??
-    (docKey && docKey !== chartKey ? docKey : null) ??
+    (bestKey && !catalogKeysEquivalent(bestKey, chartKey) ? bestKey : null) ??
+    (docKey && !catalogKeysEquivalent(docKey, chartKey) ? docKey : null) ??
     chartKey
 
-  if (basisKey !== chartKey) {
-    const contentOut = transposeChartBetweenKeys(content, basisKey, chartKey)
+  if (
+    !catalogKeysEquivalent(basisKey, chartKey) &&
+    semitonesBetween(basisKey, chartKey) !== 0
+  ) {
+    const contentOut = transposeChartBetweenKeys(body, basisKey, chartKey)
     return {
       content: contentOut,
       chartKey,
@@ -269,10 +302,10 @@ export function resolveSongChartForDisplay(
     }
   }
 
-  const symbolKey = detectChordSymbolKey(content, chartKey)
+  const symbolKey = detectChordSymbolKey(body, chartKey)
 
   return {
-    content: setChordProDocumentKey(content, chartKey),
+    content: setChordProDocumentKey(body, chartKey),
     chartKey,
     symbolKey,
   }

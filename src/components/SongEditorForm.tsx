@@ -306,8 +306,15 @@ export function SongEditorForm({
               value={chordproDirect}
               onChange={(e) => setChordproDirect(e.target.value)}
               rows={12}
+              placeholder={`VERSE 1\n[F#m]  [D]  …\n\nCHORUS\n[A]  [Bm]  …\n\nOr: {start_of_chorus: Chorus}`}
               className="field-input mt-1 w-full px-3 py-2 font-mono text-sm"
             />
+            <p className="text-muted mt-1.5 text-xs leading-relaxed">
+              Put <strong className="font-semibold text-[var(--text)]">VERSE 1</strong>,{' '}
+              <strong className="font-semibold text-[var(--text)]">CHORUS</strong>,{' '}
+              <strong className="font-semibold text-[var(--text)]">BRIDGE</strong> on their own
+              line for labeled headings on the chord sheet (not only blank lines).
+            </p>
           </label>
         )}
 

@@ -61,7 +61,7 @@ export function dbSongToApp(row: DbSongRow, isFavorite = false): Song {
     originalKey: row.original_key,
     timeSignature: row.time_signature,
     tags: row.tags ?? [],
-    chordproContent: row.chordpro_content,
+    chordproContent: row.chordpro_content ?? '',
     isFavorite,
   }
 }
