@@ -2,7 +2,21 @@ import type { SetlistSummary } from '../../types/setlist'
 import type { Song } from '../../types/song'
 import { buildSetlistReferenceModel } from './setlistReferenceModel'
 
-export function songDisplayTitle(song: Song): string {
+/** Song titles in share reference (image + text). */
+export type SetlistReferenceTitleLanguage = 'ta' | 'en'
+
+export function songDisplayTitle(
+  song: Song,
+  language: SetlistReferenceTitleLanguage = 'ta',
+): string {
+  if (language === 'en') {
+    return (
+      song.titleEn?.trim() ||
+      song.titleTranslit?.trim() ||
+      song.titleTa?.trim() ||
+      'Untitled'
+    )
+  }
   return (
     song.titleTa?.trim() ||
     song.titleEn?.trim() ||
@@ -31,8 +45,9 @@ export function findSundaySiblingSetlist(
 export function formatSetlistsReferenceText(
   setlists: SetlistSummary[],
   getSong: (id: string) => Song | undefined,
+  titleLanguage: SetlistReferenceTitleLanguage = 'ta',
 ): string {
-  const model = buildSetlistReferenceModel(setlists, getSong)
+  const model = buildSetlistReferenceModel(setlists, getSong, titleLanguage)
   const parts: string[] = []
 
   if (model.dateLabel) {

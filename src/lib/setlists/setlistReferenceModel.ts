@@ -4,10 +4,15 @@ import {
   groupSetlistSongsBySection,
   type SetlistSongSection,
 } from './sections'
-import { songDisplayTitle } from './formatSetlistReference'
+import {
+  songDisplayTitle,
+  type SetlistReferenceTitleLanguage,
+} from './formatSetlistReference'
 import type { SetlistSummary } from '../../types/setlist'
 import { SUNDAY_SLOT_LABEL } from '../../types/setlist'
 import type { Song } from '../../types/song'
+
+export type { SetlistReferenceTitleLanguage }
 
 export interface ReferenceSongRow {
   index: number
@@ -51,6 +56,7 @@ function serviceTitle(setlist: SetlistSummary): string {
 export function buildSetlistReferenceModel(
   setlists: SetlistSummary[],
   getSong: (id: string) => Song | undefined,
+  titleLanguage: SetlistReferenceTitleLanguage = 'ta',
 ): SetlistReferenceModel {
   const ordered = [...setlists].sort((a, b) => {
     if (a.sundaySlot === 'first' && b.sundaySlot === 'second') return -1
@@ -81,7 +87,7 @@ export function buildSetlistReferenceModel(
         const note = setlist.songNotes?.[song.id]?.trim()
         rows.push({
           index: counter,
-          title: songDisplayTitle(song),
+          title: songDisplayTitle(song, titleLanguage),
           key: song.originalKey || '—',
           note: note || undefined,
         })

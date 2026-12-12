@@ -1297,6 +1297,12 @@ a.icon-btn {
   gap: 0.5rem;
 }
 
+.setlist-ref-dialog__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
 .setlist-ref-dialog__preview-label {
   margin-top: 0.25rem;
 }

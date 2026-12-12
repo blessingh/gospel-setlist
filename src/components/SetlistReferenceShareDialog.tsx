@@ -8,7 +8,10 @@ import {
   formatSetlistsReferenceText,
   setlistsForReferenceShare,
 } from '../lib/setlists/formatSetlistReference'
-import { buildSetlistReferenceModel } from '../lib/setlists/setlistReferenceModel'
+import {
+  buildSetlistReferenceModel,
+  type SetlistReferenceTitleLanguage,
+} from '../lib/setlists/setlistReferenceModel'
 import type { SetlistSummary } from '../types/setlist'
 import type { Song } from '../types/song'
 import { SetlistReferenceImageCard } from './SetlistReferenceImageCard'
@@ -35,6 +38,8 @@ export function SetlistReferenceShareDialog({
   const canIncludeBoth = Boolean(siblingSetlist)
   const [includeBoth, setIncludeBoth] = useState(true)
   const [previewFormat, setPreviewFormat] = useState<PreviewFormat>('image')
+  const [titleLanguage, setTitleLanguage] =
+    useState<SetlistReferenceTitleLanguage>('ta')
   const [copyStatus, setCopyStatus] = useState<'idle' | 'ok' | 'fail'>('idle')
   const [imageBusy, setImageBusy] = useState(false)
   const [imageStatus, setImageStatus] = useState<string | null>(null)
@@ -52,6 +57,7 @@ export function SetlistReferenceShareDialog({
       setCopyStatus('idle')
       setImageStatus(null)
       setPreviewFormat('image')
+      setTitleLanguage('ta')
     }
   }, [open, siblingSetlist])
 
@@ -61,13 +67,13 @@ export function SetlistReferenceShareDialog({
   )
 
   const referenceText = useMemo(
-    () => formatSetlistsReferenceText(setlists, getSong),
-    [setlists, getSong],
+    () => formatSetlistsReferenceText(setlists, getSong, titleLanguage),
+    [setlists, getSong, titleLanguage],
   )
 
   const referenceModel = useMemo(
-    () => buildSetlistReferenceModel(setlists, getSong),
-    [setlists, getSong],
+    () => buildSetlistReferenceModel(setlists, getSong, titleLanguage),
+    [setlists, getSong, titleLanguage],
   )
 
   const hasNativeShare =
@@ -137,7 +143,8 @@ export function SetlistReferenceShareDialog({
             Share song list
           </h2>
           <p className="setlist-ref-dialog__hint text-muted text-sm">
-            Colorful image for WhatsApp, or plain text — titles and keys only.
+            Colorful image for WhatsApp, or plain text — choose Tamil or English
+            titles and keys only.
           </p>
         </header>
 
@@ -155,6 +162,32 @@ export function SetlistReferenceShareDialog({
             </span>
           </label>
         )}
+
+        <div className="setlist-ref-dialog__field">
+          <span className="text-label text-xs">Song titles</span>
+          <div
+            className="setlist-ref-format-toggle"
+            role="group"
+            aria-label="Song title language"
+          >
+            <button
+              type="button"
+              className={`tab-chip ${titleLanguage === 'ta' ? 'tab-chip--active' : ''}`}
+              aria-pressed={titleLanguage === 'ta'}
+              onClick={() => setTitleLanguage('ta')}
+            >
+              Tamil
+            </button>
+            <button
+              type="button"
+              className={`tab-chip ${titleLanguage === 'en' ? 'tab-chip--active' : ''}`}
+              aria-pressed={titleLanguage === 'en'}
+              onClick={() => setTitleLanguage('en')}
+            >
+              English
+            </button>
+          </div>
+        </div>
 
         <div
           className="setlist-ref-format-toggle"
