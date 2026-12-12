@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useMemo } from 'react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ChordSheetView } from '../components/ChordSheetView'
 import { NotationToggle } from '../components/NotationToggle'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useSongs } from '../hooks/useSongs'
 import { usePreferences } from '../hooks/usePreferences'
-import { transposeUiKey } from '../lib/chords/keys'
+import { viewKeyFromUrlParam } from '../lib/chords/keys'
 import { resolveSongChartForDisplay } from '../lib/chords/transposeChartContent'
 
 export function PerformPage() {
   const { songId } = useParams()
+  const [searchParams] = useSearchParams()
   const { prefs, update } = usePreferences()
   const { getSong } = useSongs()
   const song = songId ? getSong(songId) : undefined
@@ -26,11 +27,13 @@ export function PerformPage() {
     )
   }, [song?.chordproContent, song?.originalKey, song?.id])
 
-  const [viewKey, setViewKey] = useState('C')
-
-  useEffect(() => {
-    if (song) setViewKey(transposeUiKey(chartKey))
-  }, [song?.id, chartKey])
+  const viewKey = useMemo(
+    () =>
+      song
+        ? viewKeyFromUrlParam(searchParams.get('key'), chartKey)
+        : 'C',
+    [song, searchParams, chartKey],
+  )
 
   if (!song) {
     return (
@@ -64,7 +67,7 @@ export function PerformPage() {
             }
           />
           <Link
-            to={`/songs/${song.id}`}
+            to={`/songs/${song.id}?key=${encodeURIComponent(viewKey)}`}
             className="perform-exit-btn rounded-lg border border-stone-600 px-3 py-2 text-sm"
           >
             Exit

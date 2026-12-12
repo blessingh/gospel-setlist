@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChartContentToggle } from '../components/ChartContentToggle'
 import { ChordSheetView } from '../components/ChordSheetView'
 import type { ChartContentMode } from '../lib/chords/chartContentMode'
 import { SongFavoriteButton } from '../components/SongFavoriteButton'
-import { CHROMATIC_KEYS, transposeUiKey } from '../lib/chords/keys'
+import {
+  CHROMATIC_KEYS,
+  viewKeyFromUrlParam,
+} from '../lib/chords/keys'
 import { resolveSongChartForDisplay } from '../lib/chords/transposeChartContent'
 import { useAuth } from '../lib/auth/AuthProvider'
 import { isAdmin } from '../lib/auth/roles'
@@ -14,6 +17,7 @@ import { useSongs } from '../hooks/useSongs'
 
 export function SongPage() {
   const { songId } = useParams()
+  const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { prefs } = usePreferences()
   const { user } = useAuth()
@@ -38,8 +42,10 @@ export function SongPage() {
   const [contentMode, setContentMode] = useState<ChartContentMode>('chords')
 
   useEffect(() => {
-    if (song) setViewKey(transposeUiKey(chartKey))
-  }, [song?.id, chartKey])
+    if (song) {
+      setViewKey(viewKeyFromUrlParam(searchParams.get('key'), chartKey))
+    }
+  }, [song?.id, chartKey, searchParams])
 
   if (!song) {
     return (
@@ -153,7 +159,7 @@ export function SongPage() {
 
       <div className="flex justify-stretch pb-[max(2rem,env(safe-area-inset-bottom))] sm:justify-end">
         <Link
-          to={`/perform/${song.id}`}
+          to={`/perform/${song.id}?key=${encodeURIComponent(viewKey)}`}
           className="btn-primary inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-sm shadow-lg sm:w-auto sm:py-2.5"
         >
           Stage

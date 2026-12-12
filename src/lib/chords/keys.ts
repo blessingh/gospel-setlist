@@ -115,6 +115,19 @@ export function transposeUiKey(chartKey: string): ChromaticKey {
   return 'C'
 }
 
+export function isTransposeUiKey(value: string): value is ChromaticKey {
+  return (CHROMATIC_KEYS as readonly string[]).includes(value)
+}
+
+/** `?key=` from song page → stage; falls back to the chart’s written key. */
+export function viewKeyFromUrlParam(
+  param: string | null,
+  chartKey: string,
+): ChromaticKey {
+  if (param && isTransposeUiKey(param)) return param
+  return transposeUiKey(chartKey)
+}
+
 export function semitonesBetween(fromKey: string, toKey: string): number {
   const from = normalizeChromaticRoot(keyRoot(fromKey))
   const to = normalizeChromaticRoot(keyRoot(toKey))
