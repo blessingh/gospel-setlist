@@ -1,3 +1,5 @@
+import { songViewQueryString } from '../setlists/setlistNavigation'
+
 /** Chords = full chart; lyrics = words only. */
 export type ChartContentMode = 'chords' | 'lyrics'
 
@@ -17,9 +19,14 @@ export function chartContentModeFromUrlParam(
 export function songStageQueryString(
   viewKey: string,
   contentMode: ChartContentMode,
+  setlistId?: string | null,
+  share?: { shareSlug?: string | null; shareFlag?: boolean },
 ): string {
-  const params = new URLSearchParams()
-  params.set('key', viewKey)
-  if (contentMode === 'lyrics') params.set('view', 'lyrics')
-  return params.toString()
+  return songViewQueryString({
+    viewKey,
+    contentMode,
+    setlistId,
+    shareSlug: share?.shareSlug,
+    shareFlag: share?.shareFlag,
+  })
 }

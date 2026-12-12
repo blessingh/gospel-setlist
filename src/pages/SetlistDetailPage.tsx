@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { SetlistAddSongPanel } from '../components/SetlistAddSongPanel'
 import { SetlistDetailsEditor } from '../components/SetlistDetailsEditor'
+import { SetlistReferenceShareDialog } from '../components/SetlistReferenceShareDialog'
 import { SetlistSongList } from '../components/SetlistSongList'
 import { SetlistToolbar } from '../components/SetlistToolbar'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -11,6 +12,11 @@ import { useAuth } from '../lib/auth/AuthProvider'
 import { fetchSharedSetlistFromDb } from '../lib/supabase/setlistsApi'
 import { SUNDAY_SLOT_LABEL } from '../types/setlist'
 import type { SetlistSummary } from '../types/setlist'
+import { findSundaySiblingSetlist } from '../lib/setlists/formatSetlistReference'
+import {
+  rememberSetlistNav,
+  setlistOnlyQueryString,
+} from '../lib/setlists/setlistNavigation'
 
 export function SetlistDetailPage() {
   const { setlistId } = useParams()
@@ -35,6 +41,7 @@ export function SetlistDetailPage() {
   } = useSetlists()
   const { getSong } = useSongs()
 
+  const [referenceShareOpen, setReferenceShareOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -95,6 +102,29 @@ export function SetlistDetailPage() {
   const canEdit = setlist && canEditSetlist(setlist.id) && !isSharedView
 
   useDocumentTitle(setlist?.title)
+
+  const setlistSongQuery = useMemo(() => {
+    if (!setlist) return undefined
+    return setlistOnlyQueryString(
+      setlist.id,
+      shareSlug,
+      isSharedView && !shareSlug,
+    )
+  }, [setlist, shareSlug, isSharedView])
+
+  useEffect(() => {
+    if (!setlist?.songIds?.length) return
+    rememberSetlistNav({
+      setlistId: setlist.id,
+      songIds: setlist.songIds,
+      setlistTitle: setlist.title,
+    })
+  }, [setlist?.id, setlist?.songIds, setlist?.title])
+
+  const siblingSundaySetlist = useMemo(() => {
+    if (!setlist) return null
+    return findSundaySiblingSetlist(setlists, setlist)
+  }, [setlist, setlists])
 
   if (isSharedView && supabaseReady && sharedLoading) {
     return (
@@ -157,6 +187,13 @@ export function SetlistDetailPage() {
 
   return (
     <div className="space-y-4">
+      <SetlistReferenceShareDialog
+        open={referenceShareOpen}
+        onClose={() => setReferenceShareOpen(false)}
+        setlist={setlist}
+        siblingSetlist={siblingSundaySetlist}
+        getSong={getSong}
+      />
       {isSharedView && (
         <p className="banner banner--info text-sm">
           Shared view — {user ? `Signed in as ${user.displayName}` : 'read-only link'}
@@ -199,6 +236,7 @@ export function SetlistDetailPage() {
                     toggleSetlistFavorite(setlist.id, !setlist.isFavorite)
                 : undefined
             }
+            onShareReference={() => setReferenceShareOpen(true)}
           />
         </div>
 
@@ -234,6 +272,7 @@ export function SetlistDetailPage() {
         songs={songs}
         songNotes={setlist.songNotes ?? {}}
         songSections={setlist.songSections ?? {}}
+        setlistSongQuery={setlistSongQuery}
         draggable={!!canEdit}
         onReorder={(ids) => reorderSetlist(setlist.id, ids)}
         onRemove={

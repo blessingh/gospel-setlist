@@ -162,6 +162,34 @@ export function IconEditSetlist() {
   )
 }
 
+export function IconSongListReference() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <rect
+        x="5"
+        y="3"
+        width="14"
+        height="18"
+        rx="2.5"
+        fill="currentColor"
+        opacity="0.18"
+      />
+      <path
+        d="M8 7h8M8 11h5M8 15h8"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M17.5 14.5v3.5M16 16h3"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
 export function IconNewSong() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>

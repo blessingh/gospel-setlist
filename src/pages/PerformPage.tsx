@@ -4,6 +4,8 @@ import { ChordSheetView } from '../components/ChordSheetView'
 import { NotationToggle } from '../components/NotationToggle'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { SetlistSongNav } from '../components/SetlistSongNav'
+import { useSetlistSongNavigation } from '../hooks/useSetlistSongNavigation'
 import { useSongs } from '../hooks/useSongs'
 import { usePreferences } from '../hooks/usePreferences'
 import {
@@ -18,6 +20,8 @@ export function PerformPage() {
   const [searchParams] = useSearchParams()
   const { prefs, update } = usePreferences()
   const { getSong } = useSongs()
+  const setlistId = searchParams.get('setlist')
+  const setlistNav = useSetlistSongNavigation(songId, setlistId, searchParams)
   const song = songId ? getSong(songId) : undefined
   const displayTitle = song?.titleTa ?? song?.titleEn ?? 'Song'
 
@@ -76,7 +80,7 @@ export function PerformPage() {
             }
           />
           <Link
-            to={`/songs/${song.id}?${songStageQueryString(viewKey, contentMode)}`}
+            to={`/songs/${song.id}?${songStageQueryString(viewKey, contentMode, setlistId, setlistNav ? { shareSlug: setlistNav.shareSlug, shareFlag: setlistNav.shareFlag } : undefined)}`}
             className="perform-exit-btn rounded-lg border border-stone-600 px-3 py-2 text-sm"
           >
             Exit
@@ -89,6 +93,18 @@ export function PerformPage() {
         tabIndex={-1}
       >
         <div className="mx-auto max-w-2xl [&_.chord-sheet-card]:border-stone-700 [&_.chord-sheet-card]:bg-stone-900 [&_.label]:text-stone-400">
+          {setlistNav && (
+            <SetlistSongNav
+              nav={setlistNav}
+              viewKey={viewKey}
+              contentMode={contentMode}
+              mode="stage"
+              getSongTitle={(id) => {
+                const s = getSong(id)
+                return s?.titleTa ?? s?.titleEn
+              }}
+            />
+          )}
           <ChordSheetView
             chordproContent={chartContent}
             originalKey={chartKey}

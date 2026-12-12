@@ -43,6 +43,8 @@ interface SetlistSongListProps {
   songs: SetlistSong[]
   songNotes: Record<string, string>
   songSections?: Record<string, SetlistSongSection>
+  /** `setlist=…` (+ share params) appended to song links */
+  setlistSongQuery?: string
   draggable: boolean
   onReorder: (orderedSongIds: string[]) => Promise<void>
   onRemove?: (songId: string) => Promise<void>
@@ -80,6 +82,7 @@ interface SetlistSongRowItemProps {
   onDrop: (e: React.DragEvent) => void
   onRemoving: (songId: string) => void
   onRemoved: () => void
+  setlistSongQuery?: string
 }
 
 function SetlistSongRowItem({
@@ -105,6 +108,7 @@ function SetlistSongRowItem({
   onDrop,
   onRemoving,
   onRemoved,
+  setlistSongQuery,
 }: SetlistSongRowItemProps) {
   const songLabel = song.titleTa ?? song.titleEn ?? 'song'
   const [draft, setDraft] = useState(noteValue)
@@ -174,7 +178,11 @@ function SetlistSongRowItem({
         <div className="setlist-song-head setlist-song-row__head">
           <div className="setlist-song-head__main">
             <Link
-              to={`/songs/${song.id}`}
+              to={
+                setlistSongQuery
+                  ? `/songs/${song.id}?${setlistSongQuery}`
+                  : `/songs/${song.id}`
+              }
               className="setlist-song-title"
               draggable={false}
               onClick={(e) => {
@@ -278,6 +286,7 @@ export function SetlistSongList({
   onSongNoteChange,
   onSongSectionChange,
   emptyMessage,
+  setlistSongQuery,
 }: SetlistSongListProps) {
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const [overIndex, setOverIndex] = useState<number | null>(null)
@@ -411,6 +420,7 @@ export function SetlistSongList({
                     }}
                     onRemoving={setRemovingId}
                     onRemoved={() => setRemovingId(null)}
+                    setlistSongQuery={setlistSongQuery}
                   />
                 )
               })}

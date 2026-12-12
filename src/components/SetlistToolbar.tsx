@@ -16,6 +16,7 @@ import {
   IconSearchSongs,
   IconShareOut,
   IconSongLibrary,
+  IconSongListReference,
 } from './SetlistToolbarIcons'
 
 interface SetlistToolbarProps {
@@ -29,6 +30,7 @@ interface SetlistToolbarProps {
   onShareEnabledChange?: (enabled: boolean) => void
   isFavorite?: boolean
   onToggleFavorite?: () => void | Promise<void>
+  onShareReference?: () => void
 }
 
 export function SetlistToolbar({
@@ -42,6 +44,7 @@ export function SetlistToolbar({
   onShareEnabledChange,
   isFavorite,
   onToggleFavorite,
+  onShareReference,
 }: SetlistToolbarProps) {
   const [copyStatus, setCopyStatus] = useState<'idle' | 'ok' | 'fail'>('idle')
   const canShare =
@@ -151,6 +154,18 @@ export function SetlistToolbar({
           onClick={() => void nativeShare()}
         >
           <IconShareOut />
+        </SetlistActionButton>
+      )}
+
+      {onShareReference && (
+        <SetlistActionButton
+          iconOnly
+          variant="reference"
+          caption="List"
+          tooltip="Preview and share song titles & keys for the team"
+          onClick={onShareReference}
+        >
+          <IconSongListReference />
         </SetlistActionButton>
       )}
 

@@ -10,6 +10,7 @@ export type SetlistActionVariant =
   | 'search'
   | 'library'
   | 'create'
+  | 'reference'
 
 type SharedProps = {
   variant: SetlistActionVariant

@@ -12,6 +12,7 @@ import { formatSundayServiceDate } from '../lib/dates/formatServiceDate'
 import type { SetlistSummary, SundayServiceSlot } from '../types/setlist'
 import { SUNDAY_SLOT_LABEL } from '../types/setlist'
 import type { Song } from '../types/song'
+import { SetlistPairReferenceShareButton } from '../components/SetlistPairReferenceShareButton'
 
 function songLineTitle(song: Song | undefined): string {
   if (!song) return ''
@@ -109,10 +110,19 @@ function SundayWeekSection({
   return (
     <section className="home-week" aria-labelledby={`sunday-${date}`}>
       <div className="home-week__head">
-        <h2 id={`sunday-${date}`} className="home-week__title">
-          {heading}
-        </h2>
-        <p className="home-week__date">{formatSundayServiceDate(date)}</p>
+        <div className="home-week__head-text">
+          <h2 id={`sunday-${date}`} className="home-week__title">
+            {heading}
+          </h2>
+          <p className="home-week__date">{formatSundayServiceDate(date)}</p>
+        </div>
+        {(firstService || secondService) && (
+          <SetlistPairReferenceShareButton
+            firstService={firstService}
+            secondService={secondService}
+            getSong={getSong}
+          />
+        )}
       </div>
       <div className="home-sunday-pair" aria-label="Sunday service setlists">
         <SundaySlotCard slot="first" setlist={firstService} getSong={getSong} />

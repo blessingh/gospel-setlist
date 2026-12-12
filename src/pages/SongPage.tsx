@@ -17,6 +17,8 @@ import { useAuth } from '../lib/auth/AuthProvider'
 import { isAdmin } from '../lib/auth/roles'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { usePreferences } from '../hooks/usePreferences'
+import { SetlistSongNav } from '../components/SetlistSongNav'
+import { useSetlistSongNavigation } from '../hooks/useSetlistSongNavigation'
 import { useSongs } from '../hooks/useSongs'
 
 export function SongPage() {
@@ -26,6 +28,8 @@ export function SongPage() {
   const { prefs } = usePreferences()
   const { user } = useAuth()
   const { getSong, removeSong, toggleSongFavorite } = useSongs()
+  const setlistId = searchParams.get('setlist')
+  const setlistNav = useSetlistSongNavigation(songId, setlistId, searchParams)
   const song = songId ? getSong(songId) : undefined
   const admin = isAdmin(user)
   const displayTitle = song
@@ -77,8 +81,27 @@ export function SongPage() {
     void removeSong(songId!).then(() => navigate('/songs'))
   }
 
+  const setlistShare = setlistNav
+    ? {
+        shareSlug: setlistNav.shareSlug,
+        shareFlag: setlistNav.shareFlag,
+      }
+    : undefined
+
   return (
     <div className="space-y-4">
+      {setlistNav && (
+        <SetlistSongNav
+          nav={setlistNav}
+          viewKey={viewKey}
+          contentMode={contentMode}
+          mode="song"
+          getSongTitle={(id) => {
+            const s = getSong(id)
+            return s?.titleTa ?? s?.titleEn
+          }}
+        />
+      )}
       <div className="app-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
@@ -164,7 +187,7 @@ export function SongPage() {
 
       <div className="flex justify-stretch pb-[max(2rem,env(safe-area-inset-bottom))] sm:justify-end">
         <Link
-          to={`/perform/${song.id}?${songStageQueryString(viewKey, contentMode)}`}
+          to={`/perform/${song.id}?${songStageQueryString(viewKey, contentMode, setlistId, setlistShare)}`}
           className="btn-primary inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-sm shadow-lg sm:w-auto sm:py-2.5"
         >
           Stage
