@@ -21,6 +21,10 @@ import {
   getActiveOrganizationId,
   getOrganizationIdsForUser,
 } from './org'
+import {
+  formatCalendarDateShort,
+  normalizeServiceDate,
+} from '../dates/calendarDate'
 import { resolveSongUuidsBySlugs } from './songsApi'
 
 function slugify(text: string): string {
@@ -306,10 +310,7 @@ export async function createSundayPairInDb(
   organizationId?: string,
 ): Promise<SetlistSummary[]> {
   const slots = ['first', 'second'] as const
-  const dateLabel = new Date(serviceDate + 'T12:00:00').toLocaleDateString(
-    undefined,
-    { month: 'short', day: 'numeric' },
-  )
+  const dateLabel = formatCalendarDateShort(serviceDate)
 
   const created: SetlistSummary[] = []
   for (const slot of slots) {
@@ -755,7 +756,7 @@ export async function fetchSharedSetlistFromDb(
   const setlist: SetlistSummary = {
     id: row.setlist.id,
     title: row.setlist.title,
-    serviceDate: row.setlist.service_date,
+    serviceDate: normalizeServiceDate(row.setlist.service_date),
     kind: row.setlist.kind,
     sundaySlot: row.setlist.sunday_slot ?? undefined,
     notes: row.setlist.notes ?? undefined,

@@ -1,10 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  captureReferenceImagePng,
+  shareReferenceImagePng,
+  downloadBlob,
+} from '../lib/setlists/captureReferenceImage'
+import {
   formatSetlistsReferenceText,
   setlistsForReferenceShare,
 } from '../lib/setlists/formatSetlistReference'
+import { buildSetlistReferenceModel } from '../lib/setlists/setlistReferenceModel'
 import type { SetlistSummary } from '../types/setlist'
 import type { Song } from '../types/song'
+import { SetlistReferenceImageCard } from './SetlistReferenceImageCard'
+
+type PreviewFormat = 'image' | 'text'
 
 interface SetlistReferenceShareDialogProps {
   open: boolean
@@ -22,9 +31,13 @@ export function SetlistReferenceShareDialog({
   getSong,
 }: SetlistReferenceShareDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const cardRef = useRef<HTMLDivElement>(null)
   const canIncludeBoth = Boolean(siblingSetlist)
   const [includeBoth, setIncludeBoth] = useState(true)
+  const [previewFormat, setPreviewFormat] = useState<PreviewFormat>('image')
   const [copyStatus, setCopyStatus] = useState<'idle' | 'ok' | 'fail'>('idle')
+  const [imageBusy, setImageBusy] = useState(false)
+  const [imageStatus, setImageStatus] = useState<string | null>(null)
 
   useEffect(() => {
     const el = dialogRef.current
@@ -37,17 +50,25 @@ export function SetlistReferenceShareDialog({
     if (open) {
       setIncludeBoth(Boolean(siblingSetlist))
       setCopyStatus('idle')
+      setImageStatus(null)
+      setPreviewFormat('image')
     }
   }, [open, siblingSetlist])
 
-  const referenceText = useMemo(() => {
-    const lists = setlistsForReferenceShare(
-      setlist,
-      siblingSetlist,
-      includeBoth,
-    )
-    return formatSetlistsReferenceText(lists, getSong)
-  }, [setlist, siblingSetlist, includeBoth, getSong])
+  const setlists = useMemo(
+    () => setlistsForReferenceShare(setlist, siblingSetlist, includeBoth),
+    [setlist, siblingSetlist, includeBoth],
+  )
+
+  const referenceText = useMemo(
+    () => formatSetlistsReferenceText(setlists, getSong),
+    [setlists, getSong],
+  )
+
+  const referenceModel = useMemo(
+    () => buildSetlistReferenceModel(setlists, getSong),
+    [setlists, getSong],
+  )
 
   const hasNativeShare =
     typeof navigator !== 'undefined' && 'share' in navigator
@@ -74,6 +95,31 @@ export function SetlistReferenceShareDialog({
     }
   }
 
+  async function exportImage(share: boolean) {
+    const node = cardRef.current
+    if (!node) return
+    setImageBusy(true)
+    setImageStatus(null)
+    try {
+      const blob = await captureReferenceImagePng(node)
+      if (share) {
+        const result = await shareReferenceImagePng(blob, setlist.title)
+        setImageStatus(
+          result === 'shared' ? 'Image shared' : 'Image downloaded',
+        )
+      } else {
+        downloadBlob(blob, 'worship-setlist.png')
+        setImageStatus('Image downloaded')
+      }
+      window.setTimeout(() => setImageStatus(null), 2500)
+    } catch {
+      setImageStatus('Could not create image')
+      window.setTimeout(() => setImageStatus(null), 3000)
+    } finally {
+      setImageBusy(false)
+    }
+  }
+
   return (
     <dialog
       ref={dialogRef}
@@ -91,7 +137,7 @@ export function SetlistReferenceShareDialog({
             Share song list
           </h2>
           <p className="setlist-ref-dialog__hint text-muted text-sm">
-            Plain text for your worship group — titles and keys only, no app link.
+            Colorful image for WhatsApp, or plain text — titles and keys only.
           </p>
         </header>
 
@@ -105,21 +151,59 @@ export function SetlistReferenceShareDialog({
             />
             <span>
               Include <strong>1st</strong> and <strong>2nd</strong> service for
-            this Sunday
+              this Sunday
             </span>
           </label>
         )}
 
-        <label className="block text-sm">
-          <span className="text-label text-xs">Preview</span>
+        <div
+          className="setlist-ref-format-toggle"
+          role="tablist"
+          aria-label="Preview format"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={previewFormat === 'image'}
+            className={`tab-chip ${previewFormat === 'image' ? 'tab-chip--active' : ''}`}
+            onClick={() => setPreviewFormat('image')}
+          >
+            Image
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={previewFormat === 'text'}
+            className={`tab-chip ${previewFormat === 'text' ? 'tab-chip--active' : ''}`}
+            onClick={() => setPreviewFormat('text')}
+          >
+            Text
+          </button>
+        </div>
+
+        <div className="setlist-ref-dialog__preview-label text-label text-xs">
+          Preview
+        </div>
+
+        {previewFormat === 'image' ? (
+          <div className="setlist-ref-dialog__image-viewport">
+            <SetlistReferenceImageCard ref={cardRef} model={referenceModel} />
+          </div>
+        ) : (
           <textarea
             readOnly
             value={referenceText}
-            rows={16}
-            className="field-input setlist-ref-dialog__preview mt-1 w-full px-3 py-2 font-mono text-sm"
+            rows={14}
+            className="field-input setlist-ref-dialog__preview w-full px-3 py-2 font-mono text-sm"
             aria-label="Setlist reference preview"
           />
-        </label>
+        )}
+
+        {imageStatus ? (
+          <p className="text-muted text-center text-xs" aria-live="polite">
+            {imageStatus}
+          </p>
+        ) : null}
 
         <div className="setlist-ref-dialog__actions flex flex-wrap justify-end gap-2">
           <button
@@ -129,25 +213,48 @@ export function SetlistReferenceShareDialog({
           >
             Close
           </button>
-          <button
-            type="button"
-            className="btn-secondary px-4 py-2 text-sm"
-            onClick={() => void copyText()}
-          >
-            {copyStatus === 'ok'
-              ? 'Copied'
-              : copyStatus === 'fail'
-                ? 'Copy failed'
-                : 'Copy text'}
-          </button>
-          {hasNativeShare && (
-            <button
-              type="button"
-              className="btn-primary px-4 py-2 text-sm"
-              onClick={() => void shareText()}
-            >
-              Share…
-            </button>
+          {previewFormat === 'text' ? (
+            <>
+              <button
+                type="button"
+                className="btn-secondary px-4 py-2 text-sm"
+                onClick={() => void copyText()}
+              >
+                {copyStatus === 'ok'
+                  ? 'Copied'
+                  : copyStatus === 'fail'
+                    ? 'Copy failed'
+                    : 'Copy text'}
+              </button>
+              {hasNativeShare && (
+                <button
+                  type="button"
+                  className="btn-primary px-4 py-2 text-sm"
+                  onClick={() => void shareText()}
+                >
+                  Share text…
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="btn-secondary px-4 py-2 text-sm"
+                disabled={imageBusy}
+                onClick={() => void exportImage(false)}
+              >
+                Download PNG
+              </button>
+              <button
+                type="button"
+                className="btn-primary px-4 py-2 text-sm"
+                disabled={imageBusy}
+                onClick={() => void exportImage(true)}
+              >
+                {imageBusy ? 'Creating…' : 'Share image…'}
+              </button>
+            </>
           )}
         </div>
       </form>

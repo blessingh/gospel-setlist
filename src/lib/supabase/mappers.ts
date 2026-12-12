@@ -1,3 +1,4 @@
+import { normalizeServiceDate } from '../dates/calendarDate'
 import type { SetlistSongSection } from '../setlists/sections'
 import type { Song, SongLanguage } from '../../types/song'
 import type {
@@ -99,7 +100,7 @@ export function dbSetlistToApp(
   return {
     id,
     title: row.title,
-    serviceDate: row.service_date,
+    serviceDate: normalizeServiceDate(row.service_date),
     kind: row.kind,
     sundaySlot: row.sunday_slot ?? undefined,
     notes: row.notes ?? undefined,

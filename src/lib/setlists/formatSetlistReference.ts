@@ -1,11 +1,6 @@
-import { formatSundayServiceDate } from '../dates/formatServiceDate'
-import {
-  SETLIST_SONG_SECTION_LABEL,
-  groupSetlistSongsBySection,
-} from './sections'
 import type { SetlistSummary } from '../../types/setlist'
-import { SUNDAY_SLOT_LABEL } from '../../types/setlist'
 import type { Song } from '../../types/song'
+import { buildSetlistReferenceModel } from './setlistReferenceModel'
 
 export function songDisplayTitle(song: Song): string {
   return (
@@ -33,70 +28,41 @@ export function findSundaySiblingSetlist(
   return match ?? null
 }
 
-function formatOneSetlist(
-  setlist: SetlistSummary,
-  getSong: (id: string) => Song | undefined,
-): string[] {
-  const lines: string[] = []
-  const heading =
-    setlist.sundaySlot != null
-      ? SUNDAY_SLOT_LABEL[setlist.sundaySlot].toUpperCase()
-      : setlist.title.trim().toUpperCase()
-  lines.push(heading)
-  lines.push('—'.repeat(Math.min(heading.length, 28)))
-
-  const songs = setlist.songIds
-    .map((id) => getSong(id))
-    .filter((s): s is Song => Boolean(s))
-
-  if (songs.length === 0) {
-    lines.push('(no songs yet)')
-    return lines
-  }
-
-  const withId = songs.map((song) => ({
-    ...song,
-    id: song.id,
-  }))
-  const grouped = groupSetlistSongsBySection(withId, setlist.songSections ?? {})
-
-  let counter = 0
-  for (const { section, items } of grouped) {
-    lines.push('')
-    lines.push(SETLIST_SONG_SECTION_LABEL[section])
-    for (const song of items) {
-      counter += 1
-      const note = setlist.songNotes?.[song.id]?.trim()
-      const key = song.originalKey || '—'
-      let line = `${counter}. ${songDisplayTitle(song)} — ${key}`
-      if (note) line += ` (${note})`
-      lines.push(line)
-    }
-  }
-
-  return lines
-}
-
 export function formatSetlistsReferenceText(
   setlists: SetlistSummary[],
   getSong: (id: string) => Song | undefined,
 ): string {
-  const ordered = [...setlists].sort((a, b) => {
-    if (a.sundaySlot === 'first' && b.sundaySlot === 'second') return -1
-    if (a.sundaySlot === 'second' && b.sundaySlot === 'first') return 1
-    return 0
-  })
-
+  const model = buildSetlistReferenceModel(setlists, getSong)
   const parts: string[] = []
-  const dateIso = ordered[0]?.serviceDate
-  if (dateIso) {
-    parts.push(`Sunday · ${formatSundayServiceDate(dateIso)}`)
+
+  if (model.dateLabel) {
+    parts.push(`SetList · ${model.dateLabel}`)
+    parts.push('')
+  } else {
+    parts.push('SetList')
     parts.push('')
   }
 
-  ordered.forEach((setlist, i) => {
+  model.services.forEach((service, i) => {
     if (i > 0) parts.push('')
-    parts.push(...formatOneSetlist(setlist, getSong))
+    const heading = service.serviceTitle.toUpperCase()
+    parts.push(heading)
+    parts.push('—'.repeat(Math.min(heading.length, 28)))
+
+    if (service.sections.length === 0) {
+      parts.push('(no songs yet)')
+      return
+    }
+
+    for (const block of service.sections) {
+      parts.push('')
+      parts.push(block.label)
+      for (const row of block.songs) {
+        let line = `${row.index}. ${row.title} — ${row.key}`
+        if (row.note) line += ` (${row.note})`
+        parts.push(line)
+      }
+    }
   })
 
   return parts.join('\n').trim()

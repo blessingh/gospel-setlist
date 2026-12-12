@@ -1,3 +1,4 @@
+import { isCalendarDateBeforeToday } from '../lib/dates/calendarDate'
 import type { SetlistSummary } from '../types/setlist'
 
 const emptySongNotes = {} as Record<string, string>
@@ -6,8 +7,8 @@ const emptySongSections = {} as SetlistSummary['songSections']
 export const sampleSetlists: SetlistSummary[] = [
   {
     id: 'sl-sun-1-dec14',
-    title: 'Sunday Dec 14 — 1st service',
-    serviceDate: '2026-12-14',
+    title: 'Sunday Dec 13 — 1st service',
+    serviceDate: '2026-12-13',
     kind: 'sunday',
     sundaySlot: 'first',
     scope: 'shared',
@@ -29,8 +30,8 @@ export const sampleSetlists: SetlistSummary[] = [
   },
   {
     id: 'sl-sun-2-dec14',
-    title: 'Sunday Dec 14 — 2nd service',
-    serviceDate: '2026-12-14',
+    title: 'Sunday Dec 13 — 2nd service',
+    serviceDate: '2026-12-13',
     kind: 'sunday',
     sundaySlot: 'second',
     scope: 'shared',
@@ -144,9 +145,7 @@ export const sampleSetlists: SetlistSummary[] = [
 
 export function isPastSetlist(date: string | null): boolean {
   if (!date) return false
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return new Date(date + 'T12:00:00') < today
+  return isCalendarDateBeforeToday(date)
 }
 
 export function filterSetlists(
@@ -178,7 +177,7 @@ export function groupSundaySetlists(lists: SetlistSummary[]) {
 
   const byDate = new Map<string, SetlistSummary[]>()
   for (const s of sundays) {
-    const d = s.serviceDate!
+    const d = s.serviceDate!.slice(0, 10)
     const group = byDate.get(d) ?? []
     group.push(s)
     byDate.set(d, group)

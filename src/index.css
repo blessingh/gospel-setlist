@@ -1291,6 +1291,207 @@ a.icon-btn {
   line-height: 1.45;
 }
 
+.setlist-ref-format-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.setlist-ref-dialog__preview-label {
+  margin-top: 0.25rem;
+}
+
+.setlist-ref-dialog__image-viewport {
+  max-height: min(52vh, 28rem);
+  overflow: auto;
+  padding: 0.35rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-hover) 70%, var(--surface));
+}
+
+.setlist-ref-image-card {
+  width: 400px;
+  max-width: 100%;
+  margin: 0 auto;
+  border-radius: 1rem;
+  overflow: hidden;
+  box-shadow: 0 12px 40px rgb(15 23 42 / 0.12);
+  background: #f8fafc;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: #0f172a;
+}
+
+.setlist-ref-image-card__hero {
+  padding: 0.75rem 1rem;
+  background: linear-gradient(135deg, #0d9488 0%, #2563eb 55%, #7c3aed 100%);
+  color: #fff;
+}
+
+.setlist-ref-image-card__date {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.setlist-ref-image-card__body {
+  padding: 0.55rem 0.65rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.setlist-ref-image-card__service {
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.5rem 0.35rem;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+}
+
+.setlist-ref-image-card__service--first {
+  border-left: 4px solid #0d9488;
+  background: linear-gradient(
+    155deg,
+    rgb(13 148 136 / 0.08) 0%,
+    #fff 45%
+  );
+}
+
+.setlist-ref-image-card__service--second {
+  border-left: 4px solid #e11d48;
+  background: linear-gradient(
+    155deg,
+    rgb(225 29 72 / 0.07) 0%,
+    #fff 45%
+  );
+}
+
+.setlist-ref-image-card__service-title {
+  margin: 0 0 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.setlist-ref-image-card__service--first .setlist-ref-image-card__service-title {
+  color: #0f766e;
+}
+
+.setlist-ref-image-card__service--second .setlist-ref-image-card__service-title {
+  color: #be123c;
+}
+
+.setlist-ref-image-card__block + .setlist-ref-image-card__block {
+  margin-top: 0.4rem;
+}
+
+.setlist-ref-image-card__section-label {
+  display: block;
+  width: auto;
+  height: auto;
+  margin: 0 0 0.2rem;
+  padding: 0 0 0.15rem 0.4rem;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-left: 3px solid #94a3b8;
+}
+
+.setlist-ref-image-card__section-label--opening {
+  color: #6d28d9;
+  border-left-color: #8b5cf6;
+}
+
+.setlist-ref-image-card__section-label--worship {
+  color: #1d4ed8;
+  border-left-color: #3b82f6;
+}
+
+.setlist-ref-image-card__section-label--offering {
+  color: #b45309;
+  border-left-color: #f59e0b;
+}
+
+.setlist-ref-image-card__section-label--communion {
+  color: #be185d;
+  border-left-color: #ec4899;
+}
+
+.setlist-ref-image-card__songs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.setlist-ref-image-card__song {
+  display: grid;
+  grid-template-columns: 1.35rem 1fr auto;
+  gap: 0.25rem 0.35rem;
+  align-items: baseline;
+  padding: 0.12rem 0.1rem;
+  border-radius: 0;
+  background: transparent;
+}
+
+.setlist-ref-image-card__index {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #64748b;
+  text-align: right;
+}
+
+.setlist-ref-image-card__song-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.setlist-ref-image-card__title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #0f172a;
+  word-break: break-word;
+}
+
+.setlist-ref-image-card__note {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.setlist-ref-image-card__key {
+  font-family:
+    ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.05rem 0.3rem;
+  border-radius: 0.25rem;
+  background: #fef3c7;
+  color: #b45309;
+  white-space: nowrap;
+}
+
+.setlist-ref-image-card__empty {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #64748b;
+}
+
 .home-week__head {
   display: flex;
   flex-wrap: wrap;

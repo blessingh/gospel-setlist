@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useUserOrganizations } from '../hooks/useUserOrganizations'
 import { useSetlists } from '../hooks/useSetlists'
+import { nextSundayIso } from '../lib/dates/calendarDate'
 import type { SetlistScope } from '../types/setlist'
 
 export function CreateSetlistPage() {
@@ -13,7 +14,7 @@ export function CreateSetlistPage() {
   const [organizationId, setOrganizationId] = useState<string>('')
   const [template, setTemplate] = useState<'sunday' | 'custom'>('sunday')
   const [scope, setScope] = useState<SetlistScope>('shared')
-  const [serviceDate, setServiceDate] = useState('')
+  const [serviceDate, setServiceDate] = useState(() => nextSundayIso())
   const [title, setTitle] = useState('')
   const [notes, setNotes] = useState('')
   const [sharePersonal, setSharePersonal] = useState(false)

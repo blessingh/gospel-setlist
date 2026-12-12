@@ -1,15 +1,14 @@
 import type { SetlistKind } from '../../types/setlist'
+import {
+  formatCalendarDateShort,
+  parseCalendarDate,
+} from './calendarDate'
 
 /**
- * Date line for Sunday worship setlists.
- * We say "Next Sunday · Dec 14" — not the calendar weekday (service_date is the
- * Sunday you plan for, and may not match locale weekday on mis-keyed data).
+ * Date line for Sunday worship setlists (calendar service_date, local formatting).
  */
 export function formatSundayServiceDate(iso: string): string {
-  return new Date(iso + 'T12:00:00').toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  })
+  return formatCalendarDateShort(iso)
 }
 
 export function formatServiceDate(
@@ -20,7 +19,9 @@ export function formatServiceDate(
   if (options?.kind === 'sunday') {
     return formatSundayServiceDate(iso)
   }
-  return new Date(iso + 'T12:00:00').toLocaleDateString(undefined, {
+  const date = parseCalendarDate(iso)
+  if (!date) return iso
+  return date.toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
