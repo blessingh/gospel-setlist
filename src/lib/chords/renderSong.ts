@@ -2,6 +2,11 @@ import { Chord, ChordProParser, HtmlDivFormatter } from 'chordsheetjs'
 import { parseDisplayLines } from './parseDisplayLines'
 import { semitonesBetween } from './keys'
 import {
+  detectChordSymbolKey,
+  parseChordProDocumentKey,
+  transposeChartBetweenKeys,
+} from './transposeChartContent'
+import {
   buildWordColumnPairHtml,
   canUseWordColumnLayout,
 } from './wordColumnPairHtml'
@@ -9,7 +14,10 @@ import {
 export type NotationMode = 'number' | 'letter'
 
 export interface RenderOptions {
+  /** Song’s catalog / metadata key (Nashville tonic). */
   originalKey: string
+  /** Key the stored symbols are written in; omit to auto-detect. */
+  symbolKey?: string
   userKey: string
   notation: NotationMode
 }
@@ -25,12 +33,17 @@ function isNashvilleToken(text: string): boolean {
   return /^[#b]?\d/.test(text.trim())
 }
 
-function chordInUserKey(chord: Chord, options: RenderOptions): string {
+function chordInUserKey(chord: Chord, tokenText: string, options: RenderOptions): string {
   if (options.notation !== 'letter') {
     return chord.toNumericString(options.originalKey) || chord.toString()
   }
-  if (isNashvilleToken(chord.toString())) {
-    return chord.toChordSymbol(options.userKey).toString()
+  if (isNashvilleToken(tokenText.trim())) {
+    const inChartKey = chord.toChordSymbol(options.originalKey)
+    const delta = semitonesBetween(options.originalKey, options.userKey)
+    if (delta === 0) {
+      return inChartKey.toString()
+    }
+    return inChartKey.transpose(delta).toString()
   }
   const delta = semitonesBetween(options.originalKey, options.userKey)
   if (delta === 0) {
@@ -55,8 +68,8 @@ function convertChordsForLetterDisplay(
   return content.replace(/\[([^\]]+)\]/g, (_match, chordText: string) => {
     const chord = Chord.parse(chordText.trim())
     if (!chord) return `[${chordText}]`
-    if (isNashvilleToken(chordText)) {
-      return `[${chord.toChordSymbol(options.userKey).toString()}]`
+    if (isNashvilleToken(chordText.trim())) {
+      return `[${chordInUserKey(chord, chordText, options)}]`
     }
     return `[${transposeChordSymbol(chord, options)}]`
   })
@@ -64,6 +77,11 @@ function convertChordsForLetterDisplay(
 
 function buildDisplaySource(content: string, options: RenderOptions): string {
   if (options.notation === 'number') {
+    if (/^\{chord_style:\s*symbol\}/im.test(content)) {
+      let body = content.replace(/\{chord_style:\s*number\}/gi, '{chord_style: symbol}')
+      body = convertChordsForLetterDisplay(body, options)
+      return body
+    }
     if (content.includes('{chord_style:')) {
       return content
     }
@@ -89,7 +107,7 @@ function transformChordToken(token: string, options: RenderOptions): string {
   const chord = Chord.parse(trimmed)
   if (!chord) return token
 
-  return chordInUserKey(chord, options)
+  return chordInUserKey(chord, trimmed, options)
 }
 
 /** Map each chord token in a monospace chord line (space-padded). */
@@ -101,7 +119,27 @@ function transformChordLine(line: string, options: RenderOptions): string {
 }
 
 export function renderSongHtml(content: string, options: RenderOptions): string {
-  const displayLines = parseDisplayLines(content)
+  let source = content
+  let opts = options
+
+  if (options.notation === 'letter') {
+    const docKey = parseChordProDocumentKey(content)
+    const symbolKey =
+      options.symbolKey ??
+      (docKey && docKey === options.originalKey
+        ? options.originalKey
+        : detectChordSymbolKey(content, options.originalKey))
+    if (symbolKey !== options.userKey) {
+      source = transposeChartBetweenKeys(content, symbolKey, options.userKey)
+    }
+    opts = {
+      ...options,
+      originalKey: options.userKey,
+      userKey: options.userKey,
+    }
+  }
+
+  const displayLines = parseDisplayLines(source)
   const parts: string[] = ['<div class="chord-sheet worship-sheet">']
 
   for (const item of displayLines) {
@@ -111,8 +149,8 @@ export function renderSongHtml(content: string, options: RenderOptions): string 
     }
 
     if (item.type === 'inline') {
-      const block = `{key: ${options.notation === 'letter' ? options.userKey : options.originalKey}}\n${item.chordproLine}`
-      const inlineSource = buildDisplaySource(block, options)
+      const block = `{key: ${opts.notation === 'letter' ? opts.userKey : opts.originalKey}}\n${item.chordproLine}`
+      const inlineSource = buildDisplaySource(block, opts)
       const song = new ChordProParser().parse(inlineSource)
       const inner = new HtmlDivFormatter().format(song)
       parts.push(`<div class="inline-chordpro">${inner}</div>`)
@@ -130,7 +168,7 @@ export function renderSongHtml(content: string, options: RenderOptions): string 
           item.lyricLine,
           escapeHtml,
           transformChordToken,
-          options,
+          opts,
         ),
       )
       continue
@@ -138,7 +176,7 @@ export function renderSongHtml(content: string, options: RenderOptions): string 
 
     parts.push('<div class="sheet-pair">')
     if (item.chordLine.trim()) {
-      const chords = transformChordLine(item.chordLine, options)
+      const chords = transformChordLine(item.chordLine, opts)
       parts.push(`<pre class="chord-line" aria-hidden="true">${escapeHtml(chords)}</pre>`)
     }
     if (item.lyricLine.trim()) {

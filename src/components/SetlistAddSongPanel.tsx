@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { SETLIST_ADD_PANEL_ID } from '../lib/setlistA11y'
 import { SONG_CATALOG_KEYS } from '../lib/chords/keys'
 import { matchesSongQuery } from '../lib/songs/matchesSongQuery'
+import type { SetlistSongSection } from '../lib/setlists/sections'
+import { SetlistSectionMenu } from './SetlistSectionMenu'
 import { useSongs } from '../hooks/useSongs'
 import type { Song } from '../types/song'
 
 interface SetlistAddSongPanelProps {
   songIdsInSetlist: string[]
-  onAddSong: (songId: string) => Promise<void>
+  onAddSong: (songId: string, section: SetlistSongSection) => Promise<void>
   open: boolean
   onRequestClose?: () => void
 }
@@ -23,6 +25,7 @@ export function SetlistAddSongPanel({
   const [language, setLanguage] = useState<'all' | 'ta' | 'en' | 'both'>('all')
   const [key, setKey] = useState<string>('all')
   const [addingId, setAddingId] = useState<string | null>(null)
+  const [addSection, setAddSection] = useState<SetlistSongSection>('worship')
   const [message, setMessage] = useState<string | null>(null)
 
   const inSet = useMemo(
@@ -44,7 +47,7 @@ export function SetlistAddSongPanel({
     setMessage(null)
     setAddingId(songId)
     try {
-      await onAddSong(songId)
+      await onAddSong(songId, addSection)
       setMessage('Added to setlist')
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Could not add song')
@@ -80,7 +83,18 @@ export function SetlistAddSongPanel({
       role="region"
       aria-label="Add songs to setlist"
     >
-      <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end">
+        <div className="text-sm sm:order-last sm:col-span-4">
+          <span className="text-label text-xs">Add to section</span>
+          <div className="mt-1.5">
+            <SetlistSectionMenu
+              size="md"
+              value={addSection}
+              ariaLabel="Section for new songs"
+              onChange={setAddSection}
+            />
+          </div>
+        </div>
         <label className="text-sm sm:col-span-1">
           <span className="sr-only">Search songs</span>
           <input

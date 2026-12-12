@@ -10,7 +10,7 @@ function isChordToken(t: string): boolean {
   return NUMBER_CHORD.test(t) || LETTER_CHORD.test(t)
 }
 
-function isChordLine(line: string): boolean {
+export function isChordLine(line: string): boolean {
   const trimmed = line.trim()
   if (!trimmed) return false
   const tokens = trimmed.split(/\s+/).filter(Boolean)
@@ -66,4 +66,16 @@ export function twoLineToChordPro(
   }
 
   return out.join('\n').trim()
+}
+
+/** Keep `{key: …}` in stored ChordPro aligned with the song’s original key. */
+export function setChordProDocumentKey(content: string, key: string): string {
+  const trimmed = content.replace(/\r\n/g, '\n').trim()
+  if (!trimmed) {
+    return `{key: ${key}}\n`
+  }
+  if (/\{key:\s*[^}]+\}/i.test(trimmed)) {
+    return trimmed.replace(/\{key:\s*[^}]+\}/i, `{key: ${key}}`)
+  }
+  return `{key: ${key}}\n${trimmed}\n`
 }

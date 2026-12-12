@@ -21,6 +21,8 @@ const SECTION_DIRECTIVE = /^\{start_of_\w+:\s*(.+?)\s*\}$/i
 const END_DIRECTIVE = /^\{end_of_\w+\}$/i
 const META_DIRECTIVE = /^\{[^}]+\}$/
 
+import { isChordLine } from './twoLineToChordPro'
+
 const CHORD_ONLY = /^(\s*\[[^\]]+\]\s*)+$/
 const INLINE_ONE_CHORD = /^\[([^\]]+)\](.+)$/
 
@@ -90,6 +92,27 @@ export function parseDisplayLines(chordproSource: string): DisplayLine[] {
       }
 
       out.push({ type: 'pair', chordLine, lyricLine: '' })
+      i += 1
+      continue
+    }
+
+    if (isChordLine(trimmed)) {
+      const nextRaw = lines[i + 1] ?? ''
+      const nextTrimmed = nextRaw.trim()
+      const nextIsChordLine = nextTrimmed && isChordLine(nextTrimmed)
+      const nextIsStructural =
+        !nextTrimmed ||
+        END_DIRECTIVE.test(nextTrimmed) ||
+        META_DIRECTIVE.test(nextTrimmed) ||
+        isSectionLine(nextTrimmed)
+
+      if (!nextIsChordLine && !nextIsStructural && nextTrimmed) {
+        out.push({ type: 'pair', chordLine: trimmed, lyricLine: nextRaw })
+        i += 2
+        continue
+      }
+
+      out.push({ type: 'pair', chordLine: trimmed, lyricLine: '' })
       i += 1
       continue
     }

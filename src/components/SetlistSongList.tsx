@@ -1,6 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SETLIST_REORDER_HINT_ID } from '../lib/setlistA11y'
+import {
+  SETLIST_SONG_SECTION_LABEL,
+  groupSetlistSongsBySection,
+  normalizeSetlistSongSection,
+  type SetlistSongSection,
+} from '../lib/setlists/sections'
+import { SetlistSectionIcon } from './SetlistSectionIcon'
+import { SetlistSectionMenu } from './SetlistSectionMenu'
 import type { Song } from '../types/song'
 
 type SetlistSong = Song & { position: number }
@@ -34,16 +42,21 @@ function IconAddSongNote() {
 interface SetlistSongListProps {
   songs: SetlistSong[]
   songNotes: Record<string, string>
+  songSections?: Record<string, SetlistSongSection>
   draggable: boolean
   onReorder: (orderedSongIds: string[]) => Promise<void>
   onRemove?: (songId: string) => Promise<void>
   onSongNoteChange?: (songId: string, note: string) => Promise<void>
+  onSongSectionChange?: (
+    songId: string,
+    section: SetlistSongSection,
+  ) => Promise<void>
   emptyMessage: string
 }
 
 interface SetlistSongRowItemProps {
   song: SetlistSong
-  index: number
+  globalIndex: number
   isDragging: boolean
   isOver: boolean
   draggable: boolean
@@ -51,10 +64,16 @@ interface SetlistSongRowItemProps {
   busy: boolean
   canRemove: boolean
   canEditNotes: boolean
+  canEditSection: boolean
+  sectionValue: SetlistSongSection
   noteValue: string
   removingId: string | null
   onRemove?: (songId: string) => Promise<void>
   onSongNoteChange?: (songId: string, note: string) => Promise<void>
+  onSongSectionChange?: (
+    songId: string,
+    section: SetlistSongSection,
+  ) => Promise<void>
   onDragStart: () => void
   onDragEnd: () => void
   onDragOver: (e: React.DragEvent) => void
@@ -65,7 +84,7 @@ interface SetlistSongRowItemProps {
 
 function SetlistSongRowItem({
   song,
-  index,
+  globalIndex,
   isDragging,
   isOver,
   draggable,
@@ -73,10 +92,13 @@ function SetlistSongRowItem({
   busy,
   canRemove,
   canEditNotes,
+  canEditSection,
+  sectionValue,
   noteValue,
   removingId,
   onRemove,
   onSongNoteChange,
+  onSongSectionChange,
   onDragStart,
   onDragEnd,
   onDragOver,
@@ -94,6 +116,7 @@ function SetlistSongRowItem({
   const trimmed = noteValue.trim()
   const draftTrimmed = draft.trim()
   const noteDisabled = busy || savingNote
+  const [sectionSaving, setSectionSaving] = useState(false)
 
   useEffect(() => {
     setDraft(noteValue)
@@ -125,7 +148,7 @@ function SetlistSongRowItem({
 
   return (
     <li
-      aria-label={`${index + 1}. ${songLabel}`}
+      aria-label={`${globalIndex + 1}. ${songLabel}`}
       className={`setlist-song-row ${isDragging ? 'setlist-song-row--dragging' : ''} ${isOver ? 'setlist-song-row--drop-target' : ''}`}
       draggable={draggable && !busy}
       onDragStart={onDragStart}
@@ -146,7 +169,7 @@ function SetlistSongRowItem({
           </span>
         )}
         <span className="setlist-index setlist-song-row__index" aria-hidden>
-          {index + 1}
+          {globalIndex + 1}
         </span>
         <div className="setlist-song-head setlist-song-row__head">
           <div className="setlist-song-head__main">
@@ -191,6 +214,23 @@ function SetlistSongRowItem({
               ))}
           </div>
           <div className="setlist-song-head__actions">
+            <span className="setlist-song-head__section">
+              {canEditSection && onSongSectionChange ? (
+                <SetlistSectionMenu
+                  value={sectionValue}
+                  disabled={busy || sectionSaving}
+                  ariaLabel={`Section for ${songLabel}`}
+                  onChange={(next) => {
+                    setSectionSaving(true)
+                    void onSongSectionChange(song.id, next).finally(() =>
+                      setSectionSaving(false),
+                    )
+                  }}
+                />
+              ) : (
+                <SetlistSectionIcon section={sectionValue} size={17} />
+              )}
+            </span>
             {showAddNoteIcon && (
               <button
                 type="button"
@@ -231,10 +271,12 @@ function SetlistSongRowItem({
 export function SetlistSongList({
   songs,
   songNotes,
+  songSections = {},
   draggable,
   onReorder,
   onRemove,
   onSongNoteChange,
+  onSongSectionChange,
   emptyMessage,
 }: SetlistSongListProps) {
   const [dragFrom, setDragFrom] = useState<number | null>(null)
@@ -244,7 +286,12 @@ export function SetlistSongList({
 
   const canRemove = Boolean(onRemove && draggable)
   const canEditNotes = Boolean(onSongNoteChange && draggable)
+  const canEditSection = Boolean(onSongSectionChange && draggable)
   const busy = saving || removingId !== null
+
+  const grouped = groupSetlistSongsBySection(songs, songSections)
+
+  const songGlobalIndex = new Map(songs.map((s, i) => [s.id, i]))
 
   async function persistOrder(reordered: SetlistSong[]) {
     setSaving(true)
@@ -281,7 +328,7 @@ export function SetlistSongList({
 
   return (
     <div
-      className={`setlist-songs-panel app-card overflow-hidden ${draggable ? 'setlist-songs-panel--editable' : ''}`}
+      className={`setlist-songs-panel app-card ${draggable ? 'setlist-songs-panel--editable' : ''}`}
     >
       <div className="setlist-songs-panel__header">
         <span className="setlist-songs-panel__label">Set order</span>
@@ -298,54 +345,79 @@ export function SetlistSongList({
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {saving ? 'Saving new song order…' : ''}
       </div>
-      <ol
-        className={`app-list app-divide ${busy ? 'opacity-80' : ''}`}
+      <div
+        className={`setlist-songs-grouped ${busy ? 'opacity-80' : ''}`}
         aria-busy={busy}
         aria-describedby={draggable ? SETLIST_REORDER_HINT_ID : undefined}
       >
-        {songs.map((song, index) => {
-          const isDragging = dragFrom === index
-          const isOver =
-            overIndex === index && dragFrom !== null && dragFrom !== index
-          return (
-            <SetlistSongRowItem
-              key={song.id}
-              song={song}
-              index={index}
-              isDragging={isDragging}
-              isOver={isOver}
-              draggable={draggable}
-              dragFrom={dragFrom}
-              busy={busy}
-              canRemove={canRemove}
-              canEditNotes={canEditNotes}
-              noteValue={songNotes[song.id] ?? ''}
-              removingId={removingId}
-              onRemove={onRemove}
-              onSongNoteChange={onSongNoteChange}
-              onDragStart={() => {
-                if (!draggable) return
-                setDragFrom(index)
-              }}
-              onDragEnd={() => {
-                setDragFrom(null)
-                setOverIndex(null)
-              }}
-              onDragOver={(e) => {
-                if (!draggable || dragFrom === null) return
-                e.preventDefault()
-                setOverIndex(index)
-              }}
-              onDrop={(e) => {
-                e.preventDefault()
-                void finishDrop(index)
-              }}
-              onRemoving={setRemovingId}
-              onRemoved={() => setRemovingId(null)}
-            />
-          )
-        })}
-      </ol>
+        {grouped.map(({ section, items }) => (
+          <section
+            key={section}
+            className="setlist-songs-group"
+            aria-labelledby={`setlist-section-${section}`}
+          >
+            <h3
+              id={`setlist-section-${section}`}
+              className="setlist-section-heading"
+            >
+              {SETLIST_SONG_SECTION_LABEL[section]}
+            </h3>
+            <ol className="app-list app-divide setlist-songs-group__list">
+              {items.map((song) => {
+                const globalIndex = songGlobalIndex.get(song.id) ?? 0
+                const isDragging = dragFrom === globalIndex
+                const isOver =
+                  overIndex === globalIndex &&
+                  dragFrom !== null &&
+                  dragFrom !== globalIndex
+                const sectionValue = normalizeSetlistSongSection(
+                  songSections[song.id],
+                )
+                return (
+                  <SetlistSongRowItem
+                    key={song.id}
+                    song={song}
+                    globalIndex={globalIndex}
+                    isDragging={isDragging}
+                    isOver={isOver}
+                    draggable={draggable}
+                    dragFrom={dragFrom}
+                    busy={busy}
+                    canRemove={canRemove}
+                    canEditNotes={canEditNotes}
+                    canEditSection={canEditSection}
+                    sectionValue={sectionValue}
+                    noteValue={songNotes[song.id] ?? ''}
+                    removingId={removingId}
+                    onRemove={onRemove}
+                    onSongNoteChange={onSongNoteChange}
+                    onSongSectionChange={onSongSectionChange}
+                    onDragStart={() => {
+                      if (!draggable) return
+                      setDragFrom(globalIndex)
+                    }}
+                    onDragEnd={() => {
+                      setDragFrom(null)
+                      setOverIndex(null)
+                    }}
+                    onDragOver={(e) => {
+                      if (!draggable || dragFrom === null) return
+                      e.preventDefault()
+                      setOverIndex(globalIndex)
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault()
+                      void finishDrop(globalIndex)
+                    }}
+                    onRemoving={setRemovingId}
+                    onRemoved={() => setRemovingId(null)}
+                  />
+                )
+              })}
+            </ol>
+          </section>
+        ))}
+      </div>
     </div>
   )
 }

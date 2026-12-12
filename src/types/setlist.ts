@@ -1,3 +1,7 @@
+import type { SetlistSongSection } from '../lib/setlists/sections'
+
+export type { SetlistSongSection } from '../lib/setlists/sections'
+
 export type SetlistScope = 'shared' | 'personal'
 
 /** Standard Sunday morning: two services */
@@ -19,6 +23,8 @@ export interface SetlistSummary {
   songIds: string[]
   /** Setlist-specific note per song (e.g. key change, repeat). Key = song id. */
   songNotes: Record<string, string>
+  /** Worship / offering / communion. Key = song id. Defaults to worship when missing. */
+  songSections: Record<string, SetlistSongSection>
   shareSlug?: string
   /** Personal lists can opt in to link sharing */
   shareEnabled: boolean

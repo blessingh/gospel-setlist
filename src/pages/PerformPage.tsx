@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ChordSheetView } from '../components/ChordSheetView'
 import { NotationToggle } from '../components/NotationToggle'
@@ -5,6 +6,7 @@ import { ThemeToggle } from '../components/ThemeToggle'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useSongs } from '../hooks/useSongs'
 import { usePreferences } from '../hooks/usePreferences'
+import { resolveSongChartForDisplay } from '../lib/chords/transposeChartContent'
 
 export function PerformPage() {
   const { songId } = useParams()
@@ -14,6 +16,17 @@ export function PerformPage() {
   const displayTitle = song?.titleTa ?? song?.titleEn ?? 'Song'
 
   useDocumentTitle(song ? `Stage: ${displayTitle}` : undefined)
+
+  const { content: chartContent, chartKey, symbolKey } = useMemo(() => {
+    if (!song) return { content: '', chartKey: 'C', symbolKey: 'C' }
+    return resolveSongChartForDisplay(song.chordproContent, song.originalKey)
+  }, [song?.chordproContent, song?.originalKey, song?.id])
+
+  const [viewKey, setViewKey] = useState('C')
+
+  useEffect(() => {
+    if (song) setViewKey(chartKey)
+  }, [song?.id, chartKey])
 
   if (!song) {
     return (
@@ -61,9 +74,10 @@ export function PerformPage() {
       >
         <div className="mx-auto max-w-2xl [&_.chord-sheet-card]:border-stone-700 [&_.chord-sheet-card]:bg-stone-900 [&_.label]:text-stone-400">
           <ChordSheetView
-            chordproContent={song.chordproContent}
-            originalKey={song.originalKey}
-            userKey={prefs.userKey}
+            chordproContent={chartContent}
+            originalKey={chartKey}
+            symbolKey={symbolKey}
+            userKey={viewKey}
             notation={prefs.notation}
             stage
             chartLabel={`Stage chart for ${displayTitle}`}

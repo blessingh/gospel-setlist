@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChordSheetView } from './ChordSheetView'
 import {
@@ -6,6 +6,11 @@ import {
   type SongEditorImportPayload,
 } from './SongEditorToolbar'
 import { SONG_CATALOG_KEYS } from '../lib/chords/keys'
+import {
+  detectChordSymbolKey,
+  transposeChartBetweenKeys,
+  transposeTwoLineRaw,
+} from '../lib/chords/transposeChartContent'
 import { twoLineToChordPro } from '../lib/chords/twoLineToChordPro'
 import type { SongInput } from '../lib/songs/catalog'
 import type { Song, SongLanguage } from '../types/song'
@@ -38,6 +43,27 @@ export function SongEditorForm({
     initial?.language ?? 'ta',
   )
   const [key, setKey] = useState(initial?.originalKey ?? 'C')
+  const [chordSymbolsKey, setChordSymbolsKey] = useState(() => {
+    const content = initial?.chordproContent ?? ''
+    const catalogKey = initial?.originalKey ?? 'C'
+    if (!content) return catalogKey
+    return detectChordSymbolKey(content, catalogKey)
+  })
+  const [symbolsKeyManual, setSymbolsKeyManual] = useState(
+    () =>
+      Boolean(
+        initial?.chordproContent &&
+          detectChordSymbolKey(
+            initial.chordproContent,
+            initial.originalKey ?? 'C',
+          ) !== (initial.originalKey ?? 'C'),
+      ),
+  )
+
+  useEffect(() => {
+    if (symbolsKeyManual) return
+    setChordSymbolsKey(key)
+  }, [key, symbolsKeyManual])
   const [timeSignature, setTimeSignature] = useState(
     initial?.timeSignature ?? '4/4',
   )
@@ -47,7 +73,12 @@ export function SongEditorForm({
   const [raw, setRaw] = useState(
     initial?.chordproContent ? '' : defaultRaw,
   )
-  const [chordStyle, setChordStyle] = useState<'number' | 'symbol'>('number')
+  const [chordStyle, setChordStyle] = useState<'number' | 'symbol'>(() => {
+    if (initial?.chordproContent?.match(/\{chord_style:\s*symbol\}/i)) {
+      return 'symbol'
+    }
+    return 'number'
+  })
   const [chordproDirect, setChordproDirect] = useState(
     initial?.chordproContent ?? '',
   )
@@ -62,11 +93,37 @@ export function SongEditorForm({
     })
   }, [chordproDirect, chordStyle, key, mode, raw])
 
+  const previewChordpro = useMemo(
+    () =>
+      chordSymbolsKey === key
+        ? chordpro
+        : transposeChartBetweenKeys(chordpro, chordSymbolsKey, key),
+    [chordpro, chordSymbolsKey, key],
+  )
+
+  function handleOriginalKeyChange(nextKey: string) {
+    if (key === nextKey) return
+    const fromKey = chordSymbolsKey
+    if (mode === 'chordpro' && chordproDirect.trim()) {
+      setChordproDirect((prev) =>
+        transposeChartBetweenKeys(prev, fromKey, nextKey),
+      )
+    } else if (mode === 'twoline' && raw.trim()) {
+      setRaw((prev) => transposeTwoLineRaw(prev, fromKey, nextKey))
+    }
+    setSymbolsKeyManual(false)
+    setChordSymbolsKey(nextKey)
+    setKey(nextKey)
+  }
+
   function applyImport(payload: SongEditorImportPayload) {
     if (payload.titleTa) setTitleTa(payload.titleTa)
     if (payload.titleEn) setTitleEn(payload.titleEn)
     if (payload.titleTa && payload.titleEn) setLanguage('ta')
-    if (payload.key) setKey(payload.key)
+    const importKey = payload.key ?? key
+    setSymbolsKeyManual(false)
+    setKey(importKey)
+    setChordSymbolsKey(importKey)
     setChordStyle(payload.chordStyle)
     setMode('twoline')
     setRaw(payload.rawChart)
@@ -78,6 +135,10 @@ export function SongEditorForm({
     const lang =
       language ||
       (titleTa.trim() && titleEn.trim() ? 'both' : titleTa.trim() ? 'ta' : 'en')
+    const chordproToSave =
+      chordSymbolsKey === key
+        ? chordpro
+        : transposeChartBetweenKeys(chordpro, chordSymbolsKey, key)
     onSubmit({
       titleTa: titleTa.trim() || undefined,
       titleEn: titleEn.trim() || undefined,
@@ -85,7 +146,7 @@ export function SongEditorForm({
       language: lang as SongLanguage,
       originalKey: key,
       timeSignature,
-      chordproContent: chordpro,
+      chordproContent: chordproToSave,
       tags: initial?.tags,
     })
   }
@@ -115,42 +176,87 @@ export function SongEditorForm({
             className="field-input mt-1 w-full px-3 py-2"
           />
         </label>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="block text-sm">
-            <span className="text-label text-xs">Language</span>
-            <select
-              value={language}
-              onChange={(e) => setLanguage(e.target.value as SongLanguage)}
-              className="field-input mt-1 w-full px-3 py-2"
-            >
-              <option value="ta">Tamil</option>
-              <option value="en">English</option>
-              <option value="both">Both</option>
-            </select>
-          </label>
-          <label className="block text-sm">
-            <span className="text-label text-xs">Key</span>
-            <select
-              value={key}
-              onChange={(e) => setKey(e.target.value)}
-              className="field-input mt-1 w-full px-3 py-2"
-            >
-              {SONG_CATALOG_KEYS.map((k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block text-sm">
-            <span className="text-label text-xs">Time</span>
-            <input
-              value={timeSignature}
-              onChange={(e) => setTimeSignature(e.target.value)}
-              className="field-input mt-1 w-full px-3 py-2"
-            />
-          </label>
-        </div>
+        <fieldset className="song-editor-chart-meta rounded-lg border border-[var(--border)] p-3">
+          <legend className="text-label px-1 text-xs font-semibold uppercase tracking-wide">
+            Chart settings
+          </legend>
+          {chordSymbolsKey !== key && (
+            <p className="text-muted mb-3 text-xs leading-relaxed">
+              Chord letters look like they belong in{' '}
+              <strong className="font-mono text-[var(--text)]">{chordSymbolsKey}</strong>
+              , but original key is{' '}
+              <strong className="font-mono text-[var(--text)]">{key}</strong>.
+              Adjust <span className="font-medium">Chord letters written in</span>{' '}
+              if needed, then save to sync.
+            </p>
+          )}
+          <div className="mt-1 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="block text-sm">
+              <span className="text-label text-xs">Language</span>
+              <select
+                value={language}
+                onChange={(e) => setLanguage(e.target.value as SongLanguage)}
+                className="field-input mt-1 w-full px-3 py-2"
+              >
+                <option value="ta">Tamil</option>
+                <option value="en">English</option>
+                <option value="both">Both</option>
+              </select>
+            </label>
+            <label className="block text-sm">
+              <span className="text-label text-xs">Original key</span>
+              <select
+                id="song-original-key"
+                value={key}
+                onChange={(e) => handleOriginalKeyChange(e.target.value)}
+                className="field-input song-editor-original-key mt-1 w-full px-3 py-2 font-mono font-semibold"
+                aria-describedby="song-original-key-hint"
+              >
+                {SONG_CATALOG_KEYS.map((k) => (
+                  <option key={k} value={k}>
+                    {k}
+                  </option>
+                ))}
+              </select>
+              <span
+                id="song-original-key-hint"
+                className="text-muted mt-1 block text-xs leading-relaxed"
+              >
+                Target key for this song (setlists, transpose).
+              </span>
+            </label>
+            <label className="block text-sm">
+              <span className="text-label text-xs">Chord letters written in</span>
+              <select
+                value={chordSymbolsKey}
+                onChange={(e) => {
+                  setSymbolsKeyManual(true)
+                  setChordSymbolsKey(e.target.value)
+                }}
+                className="field-input mt-1 w-full px-3 py-2 font-mono font-semibold"
+              >
+                {SONG_CATALOG_KEYS.map((k) => (
+                  <option key={k} value={k}>
+                    {k}
+                  </option>
+                ))}
+              </select>
+              <span className="text-muted mt-1 block text-xs leading-relaxed">
+                Key the chord symbols on the chart were written for (e.g. F if
+                you still see F, C, Bb after setting original key to E).
+              </span>
+            </label>
+            <label className="block text-sm">
+              <span className="text-label text-xs">Time signature</span>
+              <input
+                value={timeSignature}
+                onChange={(e) => setTimeSignature(e.target.value)}
+                className="field-input mt-1 w-full px-3 py-2"
+                placeholder="4/4"
+              />
+            </label>
+          </div>
+        </fieldset>
 
         <SongEditorToolbar
           onImport={applyImport}
@@ -158,7 +264,9 @@ export function SongEditorForm({
         />
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="key-badge">Key: {key}</span>
+          <span className="setlist-key-badge" title="Original chart key">
+            {key}
+          </span>
           <div className="flex flex-1 flex-wrap gap-2 text-sm">
           <button
             type="button"
@@ -214,8 +322,9 @@ export function SongEditorForm({
       </form>
 
       <ChordSheetView
-        chordproContent={chordpro}
+        chordproContent={previewChordpro}
         originalKey={key}
+        symbolKey={key}
         userKey={key}
         notation={chordStyle === 'symbol' ? 'letter' : 'number'}
       />

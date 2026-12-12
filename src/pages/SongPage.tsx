@@ -1,7 +1,11 @@
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ChartContentToggle } from '../components/ChartContentToggle'
 import { ChordSheetView } from '../components/ChordSheetView'
+import type { ChartContentMode } from '../lib/chords/chartContentMode'
 import { SongFavoriteButton } from '../components/SongFavoriteButton'
 import { CHROMATIC_KEYS } from '../lib/chords/keys'
+import { resolveSongChartForDisplay } from '../lib/chords/transposeChartContent'
 import { useAuth } from '../lib/auth/AuthProvider'
 import { isAdmin } from '../lib/auth/roles'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -11,7 +15,7 @@ import { useSongs } from '../hooks/useSongs'
 export function SongPage() {
   const { songId } = useParams()
   const navigate = useNavigate()
-  const { prefs, update } = usePreferences()
+  const { prefs } = usePreferences()
   const { user } = useAuth()
   const { getSong, removeSong, toggleSongFavorite } = useSongs()
   const song = songId ? getSong(songId) : undefined
@@ -21,6 +25,18 @@ export function SongPage() {
     : undefined
 
   useDocumentTitle(displayTitle)
+
+  const { content: chartContent, chartKey, symbolKey } = useMemo(() => {
+    if (!song) return { content: '', chartKey: 'C', symbolKey: 'C' }
+    return resolveSongChartForDisplay(song.chordproContent, song.originalKey)
+  }, [song?.chordproContent, song?.originalKey, song?.id])
+
+  const [viewKey, setViewKey] = useState('C')
+  const [contentMode, setContentMode] = useState<ChartContentMode>('both')
+
+  useEffect(() => {
+    if (song) setViewKey(chartKey)
+  }, [song?.id, chartKey])
 
   if (!song) {
     return (
@@ -71,6 +87,10 @@ export function SongPage() {
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <ChartContentToggle
+              value={contentMode}
+              onChange={setContentMode}
+            />
             <SongFavoriteButton
               size="default"
               isFavorite={!!song.isFavorite}
@@ -81,12 +101,13 @@ export function SongPage() {
           {lettersMode && (
             <label className="flex items-center gap-2 text-sm">
               <span className="text-label text-xs whitespace-nowrap">
-                Your key
+                Transpose to
               </span>
               <select
-                value={prefs.userKey}
-                onChange={(e) => update({ userKey: e.target.value })}
+                value={viewKey}
+                onChange={(e) => setViewKey(e.target.value)}
                 className="field-input px-3 py-2"
+                aria-label="Transpose chart to this key"
               >
                 {CHROMATIC_KEYS.map((k) => (
                   <option key={k} value={k}>
@@ -118,10 +139,12 @@ export function SongPage() {
       </div>
 
       <ChordSheetView
-        chordproContent={song.chordproContent}
-        originalKey={song.originalKey}
-        userKey={prefs.userKey}
+        chordproContent={chartContent}
+        originalKey={chartKey}
+        symbolKey={symbolKey}
+        userKey={viewKey}
         notation={prefs.notation}
+        contentMode={contentMode}
         chartLabel={`Chord chart for ${titleForDisplay}`}
       />
 

@@ -19,6 +19,7 @@ import type {
   CreateSetlistInput,
   UpdateSetlistInput,
 } from '../lib/setlists/types'
+import type { SetlistSongSection } from '../lib/setlists/sections'
 import type { SetlistScope } from '../types/setlist'
 import {
   addSongToSetlistInDb,
@@ -30,6 +31,7 @@ import {
   updateSetlistDetailsInDb,
   updateSetlistShareInDb,
   updateSetlistSongNoteInDb,
+  updateSetlistSongSectionInDb,
 } from '../lib/supabase/setlistsApi'
 
 export function useSetlists() {
@@ -152,7 +154,11 @@ export function useSetlists() {
   )
 
   const addSongToSetlist = useCallback(
-    async (setlistId: string, songId: string) => {
+    async (
+      setlistId: string,
+      songId: string,
+      section: SetlistSongSection = 'worship',
+    ) => {
       const existing = findSetlistInCatalog(setlistId)
       if (existing?.songIds.includes(songId)) {
         throw new Error('Song is already on this setlist')
@@ -169,6 +175,10 @@ export function useSetlists() {
             songIds,
             songCount: songIds.length,
             songNotes: { ...s.songNotes, [songId]: s.songNotes[songId] ?? '' },
+            songSections: {
+              ...s.songSections,
+              [songId]: section,
+            },
           }
         }),
       )
@@ -176,7 +186,7 @@ export function useSetlists() {
       if (!supabaseReady || !user || user.isDemo) return
 
       try {
-        await addSongToSetlistInDb(setlistId, songId, user.id)
+        await addSongToSetlistInDb(setlistId, songId, user.id, section)
       } catch (e) {
         patchSetlistCatalog((prev) =>
           prev.map((s) => {
@@ -236,14 +246,18 @@ export function useSetlists() {
         prev.map((s) => {
           if (s.id !== setlistId) return s
           const songNotes: Record<string, string> = {}
+          const songSections: Record<string, SetlistSongSection> = {}
           for (const id of orderedSongIds) {
             songNotes[id] = s.songNotes[id] ?? ''
+            songSections[id] =
+              s.songSections[id] ?? ('worship' as SetlistSongSection)
           }
           return {
             ...s,
             songIds: orderedSongIds,
             songCount: orderedSongIds.length,
             songNotes,
+            songSections,
           }
         }),
       )
@@ -294,6 +308,41 @@ export function useSetlists() {
         await deleteSetlistInDb(setlistId)
       } catch (e) {
         if (snapshot) upsertSetlistInCatalog(snapshot)
+        throw e
+      }
+    },
+    [canEditSetlist, supabaseReady, user],
+  )
+
+  const updateSetlistSongSection = useCallback(
+    async (
+      setlistId: string,
+      songId: string,
+      section: SetlistSongSection,
+    ) => {
+      if (!canEditSetlist(setlistId)) {
+        throw new Error('You cannot edit this setlist')
+      }
+      const previous = findSetlistInCatalog(setlistId)
+      if (previous) {
+        updateSetlistInCatalog(setlistId, {
+          songSections: { ...previous.songSections, [songId]: section },
+        })
+      }
+      if (!supabaseReady || !user || user.isDemo) return
+      try {
+        const updated = await updateSetlistSongSectionInDb(
+          setlistId,
+          songId,
+          section,
+          user.id,
+        )
+        upsertSetlistInCatalog({
+          ...updated,
+          isFavorite: previous?.isFavorite ?? updated.isFavorite,
+        })
+      } catch (e) {
+        if (previous) upsertSetlistInCatalog(previous)
         throw e
       }
     },
@@ -382,6 +431,7 @@ export function useSetlists() {
     deleteSetlist,
     updateSetlist,
     updateSetlistSongNote,
+    updateSetlistSongSection,
     reorderSetlist,
     toggleSetlistFavorite,
     isUserOwned,

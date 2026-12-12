@@ -29,6 +29,7 @@ export function SetlistDetailPage() {
     deleteSetlist,
     updateSetlist,
     updateSetlistSongNote,
+    updateSetlistSongSection,
     reorderSetlist,
     toggleSetlistFavorite,
   } = useSetlists()
@@ -222,7 +223,9 @@ export function SetlistDetailPage() {
             songIdsInSetlist={setlist.songIds}
             open={addOpen}
             onRequestClose={() => setAddOpen(false)}
-            onAddSong={(songId) => addSongToSetlist(setlist.id, songId)}
+            onAddSong={(songId, section) =>
+              addSongToSetlist(setlist.id, songId, section)
+            }
           />
         )}
       </div>
@@ -230,6 +233,7 @@ export function SetlistDetailPage() {
       <SetlistSongList
         songs={songs}
         songNotes={setlist.songNotes ?? {}}
+        songSections={setlist.songSections ?? {}}
         draggable={!!canEdit}
         onReorder={(ids) => reorderSetlist(setlist.id, ids)}
         onRemove={
@@ -240,6 +244,12 @@ export function SetlistDetailPage() {
         onSongNoteChange={
           canEdit
             ? (songId, note) => updateSetlistSongNote(setlist.id, songId, note)
+            : undefined
+        }
+        onSongSectionChange={
+          canEdit
+            ? (songId, section) =>
+                updateSetlistSongSection(setlist.id, songId, section)
             : undefined
         }
         emptyMessage={

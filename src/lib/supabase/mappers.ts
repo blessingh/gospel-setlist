@@ -1,3 +1,4 @@
+import type { SetlistSongSection } from '../setlists/sections'
 import type { Song, SongLanguage } from '../../types/song'
 import type {
   SetlistKind,
@@ -41,11 +42,13 @@ export interface DbSetlistItemRow {
   song_id: string
   position: number
   notes?: string | null
+  section?: string | null
 }
 
 export type SetlistSongsPayload = {
   songIds: string[]
   songNotes: Record<string, string>
+  songSections: Record<string, SetlistSongSection>
 }
 
 export function dbSongToApp(row: DbSongRow, isFavorite = false): Song {
@@ -92,6 +95,7 @@ export function dbSetlistToApp(
   const id = row.legacy_id ?? row.id
   const songIds = Array.isArray(songs) ? songs : songs.songIds
   const songNotes = Array.isArray(songs) ? {} : songs.songNotes
+  const songSections = Array.isArray(songs) ? {} : songs.songSections
   return {
     id,
     title: row.title,
@@ -104,6 +108,7 @@ export function dbSetlistToApp(
     songCount: songIds.length,
     songIds,
     songNotes,
+    songSections,
     shareSlug: row.share_slug ?? undefined,
     shareEnabled: row.share_enabled,
     ownerUserId: row.owner_user_id ?? undefined,
