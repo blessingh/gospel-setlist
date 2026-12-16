@@ -131,7 +131,7 @@ export function displayTransposeKey(
 
 /**
  * Transpose key for chord view / stage.
- * `?key=` wins; else transpose this chart to `userPreferredKey`; else chart key.
+ * `?key=` wins; else `userPreferredKey` when provided; else chart key.
  */
 export function viewKeyFromUrlParam(
   param: string | null,

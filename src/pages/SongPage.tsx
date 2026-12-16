@@ -52,16 +52,11 @@ export function SongPage() {
   useEffect(() => {
     if (song) {
       setViewKey(
-        viewKeyForSong(
-          song,
-          searchParams.get('key'),
-          prefs.userKey,
-          savedViewKey,
-        ),
+        viewKeyForSong(song, searchParams.get('key'), savedViewKey),
       )
       setContentMode(chartContentModeFromUrlParam(searchParams.get('view')))
     }
-  }, [song?.id, chartKey, searchParams, prefs.userKey, savedViewKey])
+  }, [song?.id, chartKey, searchParams, savedViewKey])
 
   if (!song) {
     return (
@@ -197,13 +192,19 @@ export function SongPage() {
         chartLabel={`Chord chart for ${titleForDisplay}`}
       />
 
-      <div className="flex justify-stretch pb-[max(2rem,env(safe-area-inset-bottom))] sm:justify-end">
-        <Link
-          to={`/perform/${song.id}?${songStageQueryString(viewKey, contentMode, setlistId, setlistShare)}`}
-          className="btn-primary inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-sm shadow-lg sm:w-auto sm:py-2.5"
-        >
-          Stage
-        </Link>
+      <div className="space-y-2 pb-[max(2rem,env(safe-area-inset-bottom))]">
+        <p className="text-muted text-center text-xs sm:text-right">
+          Set chords vs lyrics, letter/number, and theme here before stage — stage keeps
+          chart settings and adds transpose on the fly.
+        </p>
+        <div className="flex justify-stretch sm:justify-end">
+          <Link
+            to={`/perform/${song.id}?${songStageQueryString(viewKey, contentMode, setlistId, setlistShare)}`}
+            className="btn-primary inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-sm shadow-lg sm:w-auto sm:py-2.5"
+          >
+            Stage
+          </Link>
+        </div>
       </div>
     </div>
   )

@@ -1,2 +1,6 @@
 # Gospel Setlist — remote project reference (optional CLI link)
 project_id = "gkjwgoxxkcuqbxfegrgq"
+
+# Chord URL import: anon + apikey invoke (see docs/SUPABASE_DASHBOARD_IMPORT_CHORD_URL.md)
+[functions.import-chord-url]
+verify_jwt = false

@@ -31,7 +31,10 @@ const SECTION_DIRECTIVE = /^\{start_of_\w+:\s*(.+?)\s*\}$/i
 const END_DIRECTIVE = /^\{end_of_\w+\}$/i
 const META_DIRECTIVE = /^\{[^}]+\}$/
 
-import { parsePlainSectionLabel } from './sectionLabels'
+import {
+  isChartSectionRuleLine,
+  parsePlainSectionLabel,
+} from './sectionLabels'
 import { isChordLine } from './chordLineDetect'
 
 const CHORD_ONLY = /^(\s*\[[^\]]+\]\s*)+$/
@@ -83,6 +86,12 @@ export function parseDisplayLines(
       continue
     }
 
+    if (isChartSectionRuleLine(trimmed)) {
+      out.push({ type: 'spacer', size: 'section' })
+      i += 1
+      continue
+    }
+
     const chordProSection = isSectionLine(trimmed)
     if (chordProSection) {
       out.push({ type: 'section', label: chordProSection })
@@ -112,7 +121,8 @@ export function parseDisplayLines(
         !nextTrimmed ||
         END_DIRECTIVE.test(nextTrimmed) ||
         META_DIRECTIVE.test(nextTrimmed) ||
-        isSectionLine(nextTrimmed)
+        isSectionLine(nextTrimmed) ||
+        isChartSectionRuleLine(nextTrimmed)
 
       if (!nextIsChord && !nextIsStructural && nextTrimmed) {
         out.push({ type: 'pair', chordLine, lyricLine: nextRaw })
@@ -133,7 +143,8 @@ export function parseDisplayLines(
         !nextTrimmed ||
         END_DIRECTIVE.test(nextTrimmed) ||
         META_DIRECTIVE.test(nextTrimmed) ||
-        isSectionLine(nextTrimmed)
+        isSectionLine(nextTrimmed) ||
+        isChartSectionRuleLine(nextTrimmed)
 
       if (!nextIsChordLine && !nextIsStructural && nextTrimmed) {
         out.push({
@@ -167,7 +178,11 @@ export function parseDisplayLines(
       continue
     }
 
-    out.push({ type: 'pair', chordLine: '', lyricLine: raw })
+    if (isChartSectionRuleLine(trimmed)) {
+      out.push({ type: 'spacer', size: 'section' })
+    } else {
+      out.push({ type: 'pair', chordLine: '', lyricLine: raw })
+    }
     i += 1
   }
 

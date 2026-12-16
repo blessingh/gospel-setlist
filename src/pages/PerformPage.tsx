@@ -1,11 +1,10 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ChordSheetView } from '../components/ChordSheetView'
-import { NotationToggle } from '../components/NotationToggle'
-import { ThemeToggle } from '../components/ThemeToggle'
+import { StageExitIcon } from '../components/StageExitIcon'
+import { StageFlankNav } from '../components/StageFlankNav'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useSongViewKey } from '../hooks/useSongViewKey'
-import { SetlistSongNav } from '../components/SetlistSongNav'
 import { useSetlistSongNavigation } from '../hooks/useSetlistSongNavigation'
 import { useSongs } from '../hooks/useSongs'
 import { usePreferences } from '../hooks/usePreferences'
@@ -13,18 +12,20 @@ import {
   chartContentModeFromUrlParam,
   songStageQueryString,
 } from '../lib/chords/chartContentMode'
+import { CHROMATIC_KEYS } from '../lib/chords/keys'
 import { resolveSongChartForDisplay } from '../lib/chords/transposeChartContent'
 import { viewKeyForSong } from '../lib/chords/viewKeyForSong'
+import { setlistDetailPath } from '../lib/setlists/setlistNavigation'
 
 export function PerformPage() {
   const { songId } = useParams()
   const [searchParams] = useSearchParams()
-  const { prefs, update } = usePreferences()
+  const { prefs } = usePreferences()
   const { getSong } = useSongs()
   const setlistId = searchParams.get('setlist')
   const setlistNav = useSetlistSongNavigation(songId, setlistId, searchParams)
   const song = songId ? getSong(songId) : undefined
-  const { savedViewKey } = useSongViewKey(songId)
+  const { savedViewKey, persistSongViewKey } = useSongViewKey(songId)
   const displayTitle = song?.titleTa ?? song?.titleEn ?? 'Song'
 
   useDocumentTitle(song ? `Stage: ${displayTitle}` : undefined)
@@ -37,21 +38,22 @@ export function PerformPage() {
     )
   }, [song?.chordproContent, song?.originalKey, song?.id])
 
-  const viewKey = useMemo(
-    () =>
-      viewKeyForSong(
-        song,
-        searchParams.get('key'),
-        prefs.userKey,
-        savedViewKey,
-      ),
-    [song, searchParams, prefs.userKey, savedViewKey],
-  )
+  const [viewKey, setViewKey] = useState('C')
+
+  useEffect(() => {
+    if (song) {
+      setViewKey(
+        viewKeyForSong(song, searchParams.get('key'), savedViewKey),
+      )
+    }
+  }, [song, chartKey, searchParams, savedViewKey])
 
   const contentMode = useMemo(
     () => chartContentModeFromUrlParam(searchParams.get('view')),
     [searchParams],
   )
+
+  const lettersMode = prefs.notation === 'letter'
 
   if (!song) {
     return (
@@ -61,72 +63,129 @@ export function PerformPage() {
     )
   }
 
+  const exitQuery = songStageQueryString(
+    viewKey,
+    contentMode,
+    setlistId,
+    setlistNav
+      ? { shareSlug: setlistNav.shareSlug, shareFlag: setlistNav.shareFlag }
+      : undefined,
+  )
+
   return (
-    <div className="perform-shell fixed inset-0 z-50 flex flex-col bg-stone-950 text-stone-100">
+    <div
+      className="perform-shell perform-shell--stage fixed inset-0 z-50 flex flex-col bg-stone-950 text-stone-100"
+      data-theme={prefs.theme}
+    >
       <a href="#main-content" className="skip-link">
         Skip to chart
       </a>
-      <header className="perform-bar flex flex-wrap items-center justify-between gap-3 border-b border-stone-800 px-4 py-3">
-        <div className="min-w-0 flex-1 basis-full sm:basis-auto">
-          <p className="text-xs uppercase tracking-wide text-stone-400">Stage</p>
-          <h1 className="truncate text-base font-medium sm:overflow-visible sm:whitespace-normal">
-            {displayTitle}
-          </h1>
-          <p className="perform-bar__keys mt-0.5 text-xs text-stone-500">
-            Original key{' '}
-            <span className="font-mono font-semibold text-stone-400">
-              {song.originalKey}
-            </span>
+      <header className="perform-bar perform-bar--stage">
+        <Link
+          to={`/songs/${song.id}?${exitQuery}`}
+          className="perform-bar__exit"
+          aria-label="Exit stage"
+        >
+          <StageExitIcon />
+        </Link>
+        <div className="perform-bar__center min-w-0 flex-1">
+          <h1 className="perform-bar__title truncate">{displayTitle}</h1>
+          <p className="perform-bar__sub">
+            {setlistNav ? (
+              <>
+                <Link
+                  to={setlistDetailPath(
+                    setlistNav.setlistId,
+                    setlistNav.shareSlug,
+                    setlistNav.shareFlag,
+                  )}
+                  className="perform-bar__setlist-link"
+                >
+                  {setlistNav.setlistTitle}
+                </Link>
+                <span className="perform-bar__dot" aria-hidden>
+                  ·
+                </span>
+                <span>
+                  {setlistNav.index + 1}/{setlistNav.total}
+                </span>
+              </>
+            ) : (
+              <>
+                Key{' '}
+                <span className="font-mono font-semibold">{song.originalKey}</span>
+              </>
+            )}
           </p>
         </div>
-        <div className="flex w-full shrink-0 items-center justify-end gap-2 sm:w-auto">
-          <NotationToggle
-            value={prefs.notation}
-            onChange={(notation) => update({ notation })}
-          />
-          <ThemeToggle
-            theme={prefs.theme}
-            onToggle={() =>
-              update({ theme: prefs.theme === 'light' ? 'dark' : 'light' })
-            }
-          />
-          <Link
-            to={`/songs/${song.id}?${songStageQueryString(viewKey, contentMode, setlistId, setlistNav ? { shareSlug: setlistNav.shareSlug, shareFlag: setlistNav.shareFlag } : undefined)}`}
-            className="perform-exit-btn rounded-lg border border-stone-600 px-3 py-2 text-sm"
-          >
-            Exit
-          </Link>
-        </div>
+        {lettersMode ? (
+          <label className="perform-bar__transpose">
+            <span className="sr-only">Transpose to</span>
+            <select
+              value={viewKey}
+              onChange={(e) => {
+                const next = e.target.value
+                setViewKey(next)
+                persistSongViewKey(next)
+              }}
+              className="perform-bar__transpose-select"
+              aria-label="Transpose chart to this key"
+            >
+              {CHROMATIC_KEYS.map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <span className="perform-bar__transpose-placeholder" aria-hidden />
+        )}
       </header>
       <main
         id="main-content"
-        className="flex-1 overflow-y-auto p-4"
+        className="perform-stage-body"
         tabIndex={-1}
       >
-        <div className="mx-auto max-w-2xl [&_.chord-sheet-card]:border-stone-700 [&_.chord-sheet-card]:bg-stone-900 [&_.label]:text-stone-400">
-          {setlistNav && (
-            <SetlistSongNav
+        <div className="perform-stage-flank">
+          {setlistNav ? (
+            <StageFlankNav
               nav={setlistNav}
-              viewKey={viewKey}
               contentMode={contentMode}
-              mode="stage"
-              perSongTransposeKeys
+              side="prev"
               getSongTitle={(id) => {
                 const s = getSong(id)
                 return s?.titleTa ?? s?.titleEn
               }}
             />
+          ) : (
+            <span className="stage-flank-btn stage-flank-btn--ghost" aria-hidden />
           )}
-          <ChordSheetView
-            chordproContent={chartContent}
-            originalKey={chartKey}
-            symbolKey={symbolKey}
-            userKey={viewKey}
-            notation={prefs.notation}
-            contentMode={contentMode}
-            stage
-            chartLabel={`Stage chart for ${displayTitle}`}
-          />
+          <div className="perform-stage-chart [&_.chord-sheet-card]:border-stone-700 [&_.chord-sheet-card]:bg-stone-900 [&_.label]:text-stone-400">
+            <ChordSheetView
+              chordproContent={chartContent}
+              originalKey={chartKey}
+              symbolKey={symbolKey}
+              userKey={viewKey}
+              notation={prefs.notation}
+              contentMode={contentMode}
+              stage
+              chartLabel={`Stage chart for ${displayTitle}`}
+            />
+          </div>
+          {setlistNav ? (
+            <StageFlankNav
+              nav={setlistNav}
+              contentMode={contentMode}
+              side="next"
+              getSongTitle={(id) => {
+                const s = getSong(id)
+                return s?.titleTa ?? s?.titleEn
+              }}
+            />
+          ) : (
+            <span className="stage-flank-btn stage-flank-btn--ghost" aria-hidden />
+          )}
         </div>
       </main>
     </div>

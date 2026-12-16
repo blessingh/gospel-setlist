@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { extractChartFromImage } from '../lib/ocr/extractChartFromImage'
+import { SongImportUrlDialog } from './SongImportUrlDialog'
 
 export interface SongEditorImportPayload {
   titleTa?: string
@@ -21,6 +22,7 @@ export function SongEditorToolbar({ onImport, searchQuery }: SongEditorToolbarPr
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
+  const [urlImportOpen, setUrlImportOpen] = useState(false)
 
   async function handleFile(file: File) {
     setError(null)
@@ -73,6 +75,16 @@ export function SongEditorToolbar({ onImport, searchQuery }: SongEditorToolbarPr
         </button>
         <button
           type="button"
+          className="song-action-chip"
+          onClick={() => setUrlImportOpen(true)}
+        >
+          <span className="song-action-chip__icon" aria-hidden>
+            🔗
+          </span>
+          Import URL
+        </button>
+        <button
+          type="button"
           className="song-action-chip song-action-chip--primary"
           disabled={scanning}
           onClick={() => inputRef.current?.click()}
@@ -106,11 +118,20 @@ export function SongEditorToolbar({ onImport, searchQuery }: SongEditorToolbarPr
         <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
       )}
       <p className="text-muted text-xs leading-relaxed">
-        Works with projector slides and phone photos: Tamil or English lyrics with
-        letter or number chords on the line above. Tamil and English titles on the
-        slide fill both title fields when present. Key is taken from{' '}
-        <code className="text-xs">Key:</code> or the first chord (e.g. A, F#m).
+        Works with projector slides and phone photos, or paste a{' '}
+        <strong className="font-semibold text-[var(--text)]">
+          tamilchristiansongs.in
+        </strong>{' '}
+        chord page URL (<strong className="font-semibold text-[var(--text)]">
+          Import URL
+        </strong>
+        ). Tamil and English titles fill both title fields when present.
       </p>
+      <SongImportUrlDialog
+        open={urlImportOpen}
+        onClose={() => setUrlImportOpen(false)}
+        onImport={onImport}
+      />
     </div>
   )
 }

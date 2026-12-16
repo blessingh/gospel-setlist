@@ -15,6 +15,12 @@ import {
   detectChordSymbolKey,
   transposeChartBetweenKeys,
 } from '../lib/chords/transposeChartContent'
+import {
+  normalizeChartPasteFromClipboard,
+  normalizePastedChartText,
+  pastedChartNeedsNormalize,
+} from '../lib/chords/pasteChartNormalize'
+import { ensureChartSectionRules } from '../lib/chords/sectionLabels'
 import type { SongInput } from '../lib/songs/catalog'
 import type { Song, SongLanguage } from '../types/song'
 
@@ -78,7 +84,7 @@ export function SongEditorForm({
 
   const storedChart = useMemo(
     () =>
-      chartTextToStoredContent(chartText, {
+      chartTextToStoredContent(ensureChartSectionRules(chartText), {
         key,
         chordStyle: chordStyle === 'symbol' ? 'symbol' : 'number',
       }),
@@ -120,7 +126,27 @@ export function SongEditorForm({
     setKey(importKey)
     setChordSymbolsKey(importKey)
     setChordStyle(payload.chordStyle)
-    setChartText(payload.rawChart)
+    setChartText(normalizePastedChartText(payload.rawChart))
+  }
+
+  function handleChartPaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
+    const plain = e.clipboardData.getData('text/plain')
+    const html = e.clipboardData.getData('text/html')
+    const normalized = normalizeChartPasteFromClipboard(plain, html)
+    const plainCr = plain.replace(/\r\n/g, '\n')
+    if (normalized === plainCr && !pastedChartNeedsNormalize(plainCr)) {
+      return
+    }
+    e.preventDefault()
+    const el = e.currentTarget
+    const start = el.selectionStart ?? 0
+    const end = el.selectionEnd ?? 0
+    const next = chartText.slice(0, start) + normalized + chartText.slice(end)
+    setChartText(next)
+    const cursor = start + normalized.length
+    requestAnimationFrame(() => {
+      el.setSelectionRange(cursor, cursor)
+    })
   }
 
   function handleSave(e: React.FormEvent) {
@@ -281,6 +307,7 @@ export function SongEditorForm({
           <textarea
             value={chartText}
             onChange={(e) => setChartText(e.target.value)}
+            onPaste={handleChartPaste}
             rows={14}
             placeholder={`VERSE 1\nE    D#    B7\nஎனக்கேன் இனி பயமே\n\nCHORUS\nA    Bm\n…`}
             className="field-input song-chart-textarea mt-1 w-full px-3 py-2 font-mono text-sm"
@@ -291,7 +318,12 @@ export function SongEditorForm({
             line chords up above the words. Section labels (
             <strong className="font-semibold text-[var(--text)]">VERSE 1</strong>,{' '}
             <strong className="font-semibold text-[var(--text)]">CHORUS</strong>) on their own
-            line. No square brackets needed.
+            line, or <strong className="font-semibold text-[var(--text)]">---</strong> for a dashed
+            section break. No square brackets needed. Pasting from sites like{' '}
+            <strong className="font-semibold text-[var(--text)]">
+              tamilchristiansongs.in
+            </strong>{' '}
+            is auto-fixed when chords were copied inline with Tamil text.
           </p>
         </label>
 

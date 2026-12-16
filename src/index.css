@@ -135,6 +135,173 @@ body {
   justify-content: center;
 }
 
+.perform-shell--stage {
+  background: #0c0a09;
+}
+
+.perform-bar--stage {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.5rem 0.65rem;
+  padding: 0.45rem 0.5rem 0.5rem;
+  border-bottom: 1px solid rgb(41 37 36);
+}
+
+.perform-bar__exit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 0.65rem;
+  border: 1px solid rgb(87 83 78);
+  color: rgb(231 229 228);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.perform-bar__exit:hover {
+  background: rgb(41 37 36);
+}
+
+.perform-bar__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: rgb(250 250 249);
+}
+
+.perform-bar__sub {
+  margin: 0.15rem 0 0;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  color: rgb(120 113 108);
+}
+
+.perform-bar__setlist-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.perform-bar__setlist-link:hover {
+  color: rgb(214 211 209);
+  text-decoration: underline;
+}
+
+.perform-bar__dot {
+  margin: 0 0.35rem;
+}
+
+.perform-bar__transpose {
+  flex-shrink: 0;
+}
+
+.perform-bar__transpose-select {
+  min-height: 2.75rem;
+  min-width: 3.25rem;
+  padding: 0.35rem 0.45rem;
+  border-radius: 0.65rem;
+  border: 1px solid rgb(87 83 78);
+  background: rgb(28 25 23);
+  color: rgb(250 250 249);
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+.perform-bar__transpose-placeholder {
+  width: 2.75rem;
+  flex-shrink: 0;
+}
+
+.perform-stage-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.perform-stage-flank {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 0.15rem;
+}
+
+.perform-stage-chart {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.35rem 0 0.5rem;
+}
+
+.perform-stage-chart .chord-sheet-card {
+  margin: 0;
+  padding: 0.65rem 0.5rem 0.85rem;
+}
+
+.stage-flank-btn {
+  flex: 0 0 2.5rem;
+  max-width: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  min-height: 4.5rem;
+  margin: 0 0.05rem;
+  border-radius: 0.65rem;
+  border: 1px solid rgb(68 64 60);
+  background: rgb(28 25 23);
+  color: rgb(231 229 228);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stage-flank-btn:hover {
+  background: rgb(41 37 36);
+  border-color: rgb(120 113 108);
+}
+
+.stage-flank-btn--disabled,
+.stage-flank-btn--ghost {
+  opacity: 0.25;
+  pointer-events: none;
+  border-color: rgb(41 37 36);
+  background: transparent;
+}
+
+@media (min-width: 640px) {
+  .perform-bar--stage {
+    padding: 0.55rem 0.85rem 0.65rem;
+    gap: 0.65rem 1rem;
+  }
+
+  .perform-bar__title {
+    font-size: 1.05rem;
+  }
+
+  .perform-stage-chart {
+    padding: 0.5rem 0.25rem 0.75rem;
+  }
+
+  .perform-stage-chart .chord-sheet-card {
+    padding: 1rem 1.1rem 1.25rem;
+  }
+
+  .stage-flank-btn {
+    flex-basis: 3rem;
+    max-width: 3.25rem;
+    min-height: 5.5rem;
+  }
+}
+
 .app-card {
   border-radius: 1rem;
   border: 1px solid var(--border);
@@ -820,11 +987,22 @@ a.icon-btn {
   height: 0.65rem;
 }
 
-.chord-sheet-content .sheet-spacer--section {
-  height: 0;
-  margin: 1.1rem 0;
+.chord-sheet-content .sheet-spacer--section,
+.chord-sheet-content .sheet-section-rule {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0.65rem 0 1.1rem;
+  padding: 0 0 0.8rem;
   border: 0;
-  border-top: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-bottom: 1px dashed #c5bfb3;
+  background: transparent;
+  min-height: 1px;
+}
+
+:root[data-theme='dark'] .chord-sheet-content .sheet-spacer--section,
+:root[data-theme='dark'] .chord-sheet-content .sheet-section-rule {
+  border-bottom-color: #5c5854;
 }
 
 .chord-sheet-content .worship-sheet .sheet-pair {
@@ -1251,6 +1429,23 @@ a.icon-btn {
 
 .home-week {
   margin-top: 1.25rem;
+}
+
+.song-import-url-dialog {
+  max-width: min(28rem, calc(100vw - 2rem));
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.song-import-url-dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.song-import-url-dialog__panel {
+  margin: 0;
+  padding: 1.25rem;
 }
 
 .setlist-ref-dialog {

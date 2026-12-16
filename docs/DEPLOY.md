@@ -118,9 +118,10 @@ Add `http://localhost:5173/**` for local dev if it is not already there.
 
 ```bash
 npx supabase functions deploy admin-users --project-ref gkjwgoxxkcuqbxfegrgq
+npx supabase functions deploy import-chord-url --project-ref gkjwgoxxkcuqbxfegrgq
 ```
 
-**No CLI?** Paste `supabase/functions/admin-users/index.ts` in the Dashboard → **Edge Functions** → `admin-users` → **Deploy**. Step-by-step: [docs/SUPABASE_DASHBOARD_ADMIN_USERS.md](./SUPABASE_DASHBOARD_ADMIN_USERS.md).
+**No CLI?** See [SUPABASE_DASHBOARD_ADMIN_USERS.md](./SUPABASE_DASHBOARD_ADMIN_USERS.md) and [SUPABASE_DASHBOARD_IMPORT_CHORD_URL.md](./SUPABASE_DASHBOARD_IMPORT_CHORD_URL.md).
 
 ---
 

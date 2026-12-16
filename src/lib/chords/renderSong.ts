@@ -7,7 +7,10 @@ import {
   parseChordProDocumentKey,
   transposeChartBetweenKeys,
 } from './transposeChartContent'
-import { sectionLabelCssClass } from './sectionLabels'
+import { isChartSectionRuleLine, sectionLabelCssClass } from './sectionLabels'
+
+const SECTION_RULE_HTML =
+  '<div class="sheet-section-rule" role="presentation"></div>'
 import {
   buildWordColumnPairHtml,
   canUseWordColumnLayout,
@@ -160,10 +163,13 @@ export function renderSongHtml(
         break
       }
       case 'spacer': {
-        const size = item.size === 'section' ? 'section' : 'stanza'
-        parts.push(
-          `<div class="sheet-spacer sheet-spacer--${size}" aria-hidden="true"></div>`,
-        )
+        if (item.size === 'section') {
+          parts.push(SECTION_RULE_HTML)
+        } else {
+          parts.push(
+            '<div class="sheet-spacer sheet-spacer--stanza" aria-hidden="true"></div>',
+          )
+        }
         break
       }
       case 'inline': {
@@ -179,6 +185,10 @@ export function renderSongHtml(
       case 'pair': {
         const chordLine = item.chordLine ?? ''
         const lyricLine = item.lyricLine ?? ''
+        if (isChartSectionRuleLine(lyricLine.trim())) {
+          parts.push(SECTION_RULE_HTML)
+          break
+        }
         if (
           chordLine.trim() &&
           lyricLine.trim() &&

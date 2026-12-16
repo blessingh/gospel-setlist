@@ -1,5 +1,10 @@
-import { parsePlainSectionLabel } from './sectionLabels'
+import {
+  CHART_SECTION_RULE_LINE,
+  isChartSectionRuleLine,
+  parsePlainSectionLabel,
+} from './sectionLabels'
 import { isChordLine } from './chordLineDetect'
+import { normalizePastedChartText } from './pasteChartNormalize'
 
 const SECTION_DIRECTIVE = /^\{start_of_\w+:\s*(.+?)\s*\}$/i
 const END_DIRECTIVE = /^\{end_of_\w+\}$/i
@@ -84,7 +89,7 @@ export function chartTextToStoredContent(
   raw: string,
   options: { key: string; chordStyle?: 'number' | 'symbol' } = { key: 'C' },
 ): string {
-  const lines = raw.replace(/\r\n/g, '\n').split('\n')
+  const lines = normalizePastedChartText(raw).replace(/\r\n/g, '\n').split('\n')
   const out: string[] = [
     `{key: ${options.key}}`,
     `{chord_style: ${options.chordStyle ?? 'number'}}`,
@@ -102,6 +107,12 @@ export function chartTextToStoredContent(
       continue
     }
 
+    if (isChartSectionRuleLine(trimmed)) {
+      out.push(CHART_SECTION_RULE_LINE)
+      i += 1
+      continue
+    }
+
     const sectionLabel = parsePlainSectionLabel(trimmed)
     if (sectionLabel) {
       out.push(sectionLabel)
@@ -115,7 +126,8 @@ export function chartTextToStoredContent(
       if (
         nextTrimmed &&
         !isChordLine(nextTrimmed) &&
-        !parsePlainSectionLabel(nextTrimmed)
+        !parsePlainSectionLabel(nextTrimmed) &&
+        !isChartSectionRuleLine(nextTrimmed)
       ) {
         out.push(chordLineForStorage(line))
         out.push(next)

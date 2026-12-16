@@ -3,7 +3,7 @@ const NUMBER_CHORD =
 const LETTER_CHORD =
   /^[A-G][#b♯♭]?(?:m7|maj7|7|9|11|13|m|maj|min|sus\d*|add\d*|dim|aug)?(?:\/[A-G][#b♯♭]?)?$/i
 
-function isChordToken(t: string): boolean {
+export function isChordToken(t: string): boolean {
   return NUMBER_CHORD.test(t) || LETTER_CHORD.test(t)
 }
 
