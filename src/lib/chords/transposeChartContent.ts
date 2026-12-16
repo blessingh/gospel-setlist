@@ -8,10 +8,13 @@ import {
   SONG_CATALOG_KEYS,
 } from './keys'
 import { isChordLine } from './chordLineDetect'
+import {
+  CHORD_TOKEN_IN_LINE_RE,
+  lineContainsLyricScript,
+} from './chordSymbols'
 import { setChordProDocumentKey } from './twoLineToChordPro'
 
-export const CHORD_TOKEN_IN_LINE =
-  /[#b]?\d+(?:m|maj|min|sus\d*|add\d*|dim|aug)?(?:\/[#b]?\d+)?|[A-G][#b♯♭]?(?:m7|maj7|7|9|11|13|m|maj|min|sus\d*|add\d*|dim|aug)?(?:\/[A-G][#b♯♭]?)?/gi
+export const CHORD_TOKEN_IN_LINE = CHORD_TOKEN_IN_LINE_RE
 
 function isNashvilleToken(text: string): boolean {
   return /^[#b]?\d/.test(text.trim())
@@ -23,14 +26,19 @@ function transposeToken(token: string, fromKey: string, toKey: string): string {
   return transposeLetterChordSymbol(token, fromKey, toKey)
 }
 
+function shouldTransposeChordRow(trimmed: string): boolean {
+  if (isChordLine(trimmed)) return true
+  if (lineContainsLyricScript(trimmed)) return false
+  return new RegExp(CHORD_TOKEN_IN_LINE.source, 'i').test(trimmed)
+}
+
 function transposePlainChordLine(
   line: string,
   fromKey: string,
   toKey: string,
 ): string {
-  return line.replace(CHORD_TOKEN_IN_LINE, (match) =>
-    transposeToken(match, fromKey, toKey),
-  )
+  const re = new RegExp(CHORD_TOKEN_IN_LINE.source, 'gi')
+  return line.replace(re, (match) => transposeToken(match, fromKey, toKey))
 }
 
 export function parseChordProDocumentKey(
@@ -66,7 +74,7 @@ export function transposeChartBetweenKeys(
             return `[${next}]`
           })
         }
-        if (isChordLine(trimmed)) {
+        if (shouldTransposeChordRow(trimmed)) {
           return transposePlainChordLine(line, from, toResolved)
         }
         return line
@@ -90,7 +98,7 @@ export function transposeChartBetweenKeys(
       })
     }
 
-    if (isChordLine(trimmed)) {
+    if (shouldTransposeChordRow(trimmed)) {
       return transposePlainChordLine(line, from, toResolved)
     }
 

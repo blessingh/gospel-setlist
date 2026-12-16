@@ -1,4 +1,5 @@
 import { Chord } from 'chordsheetjs'
+import { normalizeChordSymbolInput } from './chordSymbols'
 import {
   resolveTransposeToKey,
   semitonesBetween,
@@ -19,7 +20,8 @@ export function transposeLetterChordSymbol(
   const trimmed = token.trim()
   if (!trimmed || isNashvilleToken(trimmed)) return token
 
-  const chord = Chord.parse(trimmed)
+  const parsedSymbol = normalizeChordSymbolInput(trimmed)
+  const chord = Chord.parse(parsedSymbol)
   if (!chord) return token
 
   const contextKey = resolveTransposeToKey(fromKey, toKey)

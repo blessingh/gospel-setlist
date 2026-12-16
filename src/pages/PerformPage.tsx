@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useStageKeyboard } from '../hooks/useStageKeyboard'
+import { buildStagePerformPath } from '../lib/stage/stageNavigation'
 import { ChordSheetView } from '../components/ChordSheetView'
 import { StageExitIcon } from '../components/StageExitIcon'
 import { StageFlankNav } from '../components/StageFlankNav'
@@ -54,6 +56,40 @@ export function PerformPage() {
   )
 
   const lettersMode = prefs.notation === 'letter'
+
+  const stageKeyboard = useMemo(() => {
+    if (!song) {
+      return { exitPath: '', prevPath: null as string | null, nextPath: null }
+    }
+    const exitQuery = songStageQueryString(
+      viewKey,
+      contentMode,
+      setlistId,
+      setlistNav
+        ? { shareSlug: setlistNav.shareSlug, shareFlag: setlistNav.shareFlag }
+        : undefined,
+    )
+    const exitPath = `/songs/${song.id}?${exitQuery}`
+    if (!setlistNav) {
+      return { exitPath, prevPath: null, nextPath: null }
+    }
+    return {
+      exitPath,
+      prevPath: setlistNav.prevId
+        ? buildStagePerformPath(setlistNav.prevId, setlistNav, contentMode)
+        : null,
+      nextPath: setlistNav.nextId
+        ? buildStagePerformPath(setlistNav.nextId, setlistNav, contentMode)
+        : null,
+    }
+  }, [song, viewKey, contentMode, setlistId, setlistNav])
+
+  useStageKeyboard({
+    enabled: Boolean(song),
+    exitPath: stageKeyboard.exitPath,
+    prevPath: stageKeyboard.prevPath,
+    nextPath: stageKeyboard.nextPath,
+  })
 
   if (!song) {
     return (
@@ -110,12 +146,18 @@ export function PerformPage() {
                   {setlistNav.index + 1}/{setlistNav.total}
                 </span>
               </>
-            ) : (
-              <>
-                Key{' '}
-                <span className="font-mono font-semibold">{song.originalKey}</span>
-              </>
-            )}
+            ) : null}
+            {setlistNav ? (
+              <span className="perform-bar__dot" aria-hidden>
+                ·
+              </span>
+            ) : null}
+            <span>
+              Original key{' '}
+              <span className="font-mono font-semibold text-stone-400">
+                {song.originalKey}
+              </span>
+            </span>
           </p>
         </div>
         {lettersMode ? (
@@ -142,6 +184,10 @@ export function PerformPage() {
           <span className="perform-bar__transpose-placeholder" aria-hidden />
         )}
       </header>
+      <p className="sr-only" aria-live="polite">
+        Stage shortcuts: Escape to exit; Left and Right arrow keys for previous
+        and next song in the setlist.
+      </p>
       <main
         id="main-content"
         className="perform-stage-body"

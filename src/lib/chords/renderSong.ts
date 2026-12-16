@@ -1,11 +1,14 @@
 import { Chord, ChordProParser, HtmlDivFormatter } from 'chordsheetjs'
 import { parseDisplayLines } from './parseDisplayLines'
 import { transposeLetterChordSymbol } from './chordSpelling'
-import { normalizeCatalogKey, semitonesBetween } from './keys'
+import {
+  CHORD_TOKEN_IN_LINE_RE,
+  normalizeChordSymbolInput,
+} from './chordSymbols'
+import { normalizeCatalogKey } from './keys'
 import {
   detectChordSymbolKey,
   parseChordProDocumentKey,
-  transposeChartBetweenKeys,
 } from './transposeChartContent'
 import { isChartSectionRuleLine, sectionLabelCssClass } from './sectionLabels'
 
@@ -109,7 +112,15 @@ function transformChordToken(token: string, options: RenderOptions): string {
   const trimmed = token.trim()
   if (!trimmed) return token
 
-  const chord = Chord.parse(trimmed)
+  if (options.notation === 'letter') {
+    return transposeLetterChordSymbol(
+      trimmed,
+      options.originalKey,
+      options.userKey,
+    )
+  }
+
+  const chord = Chord.parse(normalizeChordSymbolInput(trimmed))
   if (!chord) return token
 
   return chordInUserKey(chord, trimmed, options)
@@ -117,10 +128,8 @@ function transformChordToken(token: string, options: RenderOptions): string {
 
 /** Map each chord token in a monospace chord line (space-padded). */
 function transformChordLine(line: string, options: RenderOptions): string {
-  return line.replace(
-    /[#b]?\d+(?:m|maj|min|sus\d*|add\d*|dim|aug)?(?:\/[#b]?\d+)?|[A-G][#b♯♭]?(?:m7|maj7|7|9|m|maj|min|sus\d*|add\d*|dim|aug)?(?:\/[A-G][#b♯♭]?)?/gi,
-    (match) => transformChordToken(match, options),
-  )
+  const re = new RegExp(CHORD_TOKEN_IN_LINE_RE.source, 'gi')
+  return line.replace(re, (match) => transformChordToken(match, options))
 }
 
 export function renderSongHtml(
@@ -139,13 +148,9 @@ export function renderSongHtml(
         ? options.originalKey
         : detectChordSymbolKey(body, options.originalKey))
     const fromKey = normalizeCatalogKey(symbolKey ?? options.originalKey)
-    const toKey = options.userKey
-    if (semitonesBetween(fromKey, toKey) !== 0) {
-      source = transposeChartBetweenKeys(body, fromKey, toKey)
-    }
     opts = {
       ...options,
-      originalKey: options.userKey,
+      originalKey: fromKey,
       userKey: options.userKey,
     }
   }

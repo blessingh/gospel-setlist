@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { ChartContentMode } from '../lib/chords/chartContentMode'
 import type { SetlistSongNavigation } from '../hooks/useSetlistSongNavigation'
-import { songViewQueryString } from '../lib/setlists/setlistNavigation'
+import { buildStagePerformPath } from '../lib/stage/stageNavigation'
 
 interface StageFlankNavProps {
   nav: SetlistSongNavigation
@@ -35,16 +35,9 @@ export function StageFlankNav({
     )
   }
 
-  const q = songViewQueryString({
-    contentMode,
-    setlistId: nav.setlistId,
-    shareSlug: nav.shareSlug,
-    shareFlag: nav.shareFlag,
-  })
-
   return (
     <Link
-      to={`/perform/${songId}?${q}`}
+      to={buildStagePerformPath(songId, nav, contentMode)}
       className={className}
       aria-label={side === 'prev' ? `Previous: ${label}` : `Next: ${label}`}
     >
