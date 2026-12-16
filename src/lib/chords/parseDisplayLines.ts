@@ -144,6 +144,7 @@ export function parseDisplayLines(
         END_DIRECTIVE.test(nextTrimmed) ||
         META_DIRECTIVE.test(nextTrimmed) ||
         isSectionLine(nextTrimmed) ||
+        parsePlainSectionLabel(nextTrimmed) != null ||
         isChartSectionRuleLine(nextTrimmed)
 
       if (!nextIsChordLine && !nextIsStructural && nextTrimmed) {

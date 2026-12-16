@@ -71,11 +71,16 @@ export function SongImportUrlDialog({
         </h2>
         <p className="text-muted mt-1 text-sm">
           Paste a{' '}
+          <code className="text-xs">/chords/…</code> link from{' '}
           <strong className="font-semibold text-[var(--text)]">
             tamilchristiansongs.in
           </strong>{' '}
-          <code className="text-xs">/chords/…</code> link. We fetch Tamil chords
-          and line them up in the editor for you to review before saving.
+          or{' '}
+          <strong className="font-semibold text-[var(--text)]">
+            thegodsmusic.com
+          </strong>
+          . We fetch Tamil chords and line them up in the editor for you to
+          review before saving.
         </p>
 
         <label className="mt-4 block text-sm">
@@ -83,7 +88,7 @@ export function SongImportUrlDialog({
           <input
             type="url"
             className="field-input mt-1 w-full px-3 py-2 text-sm"
-            placeholder="https://tamilchristiansongs.in/chords/…"
+            placeholder="https://thegodsmusic.com/chords/…"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             disabled={busy}

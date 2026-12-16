@@ -14,6 +14,7 @@ const ALLOWED_HOSTS = new Set([
   'tamilchristiansongs.org',
   'christsongs.in',
   'christsongs.org',
+  'thegodsmusic.com',
 ])
 
 export function assertAllowedChordImportUrl(urlString: string): URL {
@@ -29,7 +30,7 @@ export function assertAllowedChordImportUrl(urlString: string): URL {
   const host = url.hostname.replace(/^www\./, '')
   if (!ALLOWED_HOSTS.has(host)) {
     throw new Error(
-      'This host is not supported yet. Use tamilchristiansongs.in chord pages.',
+      'This host is not supported yet. Use tamilchristiansongs.in or thegodsmusic.com chord pages.',
     )
   }
   if (!/\/chords\//i.test(url.pathname)) {

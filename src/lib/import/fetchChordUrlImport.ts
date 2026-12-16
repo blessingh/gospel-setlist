@@ -1,5 +1,6 @@
 import { normalizePastedChartText } from '../chords/pasteChartNormalize'
 import { ensureChartSectionRules } from '../chords/sectionLabels'
+import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../supabaseClient'
 import type { SongEditorImportPayload } from '../../components/SongEditorToolbar'
 
@@ -21,6 +22,18 @@ export async function fetchChordUrlImport(
   })
 
   if (error) {
+    if (error instanceof FunctionsHttpError) {
+      try {
+        const body = (await error.context.json()) as { error?: string }
+        if (body?.error?.trim()) {
+          throw new Error(body.error.trim())
+        }
+      } catch (parseErr) {
+        if (parseErr instanceof Error && parseErr.message !== error.message) {
+          throw parseErr
+        }
+      }
+    }
     const msg = error.message || 'Import request failed'
     if (/edge function|failed to send a request/i.test(msg)) {
       throw new Error(

@@ -1,5 +1,6 @@
 import { buildChordLineFromSpans } from './buildChordLineFromSpans'
 import { isChordLine, isChordToken } from './chordLineDetect'
+import { parsePlainSectionLabel } from './sectionLabels'
 
 const LETTER_CHORD_START =
   /^[A-G][#b♯♭]?(?:m7|maj7|7|9|11|13|m|maj|min|sus\d*|add\d*|dim|aug)?(?:\/[A-G][#b♯♭]?)?/i
@@ -45,6 +46,7 @@ export function findEmbeddedChords(line: string): Array<{ index: number; chord: 
 function lineHasEmbeddedChords(line: string): boolean {
   const trimmed = line.trim()
   if (!trimmed || isChordLine(trimmed)) return false
+  if (parsePlainSectionLabel(trimmed)) return false
   const spans = findEmbeddedChords(trimmed)
   if (spans.length === 0) return false
   const lyricOnly = removeEmbeddedChords(trimmed)
@@ -126,6 +128,13 @@ export function normalizePastedChartText(raw: string): string {
 
     if (!trimmed) {
       out.push('')
+      i += 1
+      continue
+    }
+
+    const sectionLabel = parsePlainSectionLabel(trimmed)
+    if (sectionLabel) {
+      out.push(sectionLabel)
       i += 1
       continue
     }
