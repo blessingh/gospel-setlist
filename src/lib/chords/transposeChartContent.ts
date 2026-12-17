@@ -210,6 +210,13 @@ export function inferChordBasisKeyBest(
   return bestKey
 }
 
+/** Best key for URL/image imports (relaxed threshold when metadata is often wrong). */
+export function inferImportChartKey(content: string): string | null {
+  return (
+    inferChordBasisKey(content) ?? inferChordBasisKeyBest(content, [])
+  )
+}
+
 /** Guess which key letter chords were written in (when metadata/{key:} may be wrong). */
 export function inferChordBasisKey(content: string): string | null {
   const tokens = extractLetterChordTokens(content)

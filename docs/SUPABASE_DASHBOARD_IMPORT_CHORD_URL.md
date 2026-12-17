@@ -6,7 +6,7 @@ Project ref: **`gkjwgoxxkcuqbxfegrgq`**
 Function URL (after deploy):  
 `https://gkjwgoxxkcuqbxfegrgq.supabase.co/functions/v1/import-chord-url`
 
-Supported sites: **tamilchristiansongs.in**, **thegodsmusic.com** (`/chords/…` pages).
+Supported sites: **tamilchristiansongs.in**, **thegodsmusic.com** (`/chords/…`), **worshipalldays.com** (song post URLs).
 
 ---
 
@@ -24,9 +24,9 @@ Go to:
 
 Function name must be exactly: **`import-chord-url`**
 
-### 3. Add all source files (6 files)
+### 3. Add all source files (9 files)
 
-The Dashboard editor is **multi-file**. You need **`index.ts`** plus a **`_shared`** folder with four helpers.
+The Dashboard editor is **multi-file**. You need **`index.ts`** plus a **`_shared`** folder with **seven** helpers.
 
 In your local repo, paths are under `test-setlist/supabase/functions/import-chord-url/`:
 
@@ -35,15 +35,18 @@ In your local repo, paths are under `test-setlist/supabase/functions/import-chor
 | `index.ts` | `import-chord-url/index.ts` |
 | `_shared/chordLineFromSpans.ts` | `import-chord-url/_shared/chordLineFromSpans.ts` |
 | `_shared/chordImportRouter.ts` | `import-chord-url/_shared/chordImportRouter.ts` |
+| `_shared/allowedImportUrl.ts` | `import-chord-url/_shared/allowedImportUrl.ts` |
+| `_shared/normalizeImportKey.ts` | `import-chord-url/_shared/normalizeImportKey.ts` |
 | `_shared/godsMusicFromHtml.ts` | `import-chord-url/_shared/godsMusicFromHtml.ts` |
 | `_shared/tamilChristianSongsFromHtml.ts` | `import-chord-url/_shared/tamilChristianSongsFromHtml.ts` |
+| `_shared/worshipAllDaysFromHtml.ts` | `import-chord-url/_shared/worshipAllDaysFromHtml.ts` |
 
 **How to add files in the editor**
 
 1. Open `index.ts` — select all, delete, paste from repo `index.ts`, save.
 2. Click **+ New file** (or **Add file**).
 3. Name the file `_shared/chordLineFromSpans.ts` (include the `_shared/` prefix if the UI asks for a path).
-4. Paste the matching repo file. Repeat for the other three `_shared` files.
+4. Paste the matching repo file. Repeat for the other **four** `_shared` files (including **`normalizeImportKey.ts`**).
 
 If the UI only allows flat names (no folders), create a folder **`_shared`** first, then add each file inside it.
 
@@ -73,11 +76,13 @@ curl -sS -X POST \
 
 You should see JSON with `key`, `titleEn`, and `rawChart` — not an HTML error page.
 
-Test tamilchristiansongs as well:
+Test tamilchristiansongs (minor key **Bm** — should **not** return `"key":"C"`):
 
 ```bash
-  -d '{"url":"https://tamilchristiansongs.in/chords/jillaana-kulir-kaatruveesum-neramadhu/"}'
+  -d '{"url":"https://tamilchristiansongs.in/chords/oru-magimayin-megam/"}'
 ```
+
+Expect JSON containing `"key":"Bm"`.
 
 ### 7. Use the app
 
@@ -87,20 +92,13 @@ Hard-refresh Gospel Setlist, sign in, **Songs → Add song → Import URL**, pas
 
 ## Option — Supabase CLI (faster updates)
 
-From `test-setlist/` (use **your** Terminal / Cursor terminal — not the agent):
+Uses a token only — **no** `supabase login` / Keychain. See **[SUPABASE_CLI_DEPLOY.md](./SUPABASE_CLI_DEPLOY.md)**.
 
 ```bash
-npx supabase login    # once; Allow Keychain with your Mac login password
+cd test-setlist
+cp .env.supabase.example .env.supabase   # paste sbp_… token once
 npm run deploy:import-chord-url
 ```
-
-Or without Keychain: create **`.env.supabase`** (gitignored via `.env.*`):
-
-```bash
-SUPABASE_ACCESS_TOKEN=paste_from_dashboard_account_tokens
-```
-
-Then `npm run deploy:import-chord-url`.
 
 ---
 
@@ -123,6 +121,7 @@ import-chord-url/
   _shared/
     chordLineFromSpans.ts
     chordImportRouter.ts
+    normalizeImportKey.ts
     godsMusicFromHtml.ts
     tamilChristianSongsFromHtml.ts
 ```

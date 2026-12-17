@@ -8,7 +8,7 @@ export function AddSongPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const setlistId = searchParams.get('setlistId')
-  const { addSong } = useSongs()
+  const { songs, addSong } = useSongs()
   const { addSongToSetlist, setlists } = useSetlists()
   const setlist = setlistId ? setlists.find((s) => s.id === setlistId) : undefined
 
@@ -31,6 +31,7 @@ export function AddSongPage() {
           <p className="text-muted text-sm">Admin only — saved to Supabase.</p>
         )}
         <SongEditorForm
+          catalog={songs}
           submitLabel={setlist ? 'Add & put on setlist' : 'Add to library'}
           onCancelTo={setlist ? `/setlists/${setlist.id}` : '/songs'}
           onSubmit={(input) => {

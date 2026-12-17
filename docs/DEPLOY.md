@@ -114,11 +114,12 @@ In [Supabase](https://supabase.com/dashboard) → your project → **Authenticat
 
 Add `http://localhost:5173/**` for local dev if it is not already there.
 
-**Edge Function** (admin user management) lives on Supabase, not on Pages — deploy once:
+**Edge Functions** live on Supabase, not on Pages. CLI deploy uses a token only (no Keychain): [SUPABASE_CLI_DEPLOY.md](./SUPABASE_CLI_DEPLOY.md).
 
 ```bash
-npx supabase functions deploy admin-users --project-ref gkjwgoxxkcuqbxfegrgq
-npx supabase functions deploy import-chord-url --project-ref gkjwgoxxkcuqbxfegrgq
+cp .env.supabase.example .env.supabase   # once: paste sbp_… token
+npm run deploy:supabase-fn -- admin-users
+npm run deploy:import-chord-url
 ```
 
 **No CLI?** See [SUPABASE_DASHBOARD_ADMIN_USERS.md](./SUPABASE_DASHBOARD_ADMIN_USERS.md) and [SUPABASE_DASHBOARD_IMPORT_CHORD_URL.md](./SUPABASE_DASHBOARD_IMPORT_CHORD_URL.md).

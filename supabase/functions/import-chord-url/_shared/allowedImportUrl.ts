@@ -1,0 +1,42 @@
+import {
+  assertWorshipAllDaysUrl,
+  isWorshipAllDaysHost,
+} from './worshipAllDaysFromHtml.ts'
+
+const CHORD_SITE_HOSTS = new Set([
+  'tamilchristiansongs.in',
+  'tamilchristiansongs.org',
+  'christsongs.in',
+  'christsongs.org',
+  'thegodsmusic.com',
+  'worshipalldays.com',
+])
+
+export function assertAllowedChordImportUrl(urlString: string): URL {
+  let url: URL
+  try {
+    url = new URL(urlString.trim())
+  } catch {
+    throw new Error('Invalid URL')
+  }
+  if (url.protocol !== 'https:') {
+    throw new Error('Only HTTPS URLs are supported')
+  }
+
+  const host = url.hostname.replace(/^www\./, '')
+
+  if (isWorshipAllDaysHost(host)) {
+    assertWorshipAllDaysUrl(url)
+    return url
+  }
+
+  if (!CHORD_SITE_HOSTS.has(host)) {
+    throw new Error(
+      'This host is not supported yet. Use tamilchristiansongs.in, thegodsmusic.com, or worshipalldays.com.',
+    )
+  }
+  if (!/\/chords\//i.test(url.pathname)) {
+    throw new Error('URL must be a /chords/… page')
+  }
+  return url
+}

@@ -11,6 +11,7 @@ import {
   parseChordStyleFromContent,
 } from '../lib/chords/chartText'
 import { SONG_CATALOG_KEYS } from '../lib/chords/keys'
+import { resolveImportChartKey } from '../lib/chords/resolveImportChartKey'
 import {
   detectChordSymbolKey,
   transposeChartBetweenKeys,
@@ -21,11 +22,14 @@ import {
   pastedChartNeedsNormalize,
 } from '../lib/chords/pasteChartNormalize'
 import { ensureChartSectionRules } from '../lib/chords/sectionLabels'
+import { DuplicateSongDialog } from './DuplicateSongDialog'
 import type { SongInput } from '../lib/songs/catalog'
+import { findDuplicateSong } from '../lib/songs/findDuplicateSong'
 import type { Song, SongLanguage } from '../types/song'
 
 interface SongEditorFormProps {
   initial?: Song
+  catalog?: Song[]
   submitLabel: string
   onSubmit: (input: SongInput) => void
   onCancelTo: string
@@ -40,10 +44,14 @@ E       A       B
 
 export function SongEditorForm({
   initial,
+  catalog = [],
   submitLabel,
   onSubmit,
   onCancelTo,
 }: SongEditorFormProps) {
+  const [duplicateOpen, setDuplicateOpen] = useState(false)
+  const [duplicateMatch, setDuplicateMatch] = useState<Song | null>(null)
+  const [pendingInput, setPendingInput] = useState<SongInput | null>(null)
   const [titleTa, setTitleTa] = useState(initial?.titleTa ?? '')
   const [titleEn, setTitleEn] = useState(initial?.titleEn ?? '')
   const [language, setLanguage] = useState<SongLanguage>(
@@ -123,12 +131,13 @@ export function SongEditorForm({
     if (payload.titleTa) setTitleTa(payload.titleTa)
     if (payload.titleEn) setTitleEn(payload.titleEn)
     if (payload.titleTa && payload.titleEn) setLanguage('ta')
-    const importKey = payload.key ?? key
+    const rawChart = normalizePastedChartText(payload.rawChart)
+    const importKey = resolveImportChartKey(rawChart, payload.key ?? key)
     setSymbolsKeyManual(false)
     setKey(importKey)
     setChordSymbolsKey(importKey)
     setChordStyle(payload.chordStyle)
-    setChartText(normalizePastedChartText(payload.rawChart))
+    setChartText(rawChart)
   }
 
   function handleChartPaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
@@ -151,9 +160,8 @@ export function SongEditorForm({
     })
   }
 
-  function handleSave(e: React.FormEvent) {
-    e.preventDefault()
-    if (!titleTa.trim() && !titleEn.trim()) return
+  function buildSongInput(): SongInput | null {
+    if (!titleTa.trim() && !titleEn.trim()) return null
     const lang =
       language ||
       (titleTa.trim() && titleEn.trim() ? 'both' : titleTa.trim() ? 'ta' : 'en')
@@ -161,7 +169,7 @@ export function SongEditorForm({
       chordSymbolsKey === key
         ? storedChart
         : transposeChartBetweenKeys(storedChart, chordSymbolsKey, key)
-    onSubmit({
+    return {
       titleTa: titleTa.trim() || undefined,
       titleEn: titleEn.trim() || undefined,
       titleTranslit: titleEn.trim() || undefined,
@@ -170,7 +178,29 @@ export function SongEditorForm({
       timeSignature,
       chordproContent: chordproToSave,
       tags: initial?.tags,
-    })
+    }
+  }
+
+  function submitInput(input: SongInput) {
+    onSubmit(input)
+    setPendingInput(null)
+    setDuplicateMatch(null)
+    setDuplicateOpen(false)
+  }
+
+  function handleSave(e: React.FormEvent) {
+    e.preventDefault()
+    const input = buildSongInput()
+    if (!input) return
+
+    const existing = findDuplicateSong(catalog, input, initial?.id)
+    if (existing) {
+      setPendingInput(input)
+      setDuplicateMatch(existing)
+      setDuplicateOpen(true)
+      return
+    }
+    submitInput(input)
   }
 
   return (
@@ -309,6 +339,19 @@ export function SongEditorForm({
         symbolKey={key}
         userKey={key}
         notation={chordStyle === 'symbol' ? 'letter' : 'number'}
+      />
+
+      <DuplicateSongDialog
+        open={duplicateOpen}
+        existing={duplicateMatch}
+        onCancel={() => {
+          setDuplicateOpen(false)
+          setPendingInput(null)
+        }}
+        onViewExisting={() => setDuplicateOpen(false)}
+        onAddAnyway={() => {
+          if (pendingInput) submitInput(pendingInput)
+        }}
       />
     </div>
   )

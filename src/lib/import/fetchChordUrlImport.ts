@@ -1,4 +1,5 @@
 import { normalizePastedChartText } from '../chords/pasteChartNormalize'
+import { resolveImportChartKey } from '../chords/resolveImportChartKey'
 import { ensureChartSectionRules } from '../chords/sectionLabels'
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../supabaseClient'
@@ -61,14 +62,16 @@ export async function fetchChordUrlImport(
     throw new Error('No chart text returned')
   }
 
+  const rawChart = ensureChartSectionRules(
+    normalizePastedChartText(payload.rawChart),
+  )
+
   return {
     sourceUrl: payload.sourceUrl ?? url.trim(),
     titleEn: payload.titleEn,
     titleTa: payload.titleTa,
-    key: payload.key ?? 'C',
-    rawChart: ensureChartSectionRules(
-      normalizePastedChartText(payload.rawChart),
-    ),
+    key: resolveImportChartKey(rawChart, payload.key),
+    rawChart,
     chordStyle: payload.chordStyle === 'number' ? 'number' : 'symbol',
   }
 }

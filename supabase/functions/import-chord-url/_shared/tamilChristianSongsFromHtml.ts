@@ -1,4 +1,8 @@
 import { buildChordLineFromSpans } from './chordLineFromSpans.ts'
+import {
+  normalizeImportKeyLabel,
+  parseKeyFromHtmlMeta,
+} from './normalizeImportKey.ts'
 
 export interface TamilChristianSongsImport {
   titleEn: string
@@ -7,36 +11,6 @@ export interface TamilChristianSongsImport {
   rawChart: string
   chordStyle: 'symbol'
   sourceUrl: string
-}
-
-const ALLOWED_HOSTS = new Set([
-  'tamilchristiansongs.in',
-  'tamilchristiansongs.org',
-  'christsongs.in',
-  'christsongs.org',
-  'thegodsmusic.com',
-])
-
-export function assertAllowedChordImportUrl(urlString: string): URL {
-  let url: URL
-  try {
-    url = new URL(urlString.trim())
-  } catch {
-    throw new Error('Invalid URL')
-  }
-  if (url.protocol !== 'https:') {
-    throw new Error('Only HTTPS URLs are supported')
-  }
-  const host = url.hostname.replace(/^www\./, '')
-  if (!ALLOWED_HOSTS.has(host)) {
-    throw new Error(
-      'This host is not supported yet. Use tamilchristiansongs.in or thegodsmusic.com chord pages.',
-    )
-  }
-  if (!/\/chords\//i.test(url.pathname)) {
-    throw new Error('URL must be a /chords/… page')
-  }
-  return url
 }
 
 function decodeHtmlEntities(text: string): string {
@@ -156,8 +130,15 @@ function parseJsonLdMeta(html: string): {
         typeof comp.alternateName === 'string'
           ? comp.alternateName.trim()
           : undefined
-      const key =
+      const musicalKey =
         typeof comp.musicalKey === 'string' ? comp.musicalKey.trim() : undefined
+      const keyFromField = normalizeImportKeyLabel(musicalKey) ?? undefined
+      const description = String(comp.description ?? '')
+      const keyFromDesc =
+        normalizeImportKeyLabel(
+          description.match(/\bKey:\s*([A-G][#b]?\s*(?:Minor|Major|min|maj)?m?)/i)?.[1],
+        ) ?? undefined
+      const key = keyFromField ?? keyFromDesc
       return { titleEn: titleEn || undefined, titleTa, key }
     } catch {
       continue
@@ -176,10 +157,7 @@ function parseTitleFromHtml(html: string): string | undefined {
 }
 
 function parseKeyFromContent(html: string): string | undefined {
-  const m = html.match(
-    /id="chord-display"[^>]*data-(?:original-scale|song-key)="([A-G][#b]?)"/i,
-  )
-  return m?.[1]
+  return parseKeyFromHtmlMeta(html)
 }
 
 export function parseTamilChristianSongsChordPage(

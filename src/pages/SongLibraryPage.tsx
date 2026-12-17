@@ -12,6 +12,7 @@ import {
   IconTrashSm,
   SongLibraryHeroNotes,
 } from '../components/SongLibraryIcons'
+import { SongSearchField } from '../components/SongSearchField'
 import {
   clampSongPage,
   SONGS_PAGE_SIZE,
@@ -379,19 +380,17 @@ export function SongLibraryPage() {
         </div>
 
         <div className="song-lib-toolbar__filters">
-          <label className="song-lib-search">
-            <IconSearchSm />
-            <input
-              type="search"
-              placeholder="Search titles…"
-              value={filters.query}
-              aria-label="Search songs"
-              onChange={(e) => {
-                setFilters((f) => ({ ...f, query: e.target.value }))
-                clearSongListPage()
-              }}
-            />
-          </label>
+          <SongSearchField
+            className="song-search-field song-search-field--lib"
+            placeholder="Search titles…"
+            aria-label="Search songs"
+            leading={<IconSearchSm />}
+            value={filters.query}
+            onChange={(query) => {
+              setFilters((f) => ({ ...f, query }))
+              clearSongListPage()
+            }}
+          />
           <label className="song-lib-select" title="Language">
             <IconGlobeSm />
             <select

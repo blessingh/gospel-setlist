@@ -100,16 +100,45 @@ function parseGodsMusicTitle(html: string): string {
   )
 }
 
+function formatGodsMusicScale(major?: string, minor?: string): string | null {
+  if (major) return major
+  if (minor) return `${minor}m`
+  return null
+}
+
 function parseGodsMusicKey(html: string): string {
   const desc = html.match(/<meta name="description" content="([^"]+)"/i)?.[1]
-  const fromDesc =
-    desc?.match(/\(([A-G][#b]?) Major\)/i)?.[1] ??
-    desc?.match(/\(([A-G][#b]?) Minor\)/i)?.[1]
-  if (fromDesc) return fromDesc
+  if (desc) {
+    const major = desc.match(/\(([A-G][#b]?) Major\)/i)?.[1]
+    const minor = desc.match(/\(([A-G][#b]?) Minor\)/i)?.[1]
+    const fromDesc = formatGodsMusicScale(major, minor)
+    if (fromDesc) return fromDesc
+  }
+
+  const h1Block = html.match(/<h1 class="song-page__title"[^>]*>([\s\S]*?)<\/h1>/i)?.[1]
+  if (h1Block) {
+    const major = h1Block.match(/\(([A-G][#b]?) Major\)/i)?.[1]
+    const minor = h1Block.match(/\(([A-G][#b]?) Minor\)/i)?.[1]
+    const fromTitle = formatGodsMusicScale(major, minor)
+    if (fromTitle) return fromTitle
+  }
+
   const fromStrong = html.match(
-    /Keyboard Chords \(([A-G][#b]?) Major\)/i,
+    /Keyboard Chords \(([A-G][#b]?) (Major|Minor)\)/i,
+  )
+  if (fromStrong) {
+    return formatGodsMusicScale(
+      fromStrong[2]!.toLowerCase() === 'major' ? fromStrong[1] : undefined,
+      fromStrong[2]!.toLowerCase() === 'minor' ? fromStrong[1] : undefined,
+    )!
+  }
+
+  const keyLine = html.match(
+    /class="[^"]*song-key[^"]*"[^>]*>\s*([A-G][#b]?m?)\s*</i,
   )?.[1]
-  return fromStrong ?? 'C'
+  if (keyLine) return keyLine
+
+  return 'C'
 }
 
 function firstTamilTitleLine(chart: string): string | undefined {

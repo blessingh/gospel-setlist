@@ -1475,6 +1475,7 @@ a.icon-btn {
 
 /* Native <dialog> modals — fixed center (avoid width:100% corner placement). */
 .confirm-danger-dialog,
+.duplicate-song-dialog,
 .song-import-url-dialog {
   position: fixed;
   top: 50%;
@@ -1489,13 +1490,21 @@ a.icon-btn {
   overflow-y: auto;
 }
 
-.confirm-danger-dialog {
+.confirm-danger-dialog,
+.duplicate-song-dialog {
   width: min(24rem, calc(100vw - 2rem));
   max-width: min(24rem, calc(100vw - 2rem));
 }
 
-.confirm-danger-dialog::backdrop {
+.confirm-danger-dialog::backdrop,
+.duplicate-song-dialog::backdrop {
   background: rgb(0 0 0 / 0.45);
+}
+
+.duplicate-song-dialog__panel {
+  margin: 0;
+  padding: 1.25rem 1.35rem 1.15rem;
+  text-align: left;
 }
 
 .confirm-danger-dialog__panel {
@@ -3844,9 +3853,14 @@ a.icon-btn {
   min-width: 0;
 }
 
-.song-lib-search {
-  display: flex;
+.song-search-field--lib {
   flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.song-search-field--lib .song-search-field__label {
+  display: flex;
+  flex: 1 1 auto;
   align-items: center;
   gap: 0.4rem;
   min-width: 0;
@@ -3858,12 +3872,12 @@ a.icon-btn {
   color: var(--muted);
 }
 
-.song-lib-search:focus-within {
+.song-search-field--lib:focus-within .song-search-field__label {
   border-color: var(--accent);
   color: var(--text);
 }
 
-.song-lib-search input {
+.song-search-field--lib .song-search-field__label input {
   min-width: 0;
   flex: 1;
   border: 0;
@@ -3872,6 +3886,81 @@ a.icon-btn {
   font-size: 0.875rem;
   color: var(--text);
   outline: none;
+}
+
+.song-search-field--setlist .song-search-field__label {
+  display: flex;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.song-search-field--setlist .song-search-field__label input {
+  flex: 1;
+  min-width: 0;
+}
+
+.song-search-field__tamil-toggle {
+  flex-shrink: 0;
+  min-width: 1.85rem;
+  min-height: 1.85rem;
+  padding: 0 0.35rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.song-search-field__tamil-toggle--on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+}
+
+.song-search-field--lib .tamil-keypad {
+  margin-top: 0.35rem;
+}
+
+.tamil-keypad {
+  padding: 0.35rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.tamil-keypad__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin-bottom: 0.2rem;
+}
+
+.tamil-keypad__row--actions {
+  margin-bottom: 0;
+  margin-top: 0.15rem;
+}
+
+.tamil-keypad__key {
+  min-width: 1.65rem;
+  min-height: 1.65rem;
+  padding: 0.15rem 0.3rem;
+  border-radius: 0.35rem;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--border) 35%, var(--bg));
+  color: var(--text);
+  font-size: 0.95rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.tamil-keypad__key--wide {
+  min-width: 3.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
 .song-lib-select {

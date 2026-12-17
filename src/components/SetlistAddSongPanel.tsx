@@ -7,6 +7,7 @@ import {
 } from '../lib/songs/matchesSongQuery'
 import type { SetlistSongSection } from '../lib/setlists/sections'
 import { SetlistSectionMenu } from './SetlistSectionMenu'
+import { SongSearchField } from './SongSearchField'
 import { useSongs } from '../hooks/useSongs'
 import type { Song } from '../types/song'
 
@@ -48,6 +49,10 @@ export function SetlistAddSongPanel({
 
   async function handleAdd(songId: string) {
     setMessage(null)
+    if (inSet.has(songId)) {
+      setMessage('This song is already on this setlist.')
+      return
+    }
     setAddingId(songId)
     try {
       await onAddSong(songId, addSection)
@@ -98,17 +103,18 @@ export function SetlistAddSongPanel({
             />
           </div>
         </div>
-        <label className="text-sm sm:col-span-1">
+        <div className="text-sm sm:col-span-1">
           <span className="sr-only">Search songs</span>
-          <input
-            type="search"
+          <SongSearchField
+            className="song-search-field song-search-field--setlist"
             placeholder="Search catalog…"
+            aria-label="Search songs"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="field-input w-full px-3 py-2"
+            onChange={setQuery}
+            inputClassName="field-input w-full px-3 py-2"
             autoFocus
           />
-        </label>
+        </div>
         <label className="text-sm">
           <span className="sr-only">Language</span>
           <select
@@ -144,10 +150,22 @@ export function SetlistAddSongPanel({
       <p
         className={
           message
-            ? `text-sm ${message.includes('Added') ? 'text-teal-700 dark:text-teal-400' : 'text-red-600 dark:text-red-400'}`
+            ? `text-sm ${
+                message.includes('Added')
+                  ? 'text-teal-700 dark:text-teal-400'
+                  : message.includes('already')
+                    ? 'text-amber-700 dark:text-amber-400'
+                    : 'text-red-600 dark:text-red-400'
+              }`
             : 'sr-only'
         }
-        role={message?.includes('Added') ? 'status' : message ? 'alert' : undefined}
+        role={
+          message?.includes('Added') || message?.includes('already')
+            ? 'status'
+            : message
+              ? 'alert'
+              : undefined
+        }
         aria-live="polite"
         aria-atomic="true"
       >
@@ -193,7 +211,8 @@ export function SetlistAddSongPanel({
                   <button
                     type="button"
                     className={`catalog-add-btn ${already ? 'catalog-add-btn--done' : ''}`}
-                    disabled={already || addingId === song.id}
+                    disabled={addingId === song.id}
+                    aria-disabled={already}
                     onClick={() => void handleAdd(song.id)}
                   >
                     {already

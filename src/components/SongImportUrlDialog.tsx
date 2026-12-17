@@ -70,14 +70,17 @@ export function SongImportUrlDialog({
           Import from chord page URL
         </h2>
         <p className="text-muted mt-1 text-sm">
-          Paste a{' '}
-          <code className="text-xs">/chords/…</code> link from{' '}
+          Paste a chord page link from{' '}
           <strong className="font-semibold text-[var(--text)]">
             tamilchristiansongs.in
-          </strong>{' '}
-          or{' '}
+          </strong>
+          ,{' '}
           <strong className="font-semibold text-[var(--text)]">
             thegodsmusic.com
+          </strong>
+          , or{' '}
+          <strong className="font-semibold text-[var(--text)]">
+            worshipalldays.com
           </strong>
           . We fetch Tamil chords and line them up in the editor for you to
           review before saving.
@@ -88,7 +91,7 @@ export function SongImportUrlDialog({
           <input
             type="url"
             className="field-input mt-1 w-full px-3 py-2 text-sm"
-            placeholder="https://thegodsmusic.com/chords/…"
+            placeholder="https://worshipalldays.com/… or /chords/… URL"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             disabled={busy}

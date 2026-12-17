@@ -6,7 +6,7 @@ import { useSongs } from '../hooks/useSongs'
 export function EditSongPage() {
   const { songId } = useParams()
   const navigate = useNavigate()
-  const { getSong, editSong, loading } = useSongs()
+  const { songs, getSong, editSong, loading } = useSongs()
   const song = songId ? getSong(songId) : undefined
 
   return (
@@ -26,6 +26,7 @@ export function EditSongPage() {
           <p className="text-muted text-sm">{song.titleTa ?? song.titleEn}</p>
           <SongEditorForm
             initial={song}
+            catalog={songs}
             submitLabel="Save changes"
             onCancelTo={`/songs/${song.id}`}
             onSubmit={(input) => {

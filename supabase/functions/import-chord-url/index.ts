@@ -4,7 +4,7 @@
  */
 
 import { parseChordImportPage } from './_shared/chordImportRouter.ts'
-import { assertAllowedChordImportUrl } from './_shared/tamilChristianSongsFromHtml.ts'
+import { assertAllowedChordImportUrl } from './_shared/allowedImportUrl.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
