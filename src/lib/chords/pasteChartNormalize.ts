@@ -137,6 +137,9 @@ function decodeChartEntityLeaks(text: string): string {
 }
 
 function formatChordRowLine(line: string): string {
+  const trimmed = line.trim()
+  if (/^\{[^}]+\}$/.test(trimmed)) return line.replace(/\s+$/, '')
+  if (parsePlainSectionLabel(trimmed)) return line.replace(/\s+$/, '')
   return reflowSpacedChordLine(
     expandGluedChordsInLine(line),
   ).replace(/\s+$/, '')

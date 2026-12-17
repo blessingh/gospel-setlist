@@ -4278,11 +4278,17 @@ a.icon-btn {
   width: 100%;
   min-height: 14rem;
   padding: 0.5rem 0.6rem;
-  font-family: ui-monospace, monospace;
-  font-size: 0.8125rem;
-  line-height: 1.4;
+  font-family:
+    ui-monospace,
+    'SF Mono',
+    'Menlo',
+    monospace;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.15;
   white-space: pre;
   overflow-x: auto;
+  tab-size: 4;
 }
 
 .song-editor-form__actions {

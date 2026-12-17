@@ -1,8 +1,13 @@
 import { decodeHtmlEntities } from './htmlEntities.ts'
 
 /** Letter chords incl. slash bass (/Fm), slash-lead (/Gsus4), extensions. */
-export const IMPORT_CHORD_TOKEN_RE =
-  /\/[A-G][#b]?(?:m|maj|min|7|9|11|13|sus\d*|add\d*|dim|aug)?(?:\/[A-G][#b]?m?)?|[A-G][#b]?(?:m|maj|min|7|9|11|13|sus\d*|add\d*|dim|aug)?(?:\/[A-G][#b]?m?)?/gi
+const QUAL =
+  '(?:m7|maj7|m|maj|min|7|9|11|13|sus\\d*|add\\d*|dim|aug)?'
+
+export const IMPORT_CHORD_TOKEN_RE = new RegExp(
+  `/[A-G][#b]?${QUAL}(?:\\/[A-G][#b]?m?)?|[A-G][#b]?${QUAL}(?:\\/[A-G][#b]?m?)?`,
+  'gi',
+)
 
 export function isSimpleBassSuffix(slashChord: string): boolean {
   const s = slashChord.startsWith('/') ? slashChord.slice(1) : slashChord

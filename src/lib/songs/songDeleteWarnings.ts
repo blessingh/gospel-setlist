@@ -1,8 +1,20 @@
 export const SONG_DELETE_WARNINGS = [
   'This permanently removes the song from your church library.',
-  'Songs still on setlists must be removed from those setlists first.',
+  'The song will also be removed from any setlists that include it.',
   'This cannot be undone.',
 ] as const
+
+export function formatSongDeleteError(message: string): string {
+  const lower = message.toLowerCase()
+  if (
+    lower.includes('foreign key') ||
+    lower.includes('violates') ||
+    lower.includes('restrict')
+  ) {
+    return 'Could not delete this song. It may still be referenced elsewhere — try again or contact support.'
+  }
+  return message
+}
 
 export function songDeleteDescription(
   titles: string[],

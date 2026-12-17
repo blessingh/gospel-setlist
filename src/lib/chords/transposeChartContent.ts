@@ -8,10 +8,8 @@ import {
   SONG_CATALOG_KEYS,
 } from './keys'
 import { isChordLine } from './chordLineDetect'
-import {
-  CHORD_TOKEN_IN_LINE_RE,
-  lineContainsLyricScript,
-} from './chordSymbols'
+import { parsePlainSectionLabel } from './sectionLabels'
+import { CHORD_TOKEN_IN_LINE_RE } from './chordSymbols'
 import { setChordProDocumentKey } from './twoLineToChordPro'
 
 export const CHORD_TOKEN_IN_LINE = CHORD_TOKEN_IN_LINE_RE
@@ -27,9 +25,9 @@ function transposeToken(token: string, fromKey: string, toKey: string): string {
 }
 
 function shouldTransposeChordRow(trimmed: string): boolean {
-  if (isChordLine(trimmed)) return true
-  if (lineContainsLyricScript(trimmed)) return false
-  return new RegExp(CHORD_TOKEN_IN_LINE.source, 'i').test(trimmed)
+  if (/^\{[^}]+\}$/.test(trimmed)) return false
+  if (parsePlainSectionLabel(trimmed)) return false
+  return isChordLine(trimmed)
 }
 
 function transposePlainChordLine(

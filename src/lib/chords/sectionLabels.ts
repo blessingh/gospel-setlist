@@ -1,6 +1,6 @@
 /** Worship section titles (plain line or inside `{start_of_*: …}`). */
 export const SECTION_LABEL_LINE =
-  /^(INTRO|OUTRO|VERSE\s*\d*|CHORUS|BRIDGE|PRE-?CHORUS|HOOK|INSTRUMENTAL|TAG|ENDING|SECTION\s*\d*|STANZA\s*\d*|END)(\s*\(\d+x?\))?$/i
+  /^(INTRO|OUTRO|VERSE\s*\d*|CHORUS\s*\d*|BRIDGE\s*\d*|PRE-?CHORUS\s*\d*|HOOK|INSTRUMENTAL|TAG|ENDING|SECTION\s*\d*|STANZA\s*\d*|END)(\s*\(\d+x?\))?$/i
 
 /** Editor / import line → dashed section break in the chart preview (like tamilchristiansongs &lt;p&gt; gaps). */
 export const CHART_SECTION_RULE_LINE = '---'
@@ -47,9 +47,61 @@ export function ensureChartSectionRules(raw: string): string {
   return out.join('\n').trimEnd()
 }
 
+/**
+ * OCR often reads styled “VERSE 1” / “Chorus 1” as chord-like tokens (`e`, `E`, `C`, `1`).
+ */
+function parseMangledOcrSectionLabel(trimmed: string): string | null {
+  const t = trimmed.replace(/\s+/g, ' ').trim()
+  if (!t || lineContainsLyricScript(t)) return null
+
+  const verse = t.match(/^(?:[Vv]\s*)?(?:[Ee]\s+){2,}(\d+)\s*$/)
+  if (verse) return `VERSE ${verse[1]}`
+
+  const chorus = t.match(/^[Cc]\s+(\d{1,2})\s*$/)
+  if (chorus) return `CHORUS ${chorus[1]}`
+
+  const lettersOnly = t.replace(/\s/g, '')
+  if (/^chorus\d{1,2}$/i.test(lettersOnly)) {
+    const n = lettersOnly.match(/\d{1,2}/)![0]
+    return `CHORUS ${n}`
+  }
+  if (/^verse\d{1,2}$/i.test(lettersOnly)) {
+    const n = lettersOnly.match(/\d{1,2}/)![0]
+    return `VERSE ${n}`
+  }
+
+  return null
+}
+
+function lineContainsLyricScript(line: string): boolean {
+  return /[\u0B80-\u0BFF\u0900-\u097F\u0C80-\u0CFF]/.test(line)
+}
+
 export function parsePlainSectionLabel(trimmed: string): string | null {
-  if (!SECTION_LABEL_LINE.test(trimmed)) return null
-  return trimmed.replace(/\s+/g, ' ')
+  const t = trimmed.replace(/\s+/g, ' ').trim()
+  if (SECTION_LABEL_LINE.test(t)) {
+    const upper = t.toUpperCase()
+    const num = upper.match(/\d+/)?.[0]
+    if (upper.startsWith('VERSE') && num) return `VERSE ${num}`
+    if (upper.startsWith('CHORUS') && num) return `CHORUS ${num}`
+    if (upper.startsWith('BRIDGE') && num) return `BRIDGE ${num}`
+    if (upper.startsWith('PRE-CHORUS') && num) return `PRE-CHORUS ${num}`
+    if (upper.startsWith('PRECHORUS') && num) return `PRE-CHORUS ${num}`
+    return upper.replace(/\s+/g, ' ')
+  }
+  return parseMangledOcrSectionLabel(t)
+}
+
+/** Fix OCR section headers stored as pseudo–chord rows in chart text. */
+export function repairSectionLabelLinesInChart(chart: string): string {
+  return chart
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) => {
+      const label = parsePlainSectionLabel(line.trim())
+      return label ?? line
+    })
+    .join('\n')
 }
 
 export function sectionLabelCssClass(label: string): string {

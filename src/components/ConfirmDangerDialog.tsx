@@ -8,6 +8,7 @@ export interface ConfirmDangerDialogProps {
   confirmLabel?: string
   cancelLabel?: string
   busy?: boolean
+  error?: string | null
   onConfirm: () => void
   onCancel: () => void
 }
@@ -20,6 +21,7 @@ export function ConfirmDangerDialog({
   confirmLabel = 'Remove',
   cancelLabel = 'Cancel',
   busy,
+  error,
   onConfirm,
   onCancel,
 }: ConfirmDangerDialogProps) {
@@ -60,6 +62,11 @@ export function ConfirmDangerDialog({
             ))}
           </ul>
         )}
+        {error ? (
+          <p className="mt-3 text-sm text-red-600" role="alert">
+            {error}
+          </p>
+        ) : null}
         <div className="confirm-danger-dialog__actions">
           <button
             type="button"

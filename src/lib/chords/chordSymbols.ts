@@ -2,7 +2,7 @@ import { normalizeImportChordSpelling, repairChordToken } from './importChordSpe
 
 /** Shared letter-chord spelling (incl. Δ maj triangles common on Tamil chord sites). */
 const LETTER_QUALIFIERS =
-  '(?:Δ7|Δ|m7|maj7|7|9|11|13|m|maj|min|sus\\d*|add\\d*|dim|aug)?'
+  '(?:Δ7|Δ|m7|maj7|7|9|11|13|maj|min|m|sus\\d*|add\\d*|dim|aug)?'
 const LETTER_BASS = '(?:\\/[A-G][#b♯♭]?m?)?'
 
 export const LETTER_CHORD_LINE_RE = new RegExp(

@@ -29,7 +29,8 @@ export function transposeLetterChordSymbol(
 
   try {
     if (delta === 0) {
-      return chord.normalize(contextKey).toString()
+      /* Keep editor/import spelling (Dadd9, Asus2/C#) — normalize() breaks column alignment. */
+      return trimmed
     }
     return chord.transpose(delta).normalize(contextKey).toString()
   } catch {

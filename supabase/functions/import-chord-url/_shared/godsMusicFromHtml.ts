@@ -1,7 +1,9 @@
 import {
+  decodeHtmlEntities,
   stripHtmlLyricFragment,
   stripHtmlToText,
 } from './htmlEntities.ts'
+import { normalizeImportKeyLabel } from './normalizeImportKey.ts'
 import { parseAnchoredChordLine } from './parseAnchoredChordLine.ts'
 
 /** Worship headings on the site: `<p><strong>Verse</strong></p>` (not dashed rules). */
@@ -79,43 +81,52 @@ function parseGodsMusicTitle(html: string): string {
   )
 }
 
-function formatGodsMusicScale(major?: string, minor?: string): string | null {
-  if (major) return major
-  if (minor) return `${minor}m`
-  return null
+/** `(D – Minor)`, `(F - Minor)`, `(A Major)` in page copy or meta. */
+function parseGodsMusicScalePhrase(text: string): string | null {
+  const decoded = decodeHtmlEntities(text)
+  const m = decoded.match(
+    /\(([A-G][#b♯♭]?)\s*[-–—]?\s*(Major|Minor)\)/i,
+  )
+  if (!m) return null
+  return normalizeImportKeyLabel(`${m[1]!} ${m[2]!}`)
 }
 
 function parseGodsMusicKey(html: string): string {
+  const strongBlurb = html.match(
+    /<strong>([^<]*Keyboard Chords[^<]*)<\/strong>/i,
+  )?.[1]
+  if (strongBlurb) {
+    const k = parseGodsMusicScalePhrase(strongBlurb)
+    if (k) return k
+  }
+
+  const introPara = html.match(
+    /<p>\s*<strong>[^<]*Keyboard Chords[^<]*<\/strong>\s*<\/p>/i,
+  )?.[0]
+  if (introPara) {
+    const k = parseGodsMusicScalePhrase(introPara)
+    if (k) return k
+  }
+
   const desc = html.match(/<meta name="description" content="([^"]+)"/i)?.[1]
   if (desc) {
-    const major = desc.match(/\(([A-G][#b]?) Major\)/i)?.[1]
-    const minor = desc.match(/\(([A-G][#b]?) Minor\)/i)?.[1]
-    const fromDesc = formatGodsMusicScale(major, minor)
+    const fromDesc = parseGodsMusicScalePhrase(desc)
     if (fromDesc) return fromDesc
   }
 
-  const h1Block = html.match(/<h1 class="song-page__title"[^>]*>([\s\S]*?)<\/h1>/i)?.[1]
+  const h1Block = html.match(
+    /<h1 class="song-page__title"[^>]*>([\s\S]*?)<\/h1>/i,
+  )?.[1]
   if (h1Block) {
-    const major = h1Block.match(/\(([A-G][#b]?) Major\)/i)?.[1]
-    const minor = h1Block.match(/\(([A-G][#b]?) Minor\)/i)?.[1]
-    const fromTitle = formatGodsMusicScale(major, minor)
+    const fromTitle = parseGodsMusicScalePhrase(h1Block)
     if (fromTitle) return fromTitle
-  }
-
-  const fromStrong = html.match(
-    /Keyboard Chords \(([A-G][#b]?) (Major|Minor)\)/i,
-  )
-  if (fromStrong) {
-    return formatGodsMusicScale(
-      fromStrong[2]!.toLowerCase() === 'major' ? fromStrong[1] : undefined,
-      fromStrong[2]!.toLowerCase() === 'minor' ? fromStrong[1] : undefined,
-    )!
   }
 
   const keyLine = html.match(
     /class="[^"]*song-key[^"]*"[^>]*>\s*([A-G][#b]?m?)\s*</i,
   )?.[1]
-  if (keyLine) return keyLine
+  const fromWidget = normalizeImportKeyLabel(keyLine)
+  if (fromWidget) return fromWidget
 
   return 'C'
 }

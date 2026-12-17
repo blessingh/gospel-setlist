@@ -34,6 +34,11 @@ export function EditSongPage() {
                 navigate(`/songs/${song.id}`),
               )
             }}
+            onOverwriteExisting={(existingId, input) => {
+              void editSong(existingId, input).then(() =>
+                navigate(`/songs/${existingId}`),
+              )
+            }}
           />
         </div>
       )}

@@ -1,3 +1,4 @@
+import { repairSectionLabelLinesInChart } from '../chords/sectionLabels'
 import { createWorker } from 'tesseract.js'
 import { chartFromOcrGeometry } from './chartFromOcrGeometry'
 import { parseOcrChartText } from './parseOcrChartText'
@@ -37,12 +38,14 @@ export async function extractChartFromImage(
     const parsed = parseOcrChartText(data.text)
     const aligned = chartFromOcrGeometry(data)
 
+    const rawChart = repairSectionLabelLinesInChart(aligned ?? parsed.rawChart)
+
     return {
       title: parsed.title,
       titleTa: parsed.titleTa,
       titleEn: parsed.titleEn,
       key: parsed.key,
-      rawChart: aligned ?? parsed.rawChart,
+      rawChart,
       chordStyle: parsed.chordStyle,
     }
   } finally {

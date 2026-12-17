@@ -7,7 +7,10 @@ export interface DuplicateSongDialogProps {
   open: boolean
   existing: Song | null
   busy?: boolean
+  /** Adding a new song (show “Add as new copy”). Hidden when editing. */
+  allowAddCopy?: boolean
   onViewExisting: () => void
+  onOverwrite: () => void
   onAddAnyway: () => void
   onCancel: () => void
 }
@@ -16,7 +19,9 @@ export function DuplicateSongDialog({
   open,
   existing,
   busy,
+  allowAddCopy = true,
   onViewExisting,
+  onOverwrite,
   onAddAnyway,
   onCancel,
 }: DuplicateSongDialogProps) {
@@ -54,7 +59,8 @@ export function DuplicateSongDialog({
             </>
           ) : (
             '.'
-          )}
+          )}{' '}
+          Overwrite that entry with your current chart, or cancel to keep editing.
         </p>
         {existing && (
           <p className="mt-2 text-sm">
@@ -76,13 +82,23 @@ export function DuplicateSongDialog({
           >
             Cancel
           </button>
+          {allowAddCopy ? (
+            <button
+              type="button"
+              className="btn-secondary text-sm"
+              disabled={busy}
+              onClick={onAddAnyway}
+            >
+              Add as new copy
+            </button>
+          ) : null}
           <button
             type="button"
             className="btn-primary text-sm"
-            disabled={busy}
-            onClick={onAddAnyway}
+            disabled={busy || !existing}
+            onClick={onOverwrite}
           >
-            Add as new copy
+            Overwrite existing
           </button>
         </div>
       </div>

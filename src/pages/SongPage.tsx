@@ -21,6 +21,7 @@ import { SetlistSongNav } from '../components/SetlistSongNav'
 import { useSetlistSongNavigation } from '../hooks/useSetlistSongNavigation'
 import { useSongs } from '../hooks/useSongs'
 import {
+  formatSongDeleteError,
   SONG_DELETE_WARNINGS,
   songDeleteDescription,
 } from '../lib/songs/songDeleteWarnings'
@@ -38,6 +39,7 @@ export function SongPage() {
   const admin = isAdmin(user)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const displayTitle = song
     ? (song.titleTa ?? song.titleEn ?? 'Untitled')
     : undefined
@@ -78,11 +80,17 @@ export function SongPage() {
   async function confirmRemoveSong() {
     if (!songId) return
     setDeleting(true)
+    setDeleteError(null)
     try {
       await removeSong(songId)
       setDeleteOpen(false)
       navigate('/songs')
-    } catch {
+    } catch (e) {
+      setDeleteError(
+        formatSongDeleteError(
+          e instanceof Error ? e.message : 'Could not remove song',
+        ),
+      )
       setDeleting(false)
     }
   }
@@ -146,7 +154,10 @@ export function SongPage() {
                   className="song-page-icon-btn song-page-icon-btn--danger"
                   title="Remove from library"
                   aria-label="Remove from library"
-                  onClick={() => setDeleteOpen(true)}
+                  onClick={() => {
+                    setDeleteError(null)
+                    setDeleteOpen(true)
+                  }}
                 >
                   <IconTrashSm />
                 </button>
@@ -219,8 +230,12 @@ export function SongPage() {
         confirmLabel="Remove song"
         busy={deleting}
         onConfirm={() => void confirmRemoveSong()}
+        error={deleteError}
         onCancel={() => {
-          if (!deleting) setDeleteOpen(false)
+          if (!deleting) {
+            setDeleteOpen(false)
+            setDeleteError(null)
+          }
         }}
       />
     </div>

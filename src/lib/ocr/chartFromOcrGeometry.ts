@@ -3,17 +3,19 @@ import {
   buildAlignedChordRow,
   lyricTextFromLine,
 } from './buildAlignedChordRow'
+import { parsePlainSectionLabel } from '../chords/sectionLabels'
 import { isChordOnlyLine } from './chordLineDetect'
 import { flattenOcrLines, type OcrTextLine } from './ocrLines'
 
-const SECTION_LINE =
-  /^(INTRO|OUTRO|VERSE\s*\d*|CHORUS|BRIDGE|PRE-?CHORUS|HOOK|INSTRUMENTAL|SECTION\s*\d*|END)/i
+function ocrSectionLabel(line: string): string | null {
+  return parsePlainSectionLabel(line.trim())
+}
 
 function isLyricLine(line: OcrTextLine): boolean {
   const t = line.text.trim()
   if (!t) return false
   if (isChordOnlyLine(t)) return false
-  if (SECTION_LINE.test(t)) return false
+  if (ocrSectionLabel(t)) return false
   if (/[\u0B80-\u0BFF]/.test(t)) return true
   if (/^[\d\s.)+-]+$/.test(t)) return false
   return t.length > 1 && !isChordOnlyLine(t)
@@ -57,8 +59,9 @@ export function chartFromOcrGeometry(page: Tesseract.Page): string | null {
     const trimmed = line.text.trim()
     if (!trimmed || consumed.has(line)) continue
 
-    if (SECTION_LINE.test(trimmed)) {
-      out.push(trimmed.replace(/\s+/g, ' '))
+    const section = ocrSectionLabel(trimmed)
+    if (section) {
+      out.push(section)
       consumed.add(line)
       continue
     }

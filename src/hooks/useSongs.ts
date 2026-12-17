@@ -16,6 +16,7 @@ import {
   loadSongCatalog,
   songCatalogCacheKey,
 } from '../lib/cache/loadSongCatalog'
+import { invalidateSetlistCatalogLoad } from '../lib/cache/loadSetlistCatalog'
 import { useAuth } from '../lib/auth/AuthProvider'
 import {
   getDemoSong,
@@ -173,6 +174,7 @@ export function useSongs() {
       }
       await deleteSongFromDb(id)
       removeSongFromCatalog(id)
+      invalidateSetlistCatalogLoad()
       return true
     },
     [supabaseReady, user],
@@ -187,6 +189,7 @@ export function useSongs() {
       const { removed, failed } = await deleteSongsFromDb(unique)
       if (removed.length > 0) {
         removeSongsFromCatalog(removed)
+        invalidateSetlistCatalogLoad()
       }
       return { removed, failed }
     },

@@ -65,6 +65,14 @@ export function resolveImportChartKey(
     inferred && isCatalogKey(inferred) ? normalizeCatalogKey(inferred) : null
 
   if (reportedCatalog && reportedCatalog !== 'C') {
+    if (
+      inferredCatalog &&
+      inferredCatalog.endsWith('m') &&
+      !reportedCatalog.endsWith('m') &&
+      inferredCatalog.slice(0, -1) === reportedCatalog
+    ) {
+      return inferredCatalog
+    }
     return reportedCatalog
   }
 

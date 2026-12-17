@@ -195,11 +195,23 @@ async function resolveSongUuid(
   return data?.id ?? null
 }
 
+async function detachSongFromAllSetlists(
+  songUuid: string,
+): Promise<void> {
+  if (!supabase) throw new Error('Not connected')
+  const { error } = await supabase
+    .from('gs_setlist_items')
+    .delete()
+    .eq('song_id', songUuid)
+  if (error) throw new Error(error.message)
+}
+
 export async function deleteSongFromDb(slug: string): Promise<void> {
   if (!supabase) throw new Error('Not connected')
   const orgId = await getActiveOrganizationId()
   const uuid = await resolveSongUuid(orgId, slug)
   if (!uuid) throw new Error('Song not found')
+  await detachSongFromAllSetlists(uuid)
   const { error } = await supabase.from('gs_songs').delete().eq('id', uuid)
   if (error) throw new Error(error.message)
 }
@@ -225,6 +237,7 @@ export async function deleteSongsFromDb(
         failed.push({ id, message: 'Song not found' })
         continue
       }
+      await detachSongFromAllSetlists(uuid)
       const { error } = await supabase.from('gs_songs').delete().eq('id', uuid)
       if (error) {
         failed.push({ id, message: error.message })

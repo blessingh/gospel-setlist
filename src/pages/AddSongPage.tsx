@@ -8,7 +8,7 @@ export function AddSongPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const setlistId = searchParams.get('setlistId')
-  const { songs, addSong } = useSongs()
+  const { songs, addSong, editSong } = useSongs()
   const { addSongToSetlist, setlists } = useSetlists()
   const setlist = setlistId ? setlists.find((s) => s.id === setlistId) : undefined
 
@@ -41,6 +41,17 @@ export function AddSongPage() {
                 navigate(`/setlists/${setlistId}`)
               } else {
                 navigate(`/songs/${song.id}`)
+              }
+            })
+          }}
+          onOverwriteExisting={(existingId, input) => {
+            void editSong(existingId, input).then((updated) => {
+              if (setlistId) {
+                void addSongToSetlist(setlistId, updated.id).then(() =>
+                  navigate(`/setlists/${setlistId}`),
+                )
+              } else {
+                navigate(`/songs/${updated.id}`)
               }
             })
           }}

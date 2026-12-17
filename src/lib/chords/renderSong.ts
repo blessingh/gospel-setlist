@@ -18,6 +18,7 @@ import { isChartSectionRuleLine, sectionLabelCssClass } from './sectionLabels'
 
 const SECTION_RULE_HTML =
   '<div class="sheet-section-rule" role="presentation"></div>'
+import { reflowSpacedChordLine } from './buildChordLineFromSpans'
 import {
   buildWordColumnPairHtml,
   canUseWordColumnLayout,
@@ -134,7 +135,10 @@ function transformChordToken(token: string, options: RenderOptions): string {
 function transformChordLine(line: string, options: RenderOptions): string {
   const expanded = expandGluedChordsInLine(line)
   const re = new RegExp(CHORD_TOKEN_IN_LINE_RE.source, 'gi')
-  return expanded.replace(re, (match) => transformChordToken(match, options))
+  const transformed = expanded.replace(re, (match) =>
+    transformChordToken(match, options),
+  )
+  return reflowSpacedChordLine(transformed)
 }
 
 export function renderSongHtml(

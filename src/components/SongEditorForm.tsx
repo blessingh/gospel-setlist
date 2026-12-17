@@ -32,6 +32,8 @@ interface SongEditorFormProps {
   catalog?: Song[]
   submitLabel: string
   onSubmit: (input: SongInput) => void
+  /** Replace the duplicate library entry instead of creating another song. */
+  onOverwriteExisting?: (existingId: string, input: SongInput) => void
   onCancelTo: string
 }
 
@@ -47,6 +49,7 @@ export function SongEditorForm({
   catalog = [],
   submitLabel,
   onSubmit,
+  onOverwriteExisting,
   onCancelTo,
 }: SongEditorFormProps) {
   const [duplicateOpen, setDuplicateOpen] = useState(false)
@@ -344,11 +347,19 @@ export function SongEditorForm({
       <DuplicateSongDialog
         open={duplicateOpen}
         existing={duplicateMatch}
+        allowAddCopy={!initial}
         onCancel={() => {
           setDuplicateOpen(false)
           setPendingInput(null)
         }}
         onViewExisting={() => setDuplicateOpen(false)}
+        onOverwrite={() => {
+          if (!pendingInput || !duplicateMatch || !onOverwriteExisting) return
+          onOverwriteExisting(duplicateMatch.id, pendingInput)
+          setPendingInput(null)
+          setDuplicateMatch(null)
+          setDuplicateOpen(false)
+        }}
         onAddAnyway={() => {
           if (pendingInput) submitInput(pendingInput)
         }}
