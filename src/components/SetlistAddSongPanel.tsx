@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { SETLIST_ADD_PANEL_ID } from '../lib/setlistA11y'
 import { SONG_CATALOG_KEYS } from '../lib/chords/keys'
-import { matchesSongQuery } from '../lib/songs/matchesSongQuery'
+import {
+  matchesSongLanguageFilter,
+  matchesSongQuery,
+} from '../lib/songs/matchesSongQuery'
 import type { SetlistSongSection } from '../lib/setlists/sections'
 import { SetlistSectionMenu } from './SetlistSectionMenu'
 import { useSongs } from '../hooks/useSongs'
@@ -35,7 +38,7 @@ export function SetlistAddSongPanel({
 
   const filtered = useMemo(() => {
     return songs.filter((song: Song) => {
-      if (language !== 'all' && song.language !== language) return false
+      if (!matchesSongLanguageFilter(song, language)) return false
       if (key !== 'all' && song.originalKey !== key) return false
       return matchesSongQuery(song, query)
     })
@@ -117,7 +120,7 @@ export function SetlistAddSongPanel({
             <option value="all">All langs</option>
             <option value="ta">Tamil</option>
             <option value="en">English</option>
-            <option value="both">Both</option>
+            <option value="both">Bilingual</option>
           </select>
         </label>
         <label className="text-sm">

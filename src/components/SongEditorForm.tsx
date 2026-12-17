@@ -32,10 +32,10 @@ interface SongEditorFormProps {
 }
 
 const defaultChartText = `INTRO
-1
+E
 பலமாக ரூபிக்கப்பட்ட தேவ
 
-1       4       5
+E       A       B
 ஆராதனை செய்கிறோம்`
 
 export function SongEditorForm({
@@ -75,7 +75,9 @@ export function SongEditorForm({
     initial?.timeSignature ?? '4/4',
   )
   const [chordStyle, setChordStyle] = useState<'number' | 'symbol'>(() =>
-    parseChordStyleFromContent(initial?.chordproContent),
+    initial?.chordproContent
+      ? parseChordStyleFromContent(initial.chordproContent)
+      : 'symbol',
   )
   const [chartText, setChartText] = useState(() => {
     const converted = chordproContentToChartText(initial?.chordproContent ?? '')
@@ -174,164 +176,128 @@ export function SongEditorForm({
   return (
     <div className="space-y-4">
       <form
-        className="song-editor-form app-card space-y-3 p-5"
+        className="song-editor-form app-card"
         onSubmit={handleSave}
       >
-        <label className="block text-sm">
-          <span className="text-label text-xs">Tamil title</span>
-          <input
-            value={titleTa}
-            onChange={(e) => setTitleTa(e.target.value)}
-            className="field-input mt-1 w-full px-3 py-2"
-          />
-        </label>
-        <label className="block text-sm">
-          <span className="text-label text-xs">
-            English title / transliteration
-          </span>
-          <input
-            value={titleEn}
-            onChange={(e) => setTitleEn(e.target.value)}
-            placeholder="e.g. Devan Anbu"
-            className="field-input mt-1 w-full px-3 py-2"
-          />
-        </label>
-        <fieldset className="song-editor-chart-meta rounded-lg border border-[var(--border)] p-3">
-          <legend className="text-label px-1 text-xs font-semibold uppercase tracking-wide">
-            Chart settings
-          </legend>
-          {chordSymbolsKey !== key && (
-            <p className="text-muted mb-3 text-xs leading-relaxed">
-              Chord letters look like they belong in{' '}
-              <strong className="font-mono text-[var(--text)]">{chordSymbolsKey}</strong>
-              , but original key is{' '}
-              <strong className="font-mono text-[var(--text)]">{key}</strong>.
-              Adjust <span className="font-medium">Chord letters written in</span>{' '}
-              if needed, then save to sync.
-            </p>
-          )}
-          <div className="mt-1 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="block text-sm">
-              <span className="text-label text-xs">Language</span>
-              <select
-                value={language}
-                onChange={(e) => setLanguage(e.target.value as SongLanguage)}
-                className="field-input mt-1 w-full px-3 py-2"
-              >
-                <option value="ta">Tamil</option>
-                <option value="en">English</option>
-                <option value="both">Both</option>
-              </select>
-            </label>
-            <label className="block text-sm">
-              <span className="text-label text-xs">Original key</span>
-              <select
-                id="song-original-key"
-                value={key}
-                onChange={(e) => handleOriginalKeyChange(e.target.value)}
-                className="field-input song-editor-original-key mt-1 w-full px-3 py-2 font-mono font-semibold"
-                aria-describedby="song-original-key-hint"
-              >
-                {SONG_CATALOG_KEYS.map((k) => (
-                  <option key={k} value={k}>
-                    {k}
-                  </option>
-                ))}
-              </select>
-              <span
-                id="song-original-key-hint"
-                className="text-muted mt-1 block text-xs leading-relaxed"
-              >
-                Target key for this song (setlists, transpose).
-              </span>
-            </label>
-            <label className="block text-sm">
-              <span className="text-label text-xs">Chord letters written in</span>
-              <select
-                value={chordSymbolsKey}
-                onChange={(e) => {
-                  setSymbolsKeyManual(true)
-                  setChordSymbolsKey(e.target.value)
-                }}
-                className="field-input mt-1 w-full px-3 py-2 font-mono font-semibold"
-              >
-                {SONG_CATALOG_KEYS.map((k) => (
-                  <option key={k} value={k}>
-                    {k}
-                  </option>
-                ))}
-              </select>
-              <span className="text-muted mt-1 block text-xs leading-relaxed">
-                Key the chord symbols on the chart were written for (e.g. F if
-                you still see F, C, Bb after setting original key to E).
-              </span>
-            </label>
-            <label className="block text-sm">
-              <span className="text-label text-xs">Time signature</span>
-              <input
-                value={timeSignature}
-                onChange={(e) => setTimeSignature(e.target.value)}
-                className="field-input mt-1 w-full px-3 py-2"
-                placeholder="4/4"
-              />
-            </label>
-            <label className="block text-sm sm:col-span-2">
-              <span className="text-label text-xs">Chord notation in chart</span>
-              <select
-                value={chordStyle}
-                onChange={(e) =>
-                  setChordStyle(e.target.value as 'number' | 'symbol')
-                }
-                className="field-input mt-1 w-full px-3 py-2"
-              >
-                <option value="symbol">Letter chords (E, D#, B7)</option>
-                <option value="number">Nashville numbers (1, 4, 5)</option>
-              </select>
-            </label>
-          </div>
-        </fieldset>
+        <div className="song-editor-titles">
+          <label className="song-editor-inline-field">
+            <span className="song-editor-inline-field__label">Tamil</span>
+            <input
+              value={titleTa}
+              onChange={(e) => setTitleTa(e.target.value)}
+              className="field-input song-editor-inline-field__input"
+            />
+          </label>
+          <label className="song-editor-inline-field">
+            <span className="song-editor-inline-field__label">English</span>
+            <input
+              value={titleEn}
+              onChange={(e) => setTitleEn(e.target.value)}
+              placeholder="Translit or English"
+              className="field-input song-editor-inline-field__input"
+            />
+          </label>
+        </div>
+
+        <div className="song-editor-meta">
+          <label className="song-editor-meta__item">
+            <span className="sr-only">Language</span>
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as SongLanguage)}
+              className="field-input song-editor-meta__select"
+              aria-label="Language"
+            >
+              <option value="ta">Tamil</option>
+              <option value="en">English</option>
+              <option value="both">Bilingual</option>
+            </select>
+          </label>
+          <label className="song-editor-meta__item">
+            <span className="sr-only">Original key</span>
+            <select
+              id="song-original-key"
+              value={key}
+              onChange={(e) => handleOriginalKeyChange(e.target.value)}
+              className="field-input song-editor-meta__select song-editor-meta__select--key"
+              aria-label="Original key"
+            >
+              {SONG_CATALOG_KEYS.map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="song-editor-meta__item song-editor-meta__item--time">
+            <span className="sr-only">Time signature</span>
+            <input
+              value={timeSignature}
+              onChange={(e) => setTimeSignature(e.target.value)}
+              className="field-input song-editor-meta__select song-editor-meta__input--time"
+              placeholder="4/4"
+              aria-label="Time signature"
+            />
+          </label>
+          <label className="song-editor-meta__item song-editor-meta__item--notation">
+            <span className="sr-only">Chord notation</span>
+            <select
+              value={chordStyle}
+              onChange={(e) =>
+                setChordStyle(e.target.value as 'number' | 'symbol')
+              }
+              className="field-input song-editor-meta__select"
+              aria-label="Chord notation"
+            >
+              <option value="symbol">Letters</option>
+              <option value="number">Nashville</option>
+            </select>
+          </label>
+        </div>
+
+        {(chordSymbolsKey !== key || symbolsKeyManual) && (
+          <label className="song-editor-symbols-key banner banner--info text-sm">
+            <span className="text-label shrink-0 text-xs">Chords in</span>
+            <select
+              value={chordSymbolsKey}
+              onChange={(e) => {
+                setSymbolsKeyManual(true)
+                setChordSymbolsKey(e.target.value)
+              }}
+              className="field-input font-mono text-sm font-semibold"
+              aria-label="Key chord letters are written in"
+            >
+              {SONG_CATALOG_KEYS.map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <SongEditorToolbar
           onImport={applyImport}
           searchQuery={titleEn || titleTa}
         />
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="setlist-key-badge" title="Original chart key">
-            {key}
-          </span>
-        </div>
-
-        <label className="block text-sm">
-          <span className="text-label text-xs">Chords & lyrics</span>
+        <label className="song-editor-chart">
+          <span className="song-editor-chart__label">Chart</span>
           <textarea
             value={chartText}
             onChange={(e) => setChartText(e.target.value)}
             onPaste={handleChartPaste}
-            rows={14}
-            placeholder={`VERSE 1\nE    D#    B7\nஎனக்கேன் இனி பயமே\n\nCHORUS\nA    Bm\n…`}
-            className="field-input song-chart-textarea mt-1 w-full px-3 py-2 font-mono text-sm"
+            rows={12}
+            placeholder={`VERSE\nE    A\nLyric line…`}
+            className="field-input song-chart-textarea song-editor-chart__textarea"
           />
-          <p className="text-muted mt-1.5 text-xs leading-relaxed">
-            One <strong className="font-semibold text-[var(--text)]">chord row</strong>, then a{' '}
-            <strong className="font-semibold text-[var(--text)]">lyric row</strong> — use spaces to
-            line chords up above the words. Section labels (
-            <strong className="font-semibold text-[var(--text)]">VERSE 1</strong>,{' '}
-            <strong className="font-semibold text-[var(--text)]">CHORUS</strong>) on their own
-            line, or <strong className="font-semibold text-[var(--text)]">---</strong> for a dashed
-            section break. No square brackets needed. Pasting from sites like{' '}
-            <strong className="font-semibold text-[var(--text)]">
-              tamilchristiansongs.in
-            </strong>{' '}
-            is auto-fixed when chords were copied inline with Tamil text.
-          </p>
         </label>
 
-        <div className="flex justify-end gap-2">
-          <Link to={onCancelTo} className="btn-secondary px-4 py-2 text-sm">
+        <div className="song-editor-form__actions">
+          <Link to={onCancelTo} className="btn-secondary text-sm">
             Cancel
           </Link>
-          <button type="submit" className="btn-primary px-4 py-2 text-sm">
+          <button type="submit" className="btn-primary text-sm">
             {submitLabel}
           </button>
         </div>

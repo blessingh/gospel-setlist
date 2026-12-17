@@ -1,19 +1,38 @@
-import { useMemo, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { SongFavoriteButton } from '../components/SongFavoriteButton'
+import {
+  IconChecklistSm,
+  IconGlobeSm,
+  IconKeySm,
+  IconPlusSm,
+  IconSearchSm,
+  IconSongsListSm,
+  IconStarSm,
+  IconTrashSm,
+  SongLibraryHeroNotes,
+} from '../components/SongLibraryIcons'
+import {
+  clampSongPage,
+  SONGS_PAGE_SIZE,
+  SongListPagination,
+} from '../components/SongListPagination'
 import { SONG_CATALOG_KEYS } from '../lib/chords/keys'
-import { matchesSongQuery } from '../lib/songs/matchesSongQuery'
+import { ConfirmDangerDialog } from '../components/ConfirmDangerDialog'
+import {
+  matchesSongLanguageFilter,
+  matchesSongQuery,
+} from '../lib/songs/matchesSongQuery'
+import {
+  SONG_DELETE_WARNINGS,
+  songDeleteDescription,
+} from '../lib/songs/songDeleteWarnings'
 import { useAuth } from '../lib/auth/AuthProvider'
 import { isAdmin } from '../lib/auth/roles'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useSetlists } from '../hooks/useSetlists'
 import { useSongs } from '../hooks/useSongs'
 import type { SongFilters, SongLibraryTab } from '../types/song'
-
-const SONG_TABS: { id: SongLibraryTab; label: string }[] = [
-  { id: 'all', label: 'All songs' },
-  { id: 'favorites', label: 'Favorites' },
-]
 
 export function SongLibraryPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -38,13 +57,25 @@ export function SongLibraryPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [bulkDeleting, setBulkDeleting] = useState(false)
   const [bulkMessage, setBulkMessage] = useState<string | null>(null)
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
 
   useDocumentTitle('Song library')
+
+  const favoriteCount = useMemo(
+    () => songs.filter((s) => s.isFavorite).length,
+    [songs],
+  )
+
+  const hasActiveFilters =
+    filters.query.trim() !== '' ||
+    filters.language !== 'all' ||
+    filters.key !== 'all' ||
+    tab === 'favorites'
 
   const filtered = useMemo(() => {
     return songs.filter((song) => {
       if (tab === 'favorites' && !song.isFavorite) return false
-      if (filters.language !== 'all' && song.language !== filters.language) {
+      if (!matchesSongLanguageFilter(song, filters.language)) {
         return false
       }
       if (filters.key !== 'all' && song.originalKey !== filters.key) {
@@ -54,10 +85,55 @@ export function SongLibraryPage() {
     })
   }, [filters, songs, tab])
 
+  const pageParam = Number(searchParams.get('page') ?? '1')
+  const page = clampSongPage(pageParam, filtered.length, SONGS_PAGE_SIZE)
+
+  const paginated = useMemo(() => {
+    const start = (page - 1) * SONGS_PAGE_SIZE
+    return filtered.slice(start, start + SONGS_PAGE_SIZE)
+  }, [filtered, page])
+
+  useEffect(() => {
+    if (pageParam !== page) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          if (page <= 1) next.delete('page')
+          else next.set('page', String(page))
+          return next
+        },
+        { replace: true },
+      )
+    }
+  }, [page, pageParam, setSearchParams])
+
   const filteredIds = useMemo(
     () => filtered.map((s) => s.id),
     [filtered],
   )
+
+  function clearSongListPage() {
+    setSearchParams((prev) => {
+      if (!prev.get('page')) return prev
+      const next = new URLSearchParams(prev)
+      next.delete('page')
+      return next
+    })
+  }
+
+  function setPage(nextPage: number) {
+    const clamped = clampSongPage(nextPage, filtered.length, SONGS_PAGE_SIZE)
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (clamped <= 1) next.delete('page')
+      else next.set('page', String(clamped))
+      return next
+    })
+    document.getElementById('song-library-list')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    })
+  }
 
   const allFilteredSelected =
     filtered.length > 0 && filteredIds.every((id) => selectedIds.has(id))
@@ -91,16 +167,14 @@ export function SongLibraryPage() {
     })
   }
 
+  function requestDeleteSelected() {
+    if (selectedIds.size === 0) return
+    setBulkDeleteOpen(true)
+  }
+
   async function deleteSelected() {
     const ids = [...selectedIds]
     if (ids.length === 0) return
-    if (
-      !window.confirm(
-        `Remove ${ids.length} song${ids.length === 1 ? '' : 's'} from the library? Songs used on setlists may not delete. This cannot be undone.`,
-      )
-    ) {
-      return
-    }
     setBulkDeleting(true)
     setBulkMessage(null)
     try {
@@ -111,6 +185,7 @@ export function SongLibraryPage() {
         return next
       })
       if (failed.length === 0) {
+        setBulkDeleteOpen(false)
         setBulkMessage(
           `Removed ${removed.length} song${removed.length === 1 ? '' : 's'}.`,
         )
@@ -162,74 +237,84 @@ export function SongLibraryPage() {
         </p>
       )}
 
-      <div className="page-banner page-banner--songs">
-        <h1 className="text-2xl font-semibold">Song library</h1>
-        <p className="mt-1 text-sm opacity-90">
-          Search Tamil, English, or transliterated titles.
-        </p>
-      </div>
-
-      {admin && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {selectMode ? (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <label className="flex cursor-pointer items-center gap-2">
-                <input
-                  type="checkbox"
-                  className="size-4 shrink-0"
-                  checked={allFilteredSelected}
-                  ref={(el) => {
-                    if (el) el.indeterminate = someFilteredSelected
-                  }}
-                  onChange={onSelectAllChange}
-                  disabled={filtered.length === 0 || bulkDeleting}
-                  aria-label="Select all songs in this list"
-                />
-                <span className="text-label">
-                  {selectedIds.size > 0
-                    ? `${selectedIds.size} selected`
-                    : 'Select songs'}
-                </span>
-              </label>
-              <button
-                type="button"
-                className="btn-danger px-3 py-1.5 text-sm"
-                disabled={selectedIds.size === 0 || bulkDeleting}
-                onClick={() => void deleteSelected()}
-              >
-                {bulkDeleting ? 'Removing…' : 'Delete selected'}
-              </button>
-              <button
-                type="button"
-                className="btn-secondary px-3 py-1.5 text-sm"
-                disabled={bulkDeleting}
-                onClick={exitSelectMode}
-              >
-                Done
-              </button>
-            </div>
-          ) : (
-            <span />
+      <header className="song-lib-hero page-banner page-banner--songs">
+        <div className="song-lib-hero__main">
+          <h1 className="song-lib-hero__title">Song library</h1>
+          {!loading && (
+            <p className="song-lib-hero__meta" role="status">
+              {songs.length} total
+              {favoriteCount > 0 ? ` · ${favoriteCount} favorites` : ''}
+            </p>
           )}
-          <div className="flex flex-wrap items-center gap-2">
-            {!selectMode && (
-              <button
-                type="button"
-                className="btn-secondary px-4 py-2 text-sm"
-                onClick={() => {
-                  setSelectMode(true)
-                  setBulkMessage(null)
-                }}
-              >
-                Select
-              </button>
-            )}
-            <Link to="/songs/new" className="btn-primary px-4 py-2 text-sm">
-              Add song
-            </Link>
-          </div>
         </div>
-      )}
+        <SongLibraryHeroNotes />
+        {admin && (
+          <div className="song-lib-hero__actions">
+            {selectMode ? (
+              <div className="song-lib-select-actions">
+                <label className="song-lib-select-all">
+                  <input
+                    type="checkbox"
+                    className="size-4 shrink-0"
+                    checked={allFilteredSelected}
+                    ref={(el) => {
+                      if (el) el.indeterminate = someFilteredSelected
+                    }}
+                    onChange={onSelectAllChange}
+                    disabled={filtered.length === 0 || bulkDeleting}
+                    aria-label="Select all songs in this list"
+                  />
+                  <span>
+                    {selectedIds.size > 0
+                      ? `${selectedIds.size} selected`
+                      : 'Select all'}
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  className="btn-danger song-lib-select-delete"
+                  disabled={selectedIds.size === 0 || bulkDeleting}
+                  onClick={requestDeleteSelected}
+                >
+                  <IconTrashSm />
+                  <span>Delete</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  disabled={bulkDeleting}
+                  onClick={exitSelectMode}
+                >
+                  Done
+                </button>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn-secondary song-lib-icon-btn"
+                  title="Select songs"
+                  onClick={() => {
+                    setSelectMode(true)
+                    setBulkMessage(null)
+                  }}
+                >
+                  <IconChecklistSm />
+                  <span className="sr-only">Select</span>
+                </button>
+                <Link
+                  to="/songs/new"
+                  className="btn-primary song-lib-icon-btn"
+                  title="Add song"
+                >
+                  <IconPlusSm />
+                  <span>Add</span>
+                </Link>
+              </>
+            )}
+          </div>
+        )}
+      </header>
 
       {admin && bulkMessage && (
         <p
@@ -240,75 +325,117 @@ export function SongLibraryPage() {
         </p>
       )}
 
-      <div
-        className="tab-strip"
-        role="group"
-        aria-label="Song library filters"
-      >
-        {SONG_TABS.map((t) => (
+      <div className="app-card song-lib-toolbar" role="search">
+        <div
+          className="song-lib-toolbar__tabs"
+          role="group"
+          aria-label="Library view"
+        >
           <button
-            key={t.id}
             type="button"
-            aria-pressed={tab === t.id}
-            className={`tab-chip ${tab === t.id ? 'tab-chip--active' : ''}`}
+            aria-pressed={tab === 'all'}
+            className={`song-lib-tab ${tab === 'all' ? 'song-lib-tab--active' : ''}`}
             onClick={() =>
               setSearchParams((prev) => {
                 const next = new URLSearchParams(prev)
-                if (t.id === 'all') next.delete('tab')
-                else next.set('tab', t.id)
+                next.delete('tab')
+                next.delete('page')
                 return next
               })
             }
           >
-            {t.label}
+            <IconSongsListSm />
+            <span>All</span>
+            {!loading && songs.length > 0 && (
+              <span className="song-lib-tab__count">{songs.length}</span>
+            )}
           </button>
-        ))}
-      </div>
-
-      <div className="app-card grid gap-3 p-4 sm:grid-cols-2">
-        <label className="text-sm sm:col-span-2">
-          <span className="text-label mb-1 block text-xs">Search</span>
-          <input
-            type="search"
-            placeholder="Tamil, English, translit…"
-            value={filters.query}
-            onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
-            className="field-input w-full px-3 py-2"
-          />
-        </label>
-        <label className="text-sm">
-          <span className="text-label mb-1 block text-xs">Language</span>
-          <select
-            value={filters.language}
-            onChange={(e) =>
-              setFilters((f) => ({
-                ...f,
-                language: e.target.value as SongFilters['language'],
-              }))
+          <button
+            type="button"
+            aria-pressed={tab === 'favorites'}
+            aria-label={
+              favoriteCount > 0
+                ? `Favorites, ${favoriteCount} songs`
+                : 'Favorites'
             }
-            className="field-input w-full px-3 py-2"
+            className={`song-lib-tab ${tab === 'favorites' ? 'song-lib-tab--active' : ''}`}
+            onClick={() =>
+              setSearchParams((prev) => {
+                const next = new URLSearchParams(prev)
+                next.set('tab', 'favorites')
+                next.delete('page')
+                return next
+              })
+            }
           >
-            <option value="all">All</option>
-            <option value="ta">Tamil</option>
-            <option value="en">English</option>
-            <option value="both">Both</option>
-          </select>
-        </label>
-        <label className="text-sm">
-          <span className="text-label mb-1 block text-xs">Original key</span>
-          <select
-            value={filters.key}
-            onChange={(e) => setFilters((f) => ({ ...f, key: e.target.value }))}
-            className="field-input w-full px-3 py-2"
-          >
-            <option value="all">All keys</option>
-            {SONG_CATALOG_KEYS.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </select>
-        </label>
+            <IconStarSm filled={tab === 'favorites'} />
+            <span className="sr-only">Favorites</span>
+            {!loading && favoriteCount > 0 && (
+              <span className="song-lib-tab__count" aria-hidden>
+                {favoriteCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        <div className="song-lib-toolbar__filters">
+          <label className="song-lib-search">
+            <IconSearchSm />
+            <input
+              type="search"
+              placeholder="Search titles…"
+              value={filters.query}
+              aria-label="Search songs"
+              onChange={(e) => {
+                setFilters((f) => ({ ...f, query: e.target.value }))
+                clearSongListPage()
+              }}
+            />
+          </label>
+          <label className="song-lib-select" title="Language">
+            <IconGlobeSm />
+            <select
+              value={filters.language}
+              aria-label="Language"
+              onChange={(e) => {
+                setFilters((f) => ({
+                  ...f,
+                  language: e.target.value as SongFilters['language'],
+                }))
+                clearSongListPage()
+              }}
+            >
+              <option value="all">All</option>
+              <option value="ta">Tamil</option>
+              <option value="en">English</option>
+              <option value="both">Bilingual</option>
+            </select>
+          </label>
+          <label className="song-lib-select song-lib-select--key" title="Original key">
+            <IconKeySm />
+            <select
+              value={filters.key}
+              aria-label="Original key"
+              onChange={(e) => {
+                setFilters((f) => ({ ...f, key: e.target.value }))
+                clearSongListPage()
+              }}
+            >
+              <option value="all">Key</option>
+              {SONG_CATALOG_KEYS.map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {hasActiveFilters && !loading && filtered.length !== songs.length && (
+          <p className="song-lib-toolbar__meta">
+            {filtered.length} song{filtered.length === 1 ? '' : 's'} match filters
+          </p>
+        )}
       </div>
 
       <div aria-live="polite" aria-atomic="true">
@@ -325,8 +452,9 @@ export function SongLibraryPage() {
         )}
       </div>
 
+      <div className="song-lib-list-shell" id="song-library-list">
       <ul className="app-list app-divide overflow-hidden">
-        {filtered.map((song) => {
+        {paginated.map((song) => {
           const inSetlist = setlist?.songIds.includes(song.id) ?? false
           return (
             <li key={song.id}>
@@ -395,14 +523,51 @@ export function SongLibraryPage() {
             </li>
           )
         })}
-        {filtered.length === 0 && (
+        {!loading && filtered.length === 0 && (
           <li className="text-label px-4 py-8 text-center text-sm">
             {tab === 'favorites'
               ? 'No favorite songs yet — use the star on any song in All songs.'
-              : 'No songs match your filters.'}
+              : songs.length === 0
+                ? 'No songs in the library yet.'
+                : filters.language === 'both'
+                  ? 'No bilingual songs yet — songs need both Tamil and English titles. Try All or Tamil.'
+                  : 'No songs match your filters.'}
           </li>
         )}
       </ul>
+
+      <SongListPagination
+        variant="foot"
+        page={page}
+        totalItems={filtered.length}
+        onPageChange={setPage}
+      />
+      </div>
+
+      <ConfirmDangerDialog
+        open={bulkDeleteOpen}
+        title={
+          selectedIds.size === 1
+            ? 'Remove song from library?'
+            : `Remove ${selectedIds.size} songs?`
+        }
+        description={songDeleteDescription(
+          [...selectedIds].map((id) => {
+            const s = songs.find((x) => x.id === id)
+            return s?.titleTa ?? s?.titleEn ?? 'Untitled'
+          }),
+          selectedIds.size,
+        )}
+        warnings={[...SONG_DELETE_WARNINGS]}
+        confirmLabel={
+          selectedIds.size === 1 ? 'Remove song' : `Remove ${selectedIds.size} songs`
+        }
+        busy={bulkDeleting}
+        onConfirm={() => void deleteSelected()}
+        onCancel={() => {
+          if (!bulkDeleting) setBulkDeleteOpen(false)
+        }}
+      />
     </div>
   )
 }

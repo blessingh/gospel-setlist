@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ConfirmDangerDialog } from '../components/ConfirmDangerDialog'
+import { IconPencilSm, IconTrashSm } from '../components/SongLibraryIcons'
 import { ChartContentToggle } from '../components/ChartContentToggle'
 import { ChordSheetView } from '../components/ChordSheetView'
 import {
@@ -19,6 +21,10 @@ import { usePreferences } from '../hooks/usePreferences'
 import { SetlistSongNav } from '../components/SetlistSongNav'
 import { useSetlistSongNavigation } from '../hooks/useSetlistSongNavigation'
 import { useSongs } from '../hooks/useSongs'
+import {
+  SONG_DELETE_WARNINGS,
+  songDeleteDescription,
+} from '../lib/songs/songDeleteWarnings'
 
 export function SongPage() {
   const { songId } = useParams()
@@ -32,6 +38,8 @@ export function SongPage() {
   const setlistNav = useSetlistSongNavigation(songId, setlistId, searchParams)
   const song = songId ? getSong(songId) : undefined
   const admin = isAdmin(user)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const displayTitle = song
     ? (song.titleTa ?? song.titleEn ?? 'Untitled')
     : undefined
@@ -72,15 +80,16 @@ export function SongPage() {
   const titleForDisplay = song.titleTa ?? song.titleEn ?? 'Untitled'
   const lettersMode = prefs.notation === 'letter'
 
-  function handleDelete() {
-    if (
-      !window.confirm(
-        `Remove “${titleForDisplay}” from the library? This cannot be undone.`,
-      )
-    ) {
-      return
+  async function confirmRemoveSong() {
+    if (!songId) return
+    setDeleting(true)
+    try {
+      await removeSong(songId)
+      setDeleteOpen(false)
+      navigate('/songs')
+    } catch {
+      setDeleting(false)
     }
-    void removeSong(songId!).then(() => navigate('/songs'))
   }
 
   const setlistShare = setlistNav
@@ -105,7 +114,7 @@ export function SongPage() {
           }}
         />
       )}
-      <div className="app-card p-5">
+      <div className="app-card song-page-head p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h1
@@ -126,7 +135,28 @@ export function SongPage() {
                   : 'Tamil & English'}
             </p>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="song-page-head__tools">
+            {admin && (
+              <>
+                <Link
+                  to={`/songs/${song.id}/edit`}
+                  className="song-page-icon-btn"
+                  title="Edit song"
+                  aria-label="Edit song"
+                >
+                  <IconPencilSm />
+                </Link>
+                <button
+                  type="button"
+                  className="song-page-icon-btn song-page-icon-btn--danger"
+                  title="Remove from library"
+                  aria-label="Remove from library"
+                  onClick={() => setDeleteOpen(true)}
+                >
+                  <IconTrashSm />
+                </button>
+              </>
+            )}
             <ChartContentToggle
               value={contentMode}
               onChange={setContentMode}
@@ -138,48 +168,31 @@ export function SongPage() {
                 toggleSongFavorite(song.id, !song.isFavorite)
               }
             />
-          {lettersMode && (
-            <label className="flex items-center gap-2 text-sm">
-              <span className="text-label text-xs whitespace-nowrap">
-                Transpose to
-              </span>
-              <select
-                value={viewKey}
-                onChange={(e) => {
-                  const next = e.target.value
-                  setViewKey(next)
-                  persistSongViewKey(next)
-                }}
-                className="field-input px-3 py-2"
-                aria-label="Transpose chart to this key"
-              >
-                {CHROMATIC_KEYS.map((k) => (
-                  <option key={k} value={k}>
-                    {k}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+            {lettersMode && (
+              <label className="flex items-center gap-2 text-sm">
+                <span className="text-label text-xs whitespace-nowrap">
+                  Transpose to
+                </span>
+                <select
+                  value={viewKey}
+                  onChange={(e) => {
+                    const next = e.target.value
+                    setViewKey(next)
+                    persistSongViewKey(next)
+                  }}
+                  className="field-input px-3 py-2"
+                  aria-label="Transpose chart to this key"
+                >
+                  {CHROMATIC_KEYS.map((k) => (
+                    <option key={k} value={k}>
+                      {k}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
         </div>
-        {admin && (
-          <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--border)] pt-4">
-            <Link
-              to={`/songs/${song.id}/edit`}
-              className="btn-secondary px-3 py-1.5 text-sm"
-            >
-              Edit
-            </Link>
-            <button
-              type="button"
-              onClick={handleDelete}
-              className="btn-danger px-3 py-1.5 text-sm"
-            >
-              Remove
-            </button>
-          </div>
-        )}
       </div>
 
       <ChordSheetView
@@ -206,6 +219,19 @@ export function SongPage() {
           </Link>
         </div>
       </div>
+
+      <ConfirmDangerDialog
+        open={deleteOpen}
+        title="Remove song from library?"
+        description={songDeleteDescription([titleForDisplay], 1)}
+        warnings={[...SONG_DELETE_WARNINGS]}
+        confirmLabel="Remove song"
+        busy={deleting}
+        onConfirm={() => void confirmRemoveSong()}
+        onCancel={() => {
+          if (!deleting) setDeleteOpen(false)
+        }}
+      />
     </div>
   )
 }

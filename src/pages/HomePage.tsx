@@ -13,6 +13,7 @@ import type { SetlistSummary, SundayServiceSlot } from '../types/setlist'
 import { SUNDAY_SLOT_LABEL } from '../types/setlist'
 import type { Song } from '../types/song'
 import { SetlistPairReferenceShareButton } from '../components/SetlistPairReferenceShareButton'
+import { IconCalendarPlusSm } from '../components/SongLibraryIcons'
 
 function songLineTitle(song: Song | undefined): string {
   if (!song) return ''
@@ -185,7 +186,7 @@ export function HomePage() {
             ? totalSongsThisSunday > 0
               ? `${totalSongsThisSunday} songs planned across both services this Sunday.`
               : 'Your Sunday setlists are ready to fill in.'
-            : 'Create your next Sunday pair to get the team aligned.'}
+            : 'Plan 1st and 2nd service setlists when you’re ready.'}
         </p>
         {!showSkeleton && (
           <p className="home-welcome__stats text-muted text-sm">
@@ -227,13 +228,19 @@ export function HomePage() {
 
       {!showSkeleton && !nextSunday && (
         <div className="app-card home-empty">
-          <h2 className="text-lg font-semibold">No upcoming Sunday pair</h2>
-          <p className="text-muted mt-1 text-sm">
-            Start with two lists — 1st and 2nd service — for your next worship
-            day.
-          </p>
-          <Link to="/setlists/new" className="btn-primary mt-4 inline-flex text-sm">
-            Create Sunday setlists
+          <div className="home-empty__icon" aria-hidden>
+            <IconCalendarPlusSm />
+          </div>
+          <div className="home-empty__copy">
+            <h2 className="home-empty__title">Sunday setlists</h2>
+            <p className="home-empty__lead">
+              One place for{' '}
+              <span className="home-empty__tag">1st service</span> and{' '}
+              <span className="home-empty__tag">2nd service</span>.
+            </p>
+          </div>
+          <Link to="/setlists/new" className="btn-primary home-empty__cta text-sm">
+            Set up Sunday
           </Link>
         </div>
       )}

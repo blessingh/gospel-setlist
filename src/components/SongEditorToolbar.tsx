@@ -55,8 +55,8 @@ export function SongEditorToolbar({ onImport, searchQuery }: SongEditorToolbarPr
   }
 
   return (
-    <div className="song-editor-toolbar space-y-3">
-      <div className="flex flex-wrap gap-2">
+    <div className="song-editor-toolbar">
+      <div className="song-editor-toolbar__chips">
         <Link to="/songs" className="song-action-chip">
           <span className="song-action-chip__icon" aria-hidden>
             📚
@@ -111,22 +111,12 @@ export function SongEditorToolbar({ onImport, searchQuery }: SongEditorToolbarPr
         <img
           src={preview}
           alt="Imported chart reference"
-          className="max-h-32 rounded-lg border border-[var(--border)] object-contain"
+          className="song-editor-toolbar__preview"
         />
       )}
       {error && (
-        <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+        <p className="song-editor-toolbar__error text-sm">{error}</p>
       )}
-      <p className="text-muted text-xs leading-relaxed">
-        Works with projector slides and phone photos, or paste a{' '}
-        <strong className="font-semibold text-[var(--text)]">
-          tamilchristiansongs.in
-        </strong>{' '}
-        chord page URL (<strong className="font-semibold text-[var(--text)]">
-          Import URL
-        </strong>
-        ). Tamil and English titles fill both title fields when present.
-      </p>
       <SongImportUrlDialog
         open={urlImportOpen}
         onClose={() => setUrlImportOpen(false)}
