@@ -2,6 +2,10 @@ import { Chord, ChordProParser, HtmlDivFormatter } from 'chordsheetjs'
 import { parseDisplayLines } from './parseDisplayLines'
 import { transposeLetterChordSymbol } from './chordSpelling'
 import {
+  expandGluedChordsInLine,
+  repairChordToken,
+} from './importChordSpelling'
+import {
   CHORD_TOKEN_IN_LINE_RE,
   normalizeChordSymbolInput,
 } from './chordSymbols'
@@ -109,7 +113,7 @@ function buildDisplaySource(content: string, options: RenderOptions): string {
 }
 
 function transformChordToken(token: string, options: RenderOptions): string {
-  const trimmed = token.trim()
+  const trimmed = repairChordToken(token.trim())
   if (!trimmed) return token
 
   if (options.notation === 'letter') {
@@ -128,8 +132,9 @@ function transformChordToken(token: string, options: RenderOptions): string {
 
 /** Map each chord token in a monospace chord line (space-padded). */
 function transformChordLine(line: string, options: RenderOptions): string {
+  const expanded = expandGluedChordsInLine(line)
   const re = new RegExp(CHORD_TOKEN_IN_LINE_RE.source, 'gi')
-  return line.replace(re, (match) => transformChordToken(match, options))
+  return expanded.replace(re, (match) => transformChordToken(match, options))
 }
 
 export function renderSongHtml(

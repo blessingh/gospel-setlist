@@ -1,46 +1,25 @@
-import { buildChordLineFromSpans } from './chordLineFromSpans.ts'
+import {
+  stripHtmlLyricFragment,
+  stripHtmlToText,
+} from './htmlEntities.ts'
+import { parseAnchoredChordLine } from './parseAnchoredChordLine.ts'
 
 /** Worship headings on the site: `<p><strong>Verse</strong></p>` (not dashed rules). */
 const GODS_MUSIC_SECTION_HEADING =
   /^(intro|outro|verse\s*\d*|chorus|bridge|pre-?chorus|hook|instrumental|tag|ending)(\s*\(\d+x?\))?$/i
 
 const CHORD_SUP_RE =
-  /<sup class="chord"[^>]*>([^<]*)<\/sup>/gi
-
-function decodeHtmlEntities(text: string): string {
-  return text
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-}
-
-function stripTags(html: string): string {
-  return decodeHtmlEntities(html.replace(/<[^>]+>/g, ''))
-}
+  /<sup class="chord"[^>]*>([\s\S]*?)<\/sup>/gi
 
 function parseChordSupParagraphInner(
   inner: string,
 ): { chordLine: string; lyricLine: string } | null {
-  const chords: Array<{ lyricIndex: number; chord: string }> = []
-  let lyric = ''
-  let lastIndex = 0
-  CHORD_SUP_RE.lastIndex = 0
-  let match = CHORD_SUP_RE.exec(inner)
-  while (match) {
-    const textBefore = inner.slice(lastIndex, match.index)
-    lyric += stripTags(textBefore)
-    const chord = match[1]!.trim().replace(/\s+/g, '')
-    if (chord) chords.push({ lyricIndex: lyric.length, chord })
-    lastIndex = match.index + match[0].length
-    match = CHORD_SUP_RE.exec(inner)
-  }
-  lyric += stripTags(inner.slice(lastIndex))
-  const lyricLine = lyric.trim()
-  if (!lyricLine || chords.length === 0) return null
-  const chordLine = buildChordLineFromSpans(chords, lyric)
-  return { chordLine, lyricLine }
+  return parseAnchoredChordLine(
+    inner,
+    CHORD_SUP_RE,
+    (m) => m[1]!,
+    stripHtmlLyricFragment,
+  )
 }
 
 function extractTamilChordsBlock(html: string): string | null {
@@ -69,7 +48,7 @@ function parseGodsMusicChartHtml(blockHtml: string): string {
   for (const p of paragraphs) {
     if (!/class="chords_text"/i.test(p)) {
       const inner = p.replace(/^<p[^>]*>/i, '').replace(/<\/p>$/i, '')
-      const heading = normalizeSectionHeading(stripTags(inner))
+      const heading = normalizeSectionHeading(stripHtmlToText(inner))
       if (heading) out.push(heading)
       continue
     }

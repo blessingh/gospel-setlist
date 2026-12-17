@@ -1,3 +1,4 @@
+import { finalizeImportChart } from './finalizeImportChart.ts'
 import { parseGodsMusicChordPage } from './godsMusicFromHtml.ts'
 import { parseTamilChristianSongsChordPage } from './tamilChristianSongsFromHtml.ts'
 import {
@@ -10,11 +11,15 @@ export function parseChordImportPage(
   sourceUrl: string,
   host: string,
 ) {
-  if (host === 'thegodsmusic.com') {
-    return parseGodsMusicChordPage(html, sourceUrl)
+  const parsed =
+    host === 'thegodsmusic.com'
+      ? parseGodsMusicChordPage(html, sourceUrl)
+      : isWorshipAllDaysHost(host)
+        ? parseWorshipAllDaysChordPage(html, sourceUrl)
+        : parseTamilChristianSongsChordPage(html, sourceUrl)
+
+  return {
+    ...parsed,
+    rawChart: finalizeImportChart(parsed.rawChart),
   }
-  if (isWorshipAllDaysHost(host)) {
-    return parseWorshipAllDaysChordPage(html, sourceUrl)
-  }
-  return parseTamilChristianSongsChordPage(html, sourceUrl)
 }

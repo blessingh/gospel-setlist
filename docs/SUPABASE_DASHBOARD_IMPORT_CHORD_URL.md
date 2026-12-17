@@ -34,6 +34,10 @@ In your local repo, paths are under `test-setlist/supabase/functions/import-chor
 |------------------------------------------|-----------------------------------|
 | `index.ts` | `import-chord-url/index.ts` |
 | `_shared/chordLineFromSpans.ts` | `import-chord-url/_shared/chordLineFromSpans.ts` |
+| `_shared/htmlEntities.ts` | `import-chord-url/_shared/htmlEntities.ts` |
+| `_shared/importChordTokens.ts` | `import-chord-url/_shared/importChordTokens.ts` |
+| `_shared/parseAnchoredChordLine.ts` | `import-chord-url/_shared/parseAnchoredChordLine.ts` |
+| `_shared/finalizeImportChart.ts` | `import-chord-url/_shared/finalizeImportChart.ts` |
 | `_shared/chordImportRouter.ts` | `import-chord-url/_shared/chordImportRouter.ts` |
 | `_shared/allowedImportUrl.ts` | `import-chord-url/_shared/allowedImportUrl.ts` |
 | `_shared/normalizeImportKey.ts` | `import-chord-url/_shared/normalizeImportKey.ts` |

@@ -1,4 +1,6 @@
 import { buildChordLineFromSpans } from './chordLineFromSpans.ts'
+import { stripHtmlToText } from './htmlEntities.ts'
+import { normalizeImportChordCell } from './importChordTokens.ts'
 import { normalizeImportKeyLabel, parseKeyFromHtmlMeta } from './normalizeImportKey.ts'
 
 const WAD_HOSTS = new Set(['worshipalldays.com'])
@@ -32,20 +34,8 @@ export function assertWorshipAllDaysUrl(url: URL): void {
   }
 }
 
-function decodeHtmlEntities(text: string): string {
-  return text
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) =>
-      String.fromCharCode(parseInt(h, 16)),
-    )
-}
-
 function stripTags(html: string): string {
-  return decodeHtmlEntities(html.replace(/<[^>]+>/g, ''))
+  return stripHtmlToText(html)
 }
 
 function isWadMetaLine(text: string): boolean {
@@ -76,7 +66,7 @@ function normalizeSectionLabel(text: string): string | null {
 function parseVerseLineTable(tableHtml: string): { chordLine: string; lyricLine: string } | null {
   const chordCells = [
     ...tableHtml.matchAll(/<td class="chords">([\s\S]*?)<\/td>/gi),
-  ].map((m) => stripTags(m[1]!).replace(/\s+/g, '').trim())
+  ].map((m) => normalizeImportChordCell(m[1]!))
 
   const lyricCells = [
     ...tableHtml.matchAll(/<td class="lyrics">([\s\S]*?)<\/td>/gi),

@@ -1,4 +1,12 @@
-import { buildChordLineFromSpans } from './buildChordLineFromSpans'
+import {
+  buildChordLineFromSpans,
+  reflowSpacedChordLine,
+} from './buildChordLineFromSpans'
+import {
+  expandGluedChordsInLine,
+  normalizeImportChordSpelling,
+} from './importChordSpelling'
+import { lineContainsLyricScript } from './chordSymbols'
 import { isChordLine, isChordToken } from './chordLineDetect'
 import { parsePlainSectionLabel } from './sectionLabels'
 
@@ -46,6 +54,12 @@ export function findEmbeddedChords(line: string): Array<{ index: number; chord: 
 function lineHasEmbeddedChords(line: string): boolean {
   const trimmed = line.trim()
   if (!trimmed || isChordLine(trimmed)) return false
+  if (lineContainsLyricScript(trimmed)) {
+    /* lyrics may embed chord symbols */
+  } else if (trimmed.split(/\s+/).some((t) => isChordToken(t))) {
+    /* chord row from URL import — never split Cm/Fm or /G tokens */
+    return false
+  }
   if (parsePlainSectionLabel(trimmed)) return false
   const spans = findEmbeddedChords(trimmed)
   if (spans.length === 0) return false
@@ -88,7 +102,7 @@ export function splitInlineChordsLine(
   const lyricLine = lyric.trimEnd()
   if (!lyricLine.trim()) return null
 
-  const chordLine = buildChordLineFromSpans(spans, lyric)
+  const chordLine = formatChordRowLine(buildChordLineFromSpans(spans, lyric))
   return { chordLine, lyricLine }
 }
 
@@ -117,8 +131,19 @@ export function pastedChartNeedsNormalize(text: string): boolean {
 /**
  * Turn site paste (often chords glued into Tamil lines) into chord row + lyric row pairs.
  */
+/** Fix leftover HTML entities from URL import before chord/lyric pairing. */
+function decodeChartEntityLeaks(text: string): string {
+  return normalizeImportChordSpelling(text)
+}
+
+function formatChordRowLine(line: string): string {
+  return reflowSpacedChordLine(
+    expandGluedChordsInLine(line),
+  ).replace(/\s+$/, '')
+}
+
 export function normalizePastedChartText(raw: string): string {
-  const lines = raw.replace(/\r\n/g, '\n').split('\n')
+  const lines = decodeChartEntityLeaks(raw).replace(/\r\n/g, '\n').split('\n')
   const out: string[] = []
   let i = 0
 
@@ -142,17 +167,23 @@ export function normalizePastedChartText(raw: string): string {
     if (isChordLine(trimmed) && i + 1 < lines.length) {
       const nextTrimmed = lines[i + 1]!.trim()
       if (nextTrimmed && !isChordLine(nextTrimmed)) {
-        out.push(line.replace(/\s+$/, ''))
+        out.push(formatChordRowLine(line))
         out.push(lines[i + 1]!)
         i += 2
         continue
       }
     }
 
+    if (isChordLine(trimmed)) {
+      out.push(formatChordRowLine(line))
+      i += 1
+      continue
+    }
+
     if (lineHasEmbeddedChords(line)) {
       const pair = splitInlineChordsLine(line)
       if (pair) {
-        out.push(pair.chordLine)
+        out.push(formatChordRowLine(pair.chordLine))
         out.push(pair.lyricLine)
         i += 1
         continue
