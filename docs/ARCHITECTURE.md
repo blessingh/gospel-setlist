@@ -76,7 +76,7 @@ user_setlist_items
 
 - **Frontend**: Cloudflare Pages (or GitLab Pages / Netlify — your reference used Netlify).
 - **Backend**: Supabase cloud free tier; document self-hosted Supabase for churches that outgrow or want air-gapped backup.
-- **Keep-alive**: weekly usage is enough; optional GitHub Action ping during holidays.
+- **Keep-alive**: see [SUPABASE_KEEPALIVE.md](./SUPABASE_KEEPALIVE.md) (GitHub cron every ~3 days or external ping).
 
 ## OSS references worth studying
 

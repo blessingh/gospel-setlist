@@ -1,0 +1,39 @@
+# Prevent Supabase Free plan auto-pause (7-day low DB activity).
+# Runs a real PostgREST SELECT — not just /rest/v1/ or Auth health.
+#
+# Repo secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_URL          https://YOUR_REF.supabase.co
+#   SUPABASE_ANON_KEY     publishable/anon key (same as VITE_SUPABASE_ANON_KEY)
+name: Supabase keep-alive
+
+on:
+  schedule:
+    # 06:00 UTC every 3rd day of the month (1, 4, 7, …) — well inside the 7-day window
+    - cron: '0 6 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: SELECT gs_keepalive_heartbeat (Data API)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_ANON_KEY:-}" ]; then
+            echo 'Add SUPABASE_URL and SUPABASE_ANON_KEY as repository secrets, then re-run.'
+            exit 1
+          fi
+          base="${SUPABASE_URL%/}"
+          body="$(curl -fsS \
+            "${base}/rest/v1/gs_keepalive_heartbeat?select=id&limit=1" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")"
+          echo "Response: ${body}"
+          case "${body}" in
+            *'"id":1'*|*'"id": 1'*) echo 'Keep-alive OK' ;;
+            *) echo 'Unexpected body (is migration 015 applied?)' >&2; exit 1 ;;
+          esac
