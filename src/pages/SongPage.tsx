@@ -12,11 +12,10 @@ import {
 import { SongFavoriteButton } from '../components/SongFavoriteButton'
 import { CHROMATIC_KEYS } from '../lib/chords/keys'
 import { resolveSongChartForDisplay } from '../lib/chords/transposeChartContent'
-import { viewKeyForSong } from '../lib/chords/viewKeyForSong'
 import { useAuth } from '../lib/auth/AuthProvider'
 import { isAdmin } from '../lib/auth/roles'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { useSongViewKey } from '../hooks/useSongViewKey'
+import { useSongTransposeKey } from '../hooks/useSongTransposeKey'
 import { usePreferences } from '../hooks/usePreferences'
 import { SetlistSongNav } from '../components/SetlistSongNav'
 import { useSetlistSongNavigation } from '../hooks/useSetlistSongNavigation'
@@ -31,7 +30,6 @@ export function SongPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { prefs } = usePreferences()
-  const { savedViewKey, persistSongViewKey } = useSongViewKey(songId)
   const { user } = useAuth()
   const { getSong, removeSong, toggleSongFavorite } = useSongs()
   const setlistId = searchParams.get('setlist')
@@ -54,17 +52,14 @@ export function SongPage() {
     )
   }, [song?.chordproContent, song?.originalKey, song?.id])
 
-  const [viewKey, setViewKey] = useState('C')
+  const { viewKey, onViewKeyChange } = useSongTransposeKey(song, songId, chartKey)
   const [contentMode, setContentMode] = useState<ChartContentMode>('chords')
 
   useEffect(() => {
     if (song) {
-      setViewKey(
-        viewKeyForSong(song, searchParams.get('key'), savedViewKey),
-      )
       setContentMode(chartContentModeFromUrlParam(searchParams.get('view')))
     }
-  }, [song?.id, chartKey, searchParams, savedViewKey])
+  }, [song?.id, searchParams])
 
   if (!song) {
     return (
@@ -175,11 +170,7 @@ export function SongPage() {
                 </span>
                 <select
                   value={viewKey}
-                  onChange={(e) => {
-                    const next = e.target.value
-                    setViewKey(next)
-                    persistSongViewKey(next)
-                  }}
+                  onChange={(e) => onViewKeyChange(e.target.value)}
                   className="field-input px-3 py-2"
                   aria-label="Transpose chart to this key"
                 >

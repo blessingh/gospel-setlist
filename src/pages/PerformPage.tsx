@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useStageKeyboard } from '../hooks/useStageKeyboard'
 import { buildStagePerformPath } from '../lib/stage/stageNavigation'
 import { ChordSheetView } from '../components/ChordSheetView'
-import { StageExitIcon } from '../components/StageExitIcon'
+import { StageCloseIcon } from '../components/StageExitIcon'
 import { StageFlankNav } from '../components/StageFlankNav'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
-import { useSongViewKey } from '../hooks/useSongViewKey'
+import { useSongTransposeKey } from '../hooks/useSongTransposeKey'
 import { useSetlistSongNavigation } from '../hooks/useSetlistSongNavigation'
 import { useSongs } from '../hooks/useSongs'
 import { usePreferences } from '../hooks/usePreferences'
@@ -16,7 +16,6 @@ import {
 } from '../lib/chords/chartContentMode'
 import { CHROMATIC_KEYS } from '../lib/chords/keys'
 import { resolveSongChartForDisplay } from '../lib/chords/transposeChartContent'
-import { viewKeyForSong } from '../lib/chords/viewKeyForSong'
 import { setlistDetailPath } from '../lib/setlists/setlistNavigation'
 
 export function PerformPage() {
@@ -27,7 +26,6 @@ export function PerformPage() {
   const setlistId = searchParams.get('setlist')
   const setlistNav = useSetlistSongNavigation(songId, setlistId, searchParams)
   const song = songId ? getSong(songId) : undefined
-  const { savedViewKey, persistSongViewKey } = useSongViewKey(songId)
   const displayTitle = song?.titleTa ?? song?.titleEn ?? 'Song'
 
   useDocumentTitle(song ? `Stage: ${displayTitle}` : undefined)
@@ -40,15 +38,7 @@ export function PerformPage() {
     )
   }, [song?.chordproContent, song?.originalKey, song?.id])
 
-  const [viewKey, setViewKey] = useState('C')
-
-  useEffect(() => {
-    if (song) {
-      setViewKey(
-        viewKeyForSong(song, searchParams.get('key'), savedViewKey),
-      )
-    }
-  }, [song, chartKey, searchParams, savedViewKey])
+  const { viewKey, onViewKeyChange } = useSongTransposeKey(song, songId, chartKey)
 
   const contentMode = useMemo(
     () => chartContentModeFromUrlParam(searchParams.get('view')),
@@ -122,7 +112,7 @@ export function PerformPage() {
           className="perform-bar__exit"
           aria-label="Exit stage"
         >
-          <StageExitIcon />
+          <StageCloseIcon />
         </Link>
         <div className="perform-bar__center min-w-0 flex-1">
           <h1 className="perform-bar__title truncate">{displayTitle}</h1>
@@ -165,11 +155,7 @@ export function PerformPage() {
             <span className="sr-only">Transpose to</span>
             <select
               value={viewKey}
-              onChange={(e) => {
-                const next = e.target.value
-                setViewKey(next)
-                persistSongViewKey(next)
-              }}
+                onChange={(e) => onViewKeyChange(e.target.value)}
               className="perform-bar__transpose-select"
               aria-label="Transpose chart to this key"
             >
@@ -185,8 +171,8 @@ export function PerformPage() {
         )}
       </header>
       <p className="sr-only" aria-live="polite">
-        Stage shortcuts: Escape to exit; Left and Right arrow keys for previous
-        and next song in the setlist.
+        Stage shortcuts: Escape or Close to exit; Left and Right arrow keys for
+        previous and next song in the setlist.
       </p>
       <main
         id="main-content"
