@@ -148,8 +148,8 @@ export function SongPage() {
         />
       )}
       <div className="app-card song-page-head p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
+        <div className="song-page-head__layout">
+          <div className="song-page-head__body">
             <h1
               className="text-xl font-semibold"
               lang={song.titleTa && song.language !== 'en' ? 'ta' : undefined}
@@ -176,7 +176,7 @@ export function SongPage() {
                 <SongKeyLegend
                   keys={resolvedKeys}
                   alwaysShowSetlist
-                  alwaysShowYourKey
+                  alwaysShowYourKey={!lettersMode}
                   setlistControl={
                     canEditSetlistKey && setlistId && songId ? (
                       <SetlistSongKeyEditor

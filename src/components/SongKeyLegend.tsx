@@ -13,6 +13,8 @@ interface SongKeyLegendProps {
   setlistControl?: ReactNode
   /** Show your-key column even when it matches setlist */
   alwaysShowYourKey?: boolean
+  /** Stage bar: hide “Yours” in compact (transpose controls show current key) */
+  omitYourInCompact?: boolean
   className?: string
   dark?: boolean
 }
@@ -24,6 +26,7 @@ export function SongKeyLegend({
   omitSetlist,
   setlistControl,
   alwaysShowYourKey,
+  omitYourInCompact,
   className = '',
   dark,
 }: SongKeyLegendProps) {
@@ -53,7 +56,7 @@ export function SongKeyLegend({
             <span className={valClass}>{keys.setlistKey}</span>
           </>
         )}
-        {showYour && (
+        {showYour && !omitYourInCompact && (
           <>
             <span className={labelClass}> · Yours </span>
             <span className={valClass}>{keys.yourKey}</span>

@@ -1,20 +1,23 @@
 import {
+  filterFavoriteKeysForSongTonality,
   keysTransposeMatch,
-  parseFavoriteTransposeKeys,
 } from '../lib/chords/favoriteTransposeKeys'
 
 interface StageTransposeQuickKeysProps {
   favorites: string[]
+  /** Chart or original key — drives major vs minor shortcut list */
+  songKey: string
   activeKey: string
   onSelect: (key: string) => void
 }
 
 export function StageTransposeQuickKeys({
   favorites,
+  songKey,
   activeKey,
   onSelect,
 }: StageTransposeQuickKeysProps) {
-  const keys = parseFavoriteTransposeKeys(favorites, [])
+  const keys = filterFavoriteKeysForSongTonality(favorites, songKey)
   if (keys.length === 0) return null
 
   return (

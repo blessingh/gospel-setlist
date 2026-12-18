@@ -1,4 +1,4 @@
-import { isSongCatalogKey, normalizeCatalogKey } from './keys'
+import { isMinorKey, isSongCatalogKey, normalizeCatalogKey } from './keys'
 
 export const DEFAULT_FAVORITE_TRANSPOSE_KEYS: readonly string[] = [
   'D',
@@ -36,4 +36,17 @@ export function parseFavoriteTransposeKeys(
 
 export function keysTransposeMatch(a: string, b: string): boolean {
   return normalizeCatalogKey(a) === normalizeCatalogKey(b)
+}
+
+/** Stage shortcuts: major song → major favorites only; minor song → minor only. */
+export function filterFavoriteKeysForSongTonality(
+  favorites: string[],
+  songKey: string,
+): string[] {
+  const parsed = parseFavoriteTransposeKeys(favorites, [])
+  if (!parsed.length) return []
+  const songMinor = isMinorKey(normalizeCatalogKey(songKey || 'C'))
+  return parsed.filter((k) =>
+    songMinor ? isMinorKey(k) : !isMinorKey(k),
+  )
 }

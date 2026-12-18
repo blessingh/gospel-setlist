@@ -11,7 +11,7 @@ import { useSetlistTeamKey } from '../hooks/useSetlistTeamKey'
 import { useSongTransposeKey } from '../hooks/useSongTransposeKey'
 import { useSetlistSongNavigation } from '../hooks/useSetlistSongNavigation'
 import { getStoredSongViewKey } from '../lib/chords/songViewKeyStore'
-import { parseFavoriteTransposeKeys } from '../lib/chords/favoriteTransposeKeys'
+import { filterFavoriteKeysForSongTonality } from '../lib/chords/favoriteTransposeKeys'
 import { resolveYourViewKey } from '../lib/chords/resolveSongKeys'
 import { useSongs } from '../hooks/useSongs'
 import { usePreferences } from '../hooks/usePreferences'
@@ -20,7 +20,7 @@ import {
   songStageQueryString,
 } from '../lib/chords/chartContentMode'
 import { StageTransposeQuickKeys } from '../components/StageTransposeQuickKeys'
-import { TransposeKeySelect } from '../components/TransposeKeySelect'
+import { StageTransposeKeyPicker } from '../components/StageTransposeKeyPicker'
 import { resolveSongChartForDisplay } from '../lib/chords/transposeChartContent'
 import { setlistDetailPath } from '../lib/setlists/setlistNavigation'
 
@@ -66,9 +66,11 @@ export function PerformPage() {
   )
 
   const lettersMode = prefs.notation === 'letter'
+  const tonalityKey = chartKey || song?.originalKey || 'C'
   const hasStageQuickKeys =
     lettersMode &&
-    parseFavoriteTransposeKeys(prefs.favoriteTransposeKeys, []).length > 0
+    filterFavoriteKeysForSongTonality(prefs.favoriteTransposeKeys, tonalityKey)
+      .length > 0
 
   const stageKeyboard = useMemo(() => {
     if (!song) {
@@ -139,9 +141,9 @@ export function PerformPage() {
         </Link>
         <div className="perform-bar__center min-w-0 flex-1">
           <h1 className="perform-bar__title truncate">{displayTitle}</h1>
-          <p className="perform-bar__sub">
+          <div className="perform-bar__meta">
             {setlistNav ? (
-              <>
+              <p className="perform-bar__sub perform-bar__sub--setlist">
                 <Link
                   to={setlistDetailPath(
                     setlistNav.setlistId,
@@ -158,51 +160,53 @@ export function PerformPage() {
                 <span>
                   {setlistNav.index + 1}/{setlistNav.total}
                 </span>
-              </>
+              </p>
             ) : null}
-            {setlistNav ? (
-              <span className="perform-bar__dot" aria-hidden>
-                ·
-              </span>
-            ) : null}
-            {resolvedKeys && inSetlist ? (
-              <SongKeyLegend
-                keys={resolvedKeys}
-                compact
-                dark
-                alwaysShowSetlist
-              />
-            ) : resolvedKeys ? (
-              <SongKeyLegend keys={resolvedKeys} compact dark />
-            ) : (
-              <span>
-                Original key{' '}
-                <span className="font-mono font-semibold text-stone-400">
-                  {song.originalKey}
+            <p className="perform-bar__sub perform-bar__sub--keys">
+              {resolvedKeys && inSetlist ? (
+                <SongKeyLegend
+                  keys={resolvedKeys}
+                  compact
+                  dark
+                  alwaysShowSetlist
+                  omitYourInCompact
+                />
+              ) : resolvedKeys ? (
+                <SongKeyLegend
+                  keys={resolvedKeys}
+                  compact
+                  dark
+                  omitYourInCompact
+                />
+              ) : (
+                <span>
+                  Original key{' '}
+                  <span className="font-mono font-semibold text-stone-400">
+                    {song.originalKey}
+                  </span>
                 </span>
-              </span>
-            )}
-          </p>
+              )}
+            </p>
+          </div>
         </div>
         {lettersMode ? (
           <div className="perform-bar__trailing">
             <StageTransposeQuickKeys
               favorites={prefs.favoriteTransposeKeys}
+              songKey={tonalityKey}
               activeKey={viewKey}
               onSelect={onViewKeyChange}
             />
             {hasStageQuickKeys ? (
               <div className="perform-bar__transpose-sep" aria-hidden />
             ) : null}
-            <label className="perform-bar__transpose">
-              <span className="sr-only">Your key</span>
-              <TransposeKeySelect
+            <div className="perform-bar__transpose perform-bar__transpose--picker">
+              <StageTransposeKeyPicker
                 value={viewKey}
                 onChange={onViewKeyChange}
-                className="perform-bar__transpose-select"
                 aria-label="Transpose chart to this key"
               />
-            </label>
+            </div>
           </div>
         ) : (
           <span className="perform-bar__transpose-placeholder" aria-hidden />

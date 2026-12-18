@@ -38,9 +38,11 @@ export function FavoriteTransposeKeysEditor({
   return (
     <div className="favorite-transpose-keys space-y-3">
       <p className="text-muted text-xs leading-relaxed">
-        One-tap transpose shortcuts in{' '}
+        One-tap shortcuts in{' '}
         <strong className="font-medium text-[var(--text)]">stage mode</strong>{' '}
-        (letter notation). Up to {MAX_FAVORITE_TRANSPOSE_KEYS} keys.
+        (letter notation). Stage shows <strong>major</strong> favorites for major
+        songs and <strong>minor</strong> for minor — up to{' '}
+        {MAX_FAVORITE_TRANSPOSE_KEYS} keys saved.
       </p>
       {keys.length > 0 ? (
         <ul className="favorite-transpose-keys__list flex flex-wrap gap-2">
