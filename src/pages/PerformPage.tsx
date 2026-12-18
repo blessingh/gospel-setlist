@@ -11,7 +11,10 @@ import { useSetlistTeamKey } from '../hooks/useSetlistTeamKey'
 import { useSongTransposeKey } from '../hooks/useSongTransposeKey'
 import { useSetlistSongNavigation } from '../hooks/useSetlistSongNavigation'
 import { getStoredSongViewKey } from '../lib/chords/songViewKeyStore'
-import { filterFavoriteKeysForSongTonality } from '../lib/chords/favoriteTransposeKeys'
+import {
+  STAGE_QUICK_TRANSPOSE_KEY_LIMIT,
+  filterFavoriteKeysForSongTonality,
+} from '../lib/chords/favoriteTransposeKeys'
 import { resolveYourViewKey } from '../lib/chords/resolveSongKeys'
 import { useSongs } from '../hooks/useSongs'
 import { usePreferences } from '../hooks/usePreferences'
@@ -22,8 +25,6 @@ import {
 import { StageTransposeQuickKeys } from '../components/StageTransposeQuickKeys'
 import { StageTransposeKeyPicker } from '../components/StageTransposeKeyPicker'
 import { resolveSongChartForDisplay } from '../lib/chords/transposeChartContent'
-import { setlistDetailPath } from '../lib/setlists/setlistNavigation'
-
 export function PerformPage() {
   const { songId } = useParams()
   const [searchParams] = useSearchParams()
@@ -67,10 +68,15 @@ export function PerformPage() {
 
   const lettersMode = prefs.notation === 'letter'
   const tonalityKey = chartKey || song?.originalKey || 'C'
-  const hasStageQuickKeys =
-    lettersMode &&
-    filterFavoriteKeysForSongTonality(prefs.favoriteTransposeKeys, tonalityKey)
-      .length > 0
+  const stageQuickKeys = useMemo(
+    () =>
+      filterFavoriteKeysForSongTonality(
+        prefs.favoriteTransposeKeys,
+        tonalityKey,
+      ).slice(0, STAGE_QUICK_TRANSPOSE_KEY_LIMIT),
+    [prefs.favoriteTransposeKeys, tonalityKey],
+  )
+  const hasStageQuickKeys = lettersMode && stageQuickKeys.length > 0
 
   const stageKeyboard = useMemo(() => {
     if (!song) {
@@ -139,30 +145,44 @@ export function PerformPage() {
         >
           <StageCloseIcon />
         </Link>
-        <div className="perform-bar__center min-w-0 flex-1">
-          <h1 className="perform-bar__title truncate">{displayTitle}</h1>
-          <div className="perform-bar__meta">
-            {setlistNav ? (
-              <p className="perform-bar__sub perform-bar__sub--setlist">
-                <Link
-                  to={setlistDetailPath(
-                    setlistNav.setlistId,
-                    setlistNav.shareSlug,
-                    setlistNav.shareFlag,
-                  )}
-                  className="perform-bar__setlist-link"
-                >
-                  {setlistNav.setlistTitle}
-                </Link>
-                <span className="perform-bar__dot" aria-hidden>
-                  ·
-                </span>
-                <span>
-                  {setlistNav.index + 1}/{setlistNav.total}
-                </span>
-              </p>
+        <div className="perform-bar__main min-w-0 flex-1">
+          <div className="perform-bar__title-row">
+            <h1 className="perform-bar__title">{displayTitle}</h1>
+            {lettersMode ? (
+              <div className="perform-bar__trailing">
+                <StageTransposeQuickKeys
+                  favorites={prefs.favoriteTransposeKeys}
+                  songKey={tonalityKey}
+                  activeKey={viewKey}
+                  onSelect={onViewKeyChange}
+                />
+                {hasStageQuickKeys ? (
+                  <div className="perform-bar__transpose-sep" aria-hidden />
+                ) : null}
+                <div className="perform-bar__transpose perform-bar__transpose--picker">
+                  <StageTransposeKeyPicker
+                    value={viewKey}
+                    onChange={onViewKeyChange}
+                    aria-label="Transpose chart to this key"
+                  />
+                </div>
+              </div>
             ) : null}
+          </div>
+          <div className="perform-bar__meta">
             <p className="perform-bar__sub perform-bar__sub--keys">
+              {setlistNav ? (
+                <span
+                  className="perform-bar__setlist-pos"
+                  aria-label={`Song ${setlistNav.index + 1} of ${setlistNav.total} in setlist ${setlistNav.setlistTitle}`}
+                >
+                  {setlistNav.index + 1}/{setlistNav.total}
+                  <span className="perform-bar__dot" aria-hidden>
+                    {' '}
+                    ·{' '}
+                  </span>
+                </span>
+              ) : null}
               {resolvedKeys && inSetlist ? (
                 <SongKeyLegend
                   keys={resolvedKeys}
@@ -189,28 +209,6 @@ export function PerformPage() {
             </p>
           </div>
         </div>
-        {lettersMode ? (
-          <div className="perform-bar__trailing">
-            <StageTransposeQuickKeys
-              favorites={prefs.favoriteTransposeKeys}
-              songKey={tonalityKey}
-              activeKey={viewKey}
-              onSelect={onViewKeyChange}
-            />
-            {hasStageQuickKeys ? (
-              <div className="perform-bar__transpose-sep" aria-hidden />
-            ) : null}
-            <div className="perform-bar__transpose perform-bar__transpose--picker">
-              <StageTransposeKeyPicker
-                value={viewKey}
-                onChange={onViewKeyChange}
-                aria-label="Transpose chart to this key"
-              />
-            </div>
-          </div>
-        ) : (
-          <span className="perform-bar__transpose-placeholder" aria-hidden />
-        )}
       </header>
       <p className="sr-only" aria-live="polite">
         Stage shortcuts: Escape or Close to exit; Left and Right arrow keys for

@@ -9,6 +9,9 @@ export const DEFAULT_FAVORITE_TRANSPOSE_KEYS: readonly string[] = [
 
 export const MAX_FAVORITE_TRANSPOSE_KEYS = 8
 
+/** Stage header shows at most this many tonality-matched favorites beside the title. */
+export const STAGE_QUICK_TRANSPOSE_KEY_LIMIT = 2
+
 /** Normalize, dedupe, and cap user favorite transpose keys for stage shortcuts. */
 export function parseFavoriteTransposeKeys(
   raw: unknown,
