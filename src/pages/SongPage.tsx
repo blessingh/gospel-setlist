@@ -147,53 +147,32 @@ export function SongPage() {
           }}
         />
       )}
-      <div className="app-card song-page-head p-4">
-        <div className="song-page-head__layout">
-          <div className="song-page-head__body">
-            <h1
-              className="text-xl font-semibold"
-              lang={song.titleTa && song.language !== 'en' ? 'ta' : undefined}
-            >
-              {titleForDisplay}
-            </h1>
-            <p className="text-muted mt-1 text-sm">
-              {!inSetlist && (
-                <>
-                  Key {song.originalKey}
-                  {' · '}
-                </>
-              )}
-              {song.timeSignature}
-              {' · '}
-              {song.language === 'ta'
-                ? 'Tamil'
-                : song.language === 'en'
-                  ? 'English'
-                  : 'Tamil & English'}
-            </p>
-            {inSetlist && resolvedKeys && (
-              <div className="song-setlist-keys mt-3">
-                <SongKeyLegend
-                  keys={resolvedKeys}
-                  alwaysShowSetlist
-                  alwaysShowYourKey={!lettersMode}
-                  setlistControl={
-                    canEditSetlistKey && setlistId && songId ? (
-                      <SetlistSongKeyEditor
-                        inline
-                        songOriginalKey={song.originalKey}
-                        storedTeamKey={storedSetlistTeamKey}
-                        onSave={(key) =>
-                          updateSetlistSongTeamKey(setlistId, songId, key)
-                        }
-                      />
-                    ) : undefined
-                  }
-                />
-              </div>
+      <div className="app-card song-page-head">
+        <h1
+          className="song-page-head__title"
+          lang={song.titleTa && song.language !== 'en' ? 'ta' : undefined}
+        >
+          {titleForDisplay}
+        </h1>
+
+        <div className="song-page-head__subrow">
+          <p className="song-page-head__meta text-muted text-sm">
+            {!inSetlist && (
+              <>
+                Key {song.originalKey}
+                {' · '}
+              </>
             )}
-          </div>
-          <div className="song-page-head__tools">
+            {song.timeSignature}
+            {' · '}
+            {song.language === 'ta'
+              ? 'Tamil'
+              : song.language === 'en'
+                ? 'English'
+                : 'Tamil & English'}
+          </p>
+
+          <div className="song-page-head__toolbar">
             {canManageCatalog && (
               <Link
                 to={`/songs/${song.id}/edit`}
@@ -221,39 +200,55 @@ export function SongPage() {
             <ChartContentToggle
               value={contentMode}
               onChange={setContentMode}
+              compact
             />
             <SongFavoriteButton
-              size="default"
+              size="compact"
               isFavorite={!!song.isFavorite}
               onToggle={() =>
                 toggleSongFavorite(song.id, !song.isFavorite)
               }
             />
-            <div className="song-page-head__perform flex items-center gap-2">
-              {lettersMode ? (
-                <label className="flex items-center gap-2 text-sm">
-                  <span className="text-label text-xs whitespace-nowrap">
-                    Your key
-                  </span>
-                  <TransposeKeySelect
-                    value={viewKey}
-                    onChange={onViewKeyChange}
-                    className="field-input field-input--compact px-2 py-1"
-                    aria-label="Transpose chart to this key"
-                  />
-                </label>
-              ) : null}
-              <Link
-                to={stagePath}
-                className="song-page-icon-btn song-page-icon-btn--stage"
-                title="Open stage mode"
-                aria-label="Open stage mode"
-              >
-                <IconStageMode />
-              </Link>
-            </div>
+            {lettersMode ? (
+              <TransposeKeySelect
+                value={viewKey}
+                onChange={onViewKeyChange}
+                className="song-page-key-select field-input field-input--compact"
+                aria-label="Your key — transpose chart"
+              />
+            ) : null}
+            <Link
+              to={stagePath}
+              className="song-page-icon-btn song-page-icon-btn--stage"
+              title="Open stage mode"
+              aria-label="Open stage mode"
+            >
+              <IconStageMode />
+            </Link>
           </div>
         </div>
+
+        {inSetlist && resolvedKeys && (
+          <div className="song-setlist-keys song-page-head__keys">
+            <SongKeyLegend
+              keys={resolvedKeys}
+              alwaysShowSetlist
+              alwaysShowYourKey={!lettersMode}
+              setlistControl={
+                canEditSetlistKey && setlistId && songId ? (
+                  <SetlistSongKeyEditor
+                    inline
+                    songOriginalKey={song.originalKey}
+                    storedTeamKey={storedSetlistTeamKey}
+                    onSave={(key) =>
+                      updateSetlistSongTeamKey(setlistId, songId, key)
+                    }
+                  />
+                ) : undefined
+              }
+            />
+          </div>
+        )}
       </div>
 
       <ChordSheetView
