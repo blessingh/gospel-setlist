@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
+import { FavoriteTransposeKeysEditor } from '../components/FavoriteTransposeKeysEditor'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { usePreferences } from '../hooks/usePreferences'
+import { parseFavoriteTransposeKeys } from '../lib/chords/favoriteTransposeKeys'
 import { useUserOrganizations } from '../hooks/useUserOrganizations'
 import { useAuth } from '../lib/auth/AuthProvider'
 import {
   isTeamSharedLogin,
   TEAM_LOGIN_EMAIL_DOMAIN,
 } from '../lib/auth/loginUsername'
-import { isAdmin } from '../lib/auth/roles'
+import { isAppAdmin } from '../lib/auth/roles'
 
 function signInLabel(user: {
   email: string
@@ -24,6 +27,7 @@ function signInLabel(user: {
 
 export function AccountPage() {
   const { user, supabaseReady, updateDisplayName, changePassword } = useAuth()
+  const { prefs, update: updatePrefs } = usePreferences()
   const { memberships, activeOrgId } = useUserOrganizations()
 
   const [displayName, setDisplayName] = useState('')
@@ -130,6 +134,26 @@ export function AccountPage() {
             </dd>
           </div>
         </dl>
+      </div>
+
+      <div className="app-card space-y-3 p-5">
+        <h2 className="text-sm font-semibold">Stage transpose shortcuts</h2>
+        <FavoriteTransposeKeysEditor
+          value={prefs.favoriteTransposeKeys}
+          disabled={user.isDemo}
+          onChange={(favoriteTransposeKeys) =>
+            updatePrefs({
+              favoriteTransposeKeys: parseFavoriteTransposeKeys(
+                favoriteTransposeKeys,
+              ),
+            })
+          }
+        />
+        {user.isDemo && (
+          <p className="text-muted text-xs">
+            Sign in with a cloud account to sync shortcuts across devices.
+          </p>
+        )}
       </div>
 
       {canEditProfile && (
@@ -248,7 +272,7 @@ export function AccountPage() {
         </form>
       )}
 
-      {isAdmin(user) && (
+      {isAppAdmin(user) && (
         <p className="text-muted px-0.5 text-xs">
           Admins manage team logins under{' '}
           <Link to="/admin/users" className="underline">

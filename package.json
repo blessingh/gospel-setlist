@@ -11,6 +11,7 @@
     "seed:db": "npx tsx scripts/seed-database.ts",
     "promote:admin": "npx tsx scripts/promote-self-admin.ts",
     "deploy:import-chord-url": "bash scripts/deploy-import-chord-url.sh",
+    "deploy:admin-users": "bash scripts/deploy-admin-users.sh",
     "deploy:supabase-fn": "bash scripts/deploy-supabase-function.sh"
   },
   "dependencies": {

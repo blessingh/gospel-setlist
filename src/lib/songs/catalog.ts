@@ -12,6 +12,13 @@ export interface SongInput {
   chordproContent: string
 }
 
+function randomSlugSuffix(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().slice(0, 6)
+  }
+  return Math.random().toString(36).slice(2, 8)
+}
+
 export function slugifySongId(title: string): string {
   const base =
     title
@@ -20,7 +27,7 @@ export function slugifySongId(title: string): string {
       .replace(/[^\w\s-]/g, '')
       .replace(/\s+/g, '-')
       .slice(0, 40) || 'song'
-  return `${base}-${crypto.randomUUID().slice(0, 6)}`
+  return `${base}-${randomSlugSuffix()}`
 }
 
 export function inputToSong(input: SongInput, id?: string): Song {

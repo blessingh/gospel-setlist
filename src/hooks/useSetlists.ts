@@ -14,7 +14,8 @@ import {
   upsertSetlistInCatalog,
 } from '../lib/cache/setlistCatalogMemory'
 import { useAuth } from '../lib/auth/AuthProvider'
-import { isAdmin, isViewer } from '../lib/auth/roles'
+import { canManageOrgCatalog, isViewer } from '../lib/auth/roles'
+import { useUserOrganizations } from './useUserOrganizations'
 import type {
   CreateSetlistInput,
   UpdateSetlistInput,
@@ -32,10 +33,13 @@ import {
   updateSetlistShareInDb,
   updateSetlistSongNoteInDb,
   updateSetlistSongSectionInDb,
+  updateSetlistSongTeamKeyInDb,
 } from '../lib/supabase/setlistsApi'
 
 export function useSetlists() {
   const { user, supabaseReady, loading: authLoading } = useAuth()
+  const { memberships, activeOrgId } = useUserOrganizations()
+  const activeMembership = memberships.find((m) => m.id === activeOrgId)
   const snapshot = useSyncExternalStore(
     subscribeSetlistCatalog,
     getSetlistCatalogSnapshot,
@@ -211,10 +215,10 @@ export function useSetlists() {
         return list?.scope === 'personal'
       }
       if (isViewer(user)) return false
-      if (isAdmin(user)) return true
+      if (canManageOrgCatalog(user, activeMembership)) return true
       return user.role === 'musician' && isUserOwned(id)
     },
-    [isUserOwned, setlists, user],
+    [activeMembership, isUserOwned, setlists, user],
   )
 
   const toggleSetlistFavorite = useCallback(
@@ -381,6 +385,39 @@ export function useSetlists() {
     [canEditSetlist, supabaseReady, user],
   )
 
+  const updateSetlistSongTeamKey = useCallback(
+    async (setlistId: string, songId: string, teamKey: string) => {
+      if (!canEditSetlist(setlistId)) {
+        throw new Error('You cannot edit this setlist')
+      }
+      const previous = findSetlistInCatalog(setlistId)
+      const trimmed = teamKey.trim()
+      if (previous) {
+        const songTeamKeys = { ...previous.songTeamKeys }
+        if (trimmed) songTeamKeys[songId] = trimmed
+        else delete songTeamKeys[songId]
+        updateSetlistInCatalog(setlistId, { songTeamKeys })
+      }
+      if (!supabaseReady || !user || user.isDemo) return
+      try {
+        const updated = await updateSetlistSongTeamKeyInDb(
+          setlistId,
+          songId,
+          trimmed || null,
+          user.id,
+        )
+        upsertSetlistInCatalog({
+          ...updated,
+          isFavorite: previous?.isFavorite ?? updated.isFavorite,
+        })
+      } catch (e) {
+        if (previous) upsertSetlistInCatalog(previous)
+        throw e
+      }
+    },
+    [canEditSetlist, supabaseReady, user],
+  )
+
   const updateSetlist = useCallback(
     async (setlistId: string, input: UpdateSetlistInput) => {
       if (!canEditSetlist(setlistId)) {
@@ -432,6 +469,7 @@ export function useSetlists() {
     updateSetlist,
     updateSetlistSongNote,
     updateSetlistSongSection,
+    updateSetlistSongTeamKey,
     reorderSetlist,
     toggleSetlistFavorite,
     isUserOwned,

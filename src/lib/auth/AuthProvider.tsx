@@ -63,6 +63,7 @@ function roleFromMetadata(user: User): UserRole {
     (user.app_metadata?.role as string | undefined) ??
     (user.user_metadata?.role as string | undefined)
   if (meta === 'admin') return 'admin'
+  if (meta === 'church_admin' || meta === 'leader') return 'church_admin'
   if (meta === 'viewer') return 'viewer'
   return 'musician'
 }
@@ -115,10 +116,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (settings?.display_name) {
           authUser = { ...authUser, displayName: settings.display_name }
         }
-        const settingsRole = worshipRoleFromSettings(settings)
-        if (settingsRole) {
-          authUser = { ...authUser, role: settingsRole }
-        }
+        const settingsRole = worshipRoleFromSettings(settings) ?? 'musician'
+        authUser = { ...authUser, role: settingsRole }
         const loginUsername = settings?.login_username?.trim()
         if (loginUsername) {
           authUser = { ...authUser, loginUsername }

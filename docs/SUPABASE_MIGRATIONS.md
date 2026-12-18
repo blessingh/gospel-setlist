@@ -36,3 +36,10 @@ Or paste the file in **Dashboard → SQL Editor**.
 3. Run `npx supabase db push --remote=gkjwgoxxkcuqbxfegrgq` to apply only migrations not yet marked applied.
 
 If unsure, prefer **SQL Editor / `db query -f`** for new changes instead of repairing history.
+
+## Recent one-off migrations
+
+| File | Purpose |
+|------|---------|
+| `015_keepalive_heartbeat.sql` | Free-plan keep-alive table |
+| `016_church_admin_role.sql` | `church_admin` worship role; catalog delete = app `admin` only |

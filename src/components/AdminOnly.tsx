@@ -1,6 +1,6 @@
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth/AuthProvider'
-import { isAdmin } from '../lib/auth/roles'
+import { isAppAdmin } from '../lib/auth/roles'
 
 export function AdminOnly({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth()
@@ -17,7 +17,7 @@ export function AdminOnly({ children }: { children: React.ReactNode }) {
     return <Navigate to="/login" replace />
   }
 
-  if (!isAdmin(user)) {
+  if (!isAppAdmin(user)) {
     return <Navigate to="/" replace />
   }
 

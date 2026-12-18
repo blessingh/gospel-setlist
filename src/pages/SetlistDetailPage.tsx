@@ -118,6 +118,7 @@ export function SetlistDetailPage() {
       setlistId: setlist.id,
       songIds: setlist.songIds,
       setlistTitle: setlist.title,
+      songTeamKeys: setlist.songTeamKeys,
     })
   }, [setlist?.id, setlist?.songIds, setlist?.title])
 
@@ -237,6 +238,8 @@ export function SetlistDetailPage() {
                 : undefined
             }
             onShareReference={() => setReferenceShareOpen(true)}
+            shareSlug={shareSlug}
+            shareView={isSharedView}
           />
         </div>
 
@@ -272,6 +275,7 @@ export function SetlistDetailPage() {
         songs={songs}
         songNotes={setlist.songNotes ?? {}}
         songSections={setlist.songSections ?? {}}
+        songTeamKeys={setlist.songTeamKeys ?? {}}
         setlistSongQuery={setlistSongQuery}
         draggable={!!canEdit}
         onReorder={(ids) => reorderSetlist(setlist.id, ids)}

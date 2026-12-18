@@ -1,6 +1,6 @@
 import type { AuthUser } from '../auth/AuthProvider'
 import { sampleSetlists } from '../../data/sampleSetlists'
-import { isAdmin } from '../auth/roles'
+import { isAppAdmin } from '../auth/roles'
 import {
   fetchSetlistsFromDb,
   seedSetlistsIfEmpty,
@@ -80,7 +80,7 @@ export async function loadSetlistCatalog(options: {
         }
       }
 
-      if (isAdmin(user)) {
+      if (isAppAdmin(user)) {
         const { seedSongsIfEmpty } = await import('../supabase/songsApi')
         await seedSongsIfEmpty()
       }

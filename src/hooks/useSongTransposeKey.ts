@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { normalizeCatalogKey } from '../lib/chords/keys'
 import { getStoredSongViewKey } from '../lib/chords/songViewKeyStore'
+import { resolveSetlistTeamKey } from '../lib/chords/resolveSongKeys'
 import { viewKeyForSong } from '../lib/chords/viewKeyForSong'
 import type { Song } from '../types/song'
 import { useSongViewKey } from './useSongViewKey'
@@ -14,6 +15,10 @@ export function useSongTransposeKey(
   song: Song | undefined,
   songId: string | undefined,
   chartKey: string,
+  options?: {
+    setlistTeamKey?: string | null
+    inSetlistContext?: boolean
+  },
 ) {
   const [searchParams, setSearchParams] = useSearchParams()
   const { persistSongViewKey } = useSongViewKey(songId)
@@ -24,21 +29,36 @@ export function useSongTransposeKey(
   useEffect(() => {
     if (!song) return
     const saved = songId ? getStoredSongViewKey(songId) : null
-    setViewKey(viewKeyForSong(song, urlKey, saved))
-  }, [song, songId, chartKey, urlKey])
+    setViewKey(
+      viewKeyForSong(song, urlKey, saved, {
+        setlistTeamKey: options?.setlistTeamKey,
+        inSetlistContext: options?.inSetlistContext,
+      }),
+    )
+  }, [
+    song,
+    songId,
+    chartKey,
+    urlKey,
+    options?.setlistTeamKey,
+    options?.inSetlistContext,
+  ])
 
   const onViewKeyChange = useCallback(
     (next: string) => {
       const normalized = normalizeCatalogKey(next)
       setViewKey(normalized)
       if (songId) persistSongViewKey(normalized)
-      const original = normalizeCatalogKey(
-        chartKey || song?.originalKey || 'C',
-      )
+      const baseline = options?.inSetlistContext
+        ? resolveSetlistTeamKey(
+            options?.setlistTeamKey,
+            normalizeCatalogKey(song?.originalKey || chartKey),
+          )
+        : normalizeCatalogKey(chartKey || song?.originalKey || 'C')
       setSearchParams(
         (prev) => {
           const params = new URLSearchParams(prev)
-          if (normalized === original) {
+          if (normalized === baseline) {
             params.delete('key')
           } else {
             params.set('key', normalized)
@@ -52,6 +72,8 @@ export function useSongTransposeKey(
       chartKey,
       persistSongViewKey,
       setSearchParams,
+      options?.inSetlistContext,
+      options?.setlistTeamKey,
       song?.originalKey,
       songId,
     ],

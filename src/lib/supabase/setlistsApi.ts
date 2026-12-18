@@ -41,7 +41,7 @@ async function fetchSetlistSongDataForSetlists(
 
   const { data: items, error } = await supabase
     .from('gs_setlist_items')
-    .select('setlist_id, position, song_id, notes, section')
+    .select('setlist_id, position, song_id, notes, section, team_key')
     .in('setlist_id', setlistIds)
     .order('position')
 
@@ -67,17 +67,20 @@ async function fetchSetlistSongDataForSetlists(
       songIds: [],
       songNotes: {},
       songSections: {},
+      songTeamKeys: {},
     }
     bucket.songIds.push(slug)
     bucket.songNotes[slug] = row.notes?.trim() ?? ''
     bucket.songSections[slug] = normalizeSetlistSongSection(row.section)
+    const teamKey = row.team_key?.trim() ?? ''
+    if (teamKey) bucket.songTeamKeys[slug] = teamKey
     bySetlist.set(row.setlist_id, bucket)
   }
   return bySetlist
 }
 
 function emptySetlistSongs(): SetlistSongsPayload {
-  return { songIds: [], songNotes: {}, songSections: {} }
+  return { songIds: [], songNotes: {}, songSections: {}, songTeamKeys: {} }
 }
 
 async function fetchOrganizationMeta(
@@ -298,7 +301,7 @@ export async function createSetlistInDb(
 
   return dbSetlistToApp(
     data as DbSetlistRow,
-    { songIds, songNotes: {}, songSections: {} },
+    { songIds, songNotes: {}, songSections: {}, songTeamKeys: {} },
     false,
   )
 }
@@ -575,6 +578,7 @@ export async function reorderSetlistSongsInDb(
       songIds: orderedSongSlugs.filter((slug) => slugMap.has(slug)),
       songNotes: {},
       songSections: {},
+      songTeamKeys: {},
     },
     favorites.has(setlistUuid),
   )
@@ -665,6 +669,49 @@ export async function updateSetlistSongNoteInDb(
   )
 }
 
+export async function updateSetlistSongTeamKeyInDb(
+  appSetlistId: string,
+  songSlug: string,
+  teamKey: string | null,
+  userId: string,
+): Promise<SetlistSummary> {
+  if (!supabase) throw new Error('Not connected')
+  const setlistUuid = await setlistUuidByAppId(appSetlistId)
+  if (!setlistUuid) throw new Error('Setlist not found')
+
+  const orgId = await getSetlistOrganizationId(setlistUuid)
+  const slugMap = await resolveSongUuidsBySlugs(orgId, [songSlug])
+  const songUuid = slugMap.get(songSlug)
+  if (!songUuid) throw new Error('Song not found')
+
+  const trimmed = teamKey?.trim() ?? ''
+  const { error } = await supabase
+    .from('gs_setlist_items')
+    .update({ team_key: trimmed ? trimmed : null })
+    .eq('setlist_id', setlistUuid)
+    .eq('song_id', songUuid)
+
+  if (error) throw new Error(error.message)
+
+  const { data: row, error: fetchErr } = await supabase
+    .from('gs_setlists')
+    .select(
+      'id, organization_id, title, service_date, notes, is_shared, owner_user_id, kind, sunday_slot, share_enabled, scope, legacy_id, share_slug',
+    )
+    .eq('id', setlistUuid)
+    .single()
+
+  if (fetchErr || !row) throw new Error(fetchErr?.message ?? 'Reload failed')
+
+  const favorites = await fetchFavoriteSetlistIds(userId)
+  const songData = await fetchSetlistSongDataForSetlists([setlistUuid])
+  return dbSetlistToApp(
+    row as DbSetlistRow,
+    songData.get(setlistUuid) ?? emptySetlistSongs(),
+    favorites.has(setlistUuid),
+  )
+}
+
 export async function deleteSetlistInDb(appSetlistId: string): Promise<void> {
   if (!supabase) throw new Error('Not connected')
   const setlistUuid = await setlistUuidByAppId(appSetlistId)
@@ -721,6 +768,7 @@ type SharedSetlistRpcRow = {
     song_ids: string[]
     song_notes?: Record<string, string> | null
     song_sections?: Record<string, string> | null
+    song_team_keys?: Record<string, string> | null
   }
   songs: {
     id: string
@@ -765,6 +813,7 @@ export async function fetchSharedSetlistFromDb(
     songCount: songIds.length,
     songIds,
     songNotes: row.setlist.song_notes ?? {},
+    songTeamKeys: row.setlist.song_team_keys ?? {},
     songSections: Object.fromEntries(
       Object.entries(row.setlist.song_sections ?? {}).map(([id, sec]) => [
         id,

@@ -9,6 +9,8 @@ import {
 } from '../lib/setlists/sections'
 import { SetlistSectionIcon } from './SetlistSectionIcon'
 import { SetlistSectionMenu } from './SetlistSectionMenu'
+import { normalizeCatalogKey } from '../lib/chords/keys'
+import { resolveSetlistTeamKey } from '../lib/chords/resolveSongKeys'
 import type { Song } from '../types/song'
 
 type SetlistSong = Song & { position: number }
@@ -43,6 +45,7 @@ interface SetlistSongListProps {
   songs: SetlistSong[]
   songNotes: Record<string, string>
   songSections?: Record<string, SetlistSongSection>
+  songTeamKeys?: Record<string, string>
   /** `setlist=…` (+ share params) appended to song links */
   setlistSongQuery?: string
   draggable: boolean
@@ -67,6 +70,7 @@ interface SetlistSongRowItemProps {
   canRemove: boolean
   canEditNotes: boolean
   canEditSection: boolean
+  teamKeyValue: string
   sectionValue: SetlistSongSection
   noteValue: string
   removingId: string | null
@@ -80,6 +84,8 @@ interface SetlistSongRowItemProps {
   onDragEnd: () => void
   onDragOver: (e: React.DragEvent) => void
   onDrop: (e: React.DragEvent) => void
+  onMoveBy: (delta: -1 | 1) => void
+  songCount: number
   onRemoving: (songId: string) => void
   onRemoved: () => void
   setlistSongQuery?: string
@@ -96,6 +102,7 @@ function SetlistSongRowItem({
   canRemove,
   canEditNotes,
   canEditSection,
+  teamKeyValue,
   sectionValue,
   noteValue,
   removingId,
@@ -106,6 +113,8 @@ function SetlistSongRowItem({
   onDragEnd,
   onDragOver,
   onDrop,
+  onMoveBy,
+  songCount,
   onRemoving,
   onRemoved,
   setlistSongQuery,
@@ -121,6 +130,10 @@ function SetlistSongRowItem({
   const draftTrimmed = draft.trim()
   const noteDisabled = busy || savingNote
   const [sectionSaving, setSectionSaving] = useState(false)
+  const setlistDisplayKey = resolveSetlistTeamKey(
+    teamKeyValue,
+    normalizeCatalogKey(song.originalKey || 'C'),
+  )
 
   useEffect(() => {
     setDraft(noteValue)
@@ -170,6 +183,28 @@ function SetlistSongRowItem({
             aria-hidden
           >
             ⠿
+          </span>
+        )}
+        {draggable && (
+          <span className="setlist-reorder-mobile" aria-hidden={busy}>
+            <button
+              type="button"
+              className="setlist-reorder-mobile__btn"
+              disabled={busy || globalIndex <= 0}
+              aria-label={`Move ${songLabel} up`}
+              onClick={() => onMoveBy(-1)}
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              className="setlist-reorder-mobile__btn"
+              disabled={busy || globalIndex >= songCount - 1}
+              aria-label={`Move ${songLabel} down`}
+              onClick={() => onMoveBy(1)}
+            >
+              ↓
+            </button>
           </span>
         )}
         <span className="setlist-index setlist-song-row__index" aria-hidden>
@@ -251,8 +286,11 @@ function SetlistSongRowItem({
                 <IconAddSongNote />
               </button>
             )}
-            <span className="setlist-key-badge" title="Chart key">
-              {song.originalKey}
+            <span
+              className="setlist-key-badge"
+              title={`Setlist key (original ${song.originalKey})`}
+            >
+              {setlistDisplayKey}
             </span>
             {canRemove && onRemove && (
               <button
@@ -280,6 +318,7 @@ export function SetlistSongList({
   songs,
   songNotes,
   songSections = {},
+  songTeamKeys = {},
   draggable,
   onReorder,
   onRemove,
@@ -309,6 +348,12 @@ export function SetlistSongList({
     } finally {
       setSaving(false)
     }
+  }
+
+  async function moveSong(globalIndex: number, delta: -1 | 1) {
+    const toIndex = globalIndex + delta
+    if (toIndex < 0 || toIndex >= songs.length) return
+    await persistOrder(moveInArray(songs, globalIndex, toIndex))
   }
 
   async function finishDrop(toIndex: number) {
@@ -347,7 +392,8 @@ export function SetlistSongList({
       </div>
       {draggable && (
         <p id={SETLIST_REORDER_HINT_ID} className="sr-only">
-          Drag a song row by the handle to change the order.
+          Drag a song by the handle on desktop, or use the up and down buttons on
+          each row on mobile, to change the order.
           {canRemove ? ' Use Remove to take a song off this setlist only.' : ''}
         </p>
       )}
@@ -395,6 +441,7 @@ export function SetlistSongList({
                     canRemove={canRemove}
                     canEditNotes={canEditNotes}
                     canEditSection={canEditSection}
+                    teamKeyValue={songTeamKeys[song.id] ?? ''}
                     sectionValue={sectionValue}
                     noteValue={songNotes[song.id] ?? ''}
                     removingId={removingId}
@@ -418,6 +465,8 @@ export function SetlistSongList({
                       e.preventDefault()
                       void finishDrop(globalIndex)
                     }}
+                    onMoveBy={(delta) => void moveSong(globalIndex, delta)}
+                    songCount={songs.length}
                     onRemoving={setRemovingId}
                     onRemoved={() => setRemovingId(null)}
                     setlistSongQuery={setlistSongQuery}

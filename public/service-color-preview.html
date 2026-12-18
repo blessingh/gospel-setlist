@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>2nd service color options — Gospel Setlist</title>
+    <style>
+      :root {
+        --surface: #fafaf9;
+        --text: #1c1917;
+        --muted: #78716c;
+        --border: #e7e5e4;
+        --teal-border: #0d9488;
+        --teal-label: #0f766e;
+        --teal-wash: rgb(13 148 136 / 0.1);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 1.25rem;
+        font-family:
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        background: #f5f5f4;
+        color: var(--text);
+        line-height: 1.4;
+      }
+      h1 {
+        font-size: 1.15rem;
+        font-weight: 600;
+        margin: 0 0 0.35rem;
+      }
+      .lead {
+        margin: 0 0 1.25rem;
+        font-size: 0.9rem;
+        color: var(--muted);
+        max-width: 42rem;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1rem;
+      }
+      .option {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        padding: 0.85rem;
+      }
+      .option__name {
+        margin: 0 0 0.15rem;
+        font-size: 0.95rem;
+        font-weight: 600;
+      }
+      .option__hex {
+        margin: 0 0 0.65rem;
+        font-size: 0.75rem;
+        font-family: ui-monospace, monospace;
+        color: var(--muted);
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+      }
+      .slot {
+        border-radius: 0.65rem;
+        border: 1px solid var(--border);
+        padding: 0.55rem 0.5rem 0.5rem;
+        min-height: 6.5rem;
+      }
+      .slot--first {
+        border-left: 4px solid var(--teal-border);
+        background: linear-gradient(
+          155deg,
+          var(--teal-wash) 0%,
+          var(--surface) 50%
+        );
+      }
+      .slot__label {
+        margin: 0;
+        font-size: 0.58rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .slot--first .slot__label {
+        color: var(--teal-label);
+      }
+      .slot__count {
+        margin: 0.35rem 0 0;
+        font-size: 1.35rem;
+        font-weight: 800;
+        line-height: 1;
+      }
+      .slot__count span {
+        font-size: 0.65rem;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .slot__hint {
+        margin: 0.45rem 0 0;
+        font-size: 0.68rem;
+        font-weight: 500;
+      }
+      .slot--first .slot__hint {
+        color: var(--teal-label);
+      }
+      .pick {
+        margin-top: 1.25rem;
+        padding: 0.85rem 1rem;
+        background: #fff;
+        border: 1px dashed #d6d3d1;
+        border-radius: 0.5rem;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+      code {
+        font-size: 0.8em;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>2nd service accent — pick one</h1>
+    <p class="lead">
+      <strong>1st service</strong> stays teal (<code>#0d9488</code>) on every
+      option. Compare pairs as they would appear on Home and the share image.
+      Tell your agent: <strong>“Use option 3”</strong> (or Ocean, Indigo, etc.).
+    </p>
+
+    <div class="grid" id="options"></div>
+
+    <p class="pick">
+      Open this file in a browser:
+      <code>test-setlist/public/service-color-preview.html</code>
+      — or run <code>npm run dev</code> and visit
+      <code>/service-color-preview.html</code>
+    </p>
+
+    <script>
+      const OPTIONS = [
+        {
+          id: 1,
+          name: 'Ocean blue',
+          hex: '#0284c7',
+          label: '#0369a1',
+          wash: 'rgb(2 132 199 / 0.1)',
+        },
+        {
+          id: 2,
+          name: 'Indigo',
+          hex: '#4f46e5',
+          label: '#4338ca',
+          wash: 'rgb(79 70 229 / 0.09)',
+        },
+        {
+          id: 3,
+          name: 'Violet',
+          hex: '#7c3aed',
+          label: '#6d28d9',
+          wash: 'rgb(124 58 237 / 0.09)',
+        },
+        {
+          id: 4,
+          name: 'Amber',
+          hex: '#d97706',
+          label: '#b45309',
+          wash: 'rgb(217 119 6 / 0.1)',
+        },
+        {
+          id: 5,
+          name: 'Slate',
+          hex: '#64748b',
+          label: '#475569',
+          wash: 'rgb(100 116 139 / 0.12)',
+        },
+        {
+          id: 6,
+          name: 'Plum',
+          hex: '#9333ea',
+          label: '#7e22ce',
+          wash: 'rgb(147 51 234 / 0.09)',
+        },
+      ]
+
+      const root = document.getElementById('options')
+      for (const opt of OPTIONS) {
+        const el = document.createElement('article')
+        el.className = 'option'
+        el.innerHTML = `
+          <p class="option__name">Option ${opt.id} — ${opt.name}</p>
+          <p class="option__hex">2nd accent ${opt.hex} · label ${opt.label}</p>
+          <div class="pair">
+            <div class="slot slot--first">
+              <p class="slot__label">1st service</p>
+              <p class="slot__count">3 <span>songs</span></p>
+              <p class="slot__hint">Open setlist →</p>
+            </div>
+            <div class="slot slot--second" style="
+              border-left: 4px solid ${opt.hex};
+              background: linear-gradient(155deg, ${opt.wash} 0%, var(--surface) 50%);
+            ">
+              <p class="slot__label" style="color:${opt.label}">2nd service</p>
+              <p class="slot__count">1 <span>song</span></p>
+              <p class="slot__hint" style="color:${opt.hex}">Open setlist →</p>
+            </div>
+          </div>
+        `
+        root.appendChild(el)
+      }
+    </script>
+  </body>
+</html>

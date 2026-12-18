@@ -85,10 +85,11 @@ export function buildSetlistReferenceModel(
       for (const song of items) {
         counter += 1
         const note = setlist.songNotes?.[song.id]?.trim()
+        const teamKey = setlist.songTeamKeys?.[song.id]?.trim()
         rows.push({
           index: counter,
           title: songDisplayTitle(song, titleLanguage),
-          key: song.originalKey || '—',
+          key: teamKey || song.originalKey || '—',
           note: note || undefined,
         })
       }

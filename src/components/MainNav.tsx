@@ -1,16 +1,16 @@
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../lib/auth/AuthProvider'
-import { isAdmin } from '../lib/auth/roles'
+import { isAppAdmin } from '../lib/auth/roles'
 
 export function MainNav() {
   const { user } = useAuth()
-  const admin = isAdmin(user)
+  const appAdmin = isAppAdmin(user)
 
   const links = [
     { to: '/', label: 'Home', end: true },
     { to: '/songs', label: 'Songs', end: false },
     { to: '/setlists', label: 'Setlists', end: false },
-    ...(admin
+    ...(appAdmin
       ? [
           { to: '/admin/users', label: 'Users', end: false as const },
           { to: '/admin/churches', label: 'Churches', end: false as const },

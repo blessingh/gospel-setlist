@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import type { Song } from '../types/song'
 import { duplicateSongLabel } from '../lib/songs/findDuplicateSong'
@@ -30,13 +31,16 @@ export function DuplicateSongDialog({
   useEffect(() => {
     const el = dialogRef.current
     if (!el) return
-    if (open && !el.open) el.showModal()
+    if (open && !el.open) {
+      el.showModal()
+      el.scrollIntoView?.({ block: 'center' })
+    }
     if (!open && el.open) el.close()
   }, [open])
 
   const label = existing ? duplicateSongLabel(existing) : ''
 
-  return (
+  const dialog = (
     <dialog
       ref={dialogRef}
       className="duplicate-song-dialog"
@@ -104,4 +108,7 @@ export function DuplicateSongDialog({
       </div>
     </dialog>
   )
+
+  if (typeof document === 'undefined') return dialog
+  return createPortal(dialog, document.body)
 }

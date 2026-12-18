@@ -177,6 +177,7 @@ export function worshipRoleToMemberRole(
   role: UserRole,
 ): OrganizationMembership['memberRole'] {
   if (role === 'admin') return 'admin'
+  if (role === 'church_admin') return 'leader'
   if (role === 'viewer') return 'viewer'
   return 'musician'
 }

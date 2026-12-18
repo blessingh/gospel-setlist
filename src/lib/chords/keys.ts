@@ -34,6 +34,28 @@ export const SONG_CATALOG_KEYS = [
   'Bbm',
 ] as const
 
+/** Minor keys for transpose / setlist key dropdowns (paired with {@link CHROMATIC_KEYS}). */
+export const MINOR_CATALOG_KEYS = [
+  'Am',
+  'Bm',
+  'Cm',
+  'C#m',
+  'Dm',
+  'Em',
+  'Ebm',
+  'Fm',
+  'F#m',
+  'Gm',
+  'G#m',
+  'Abm',
+  'Bbm',
+] as const
+
+export function isSongCatalogKey(value: string): boolean {
+  const normalized = normalizeCatalogKey(value)
+  return (SONG_CATALOG_KEYS as readonly string[]).includes(normalized)
+}
+
 const ROOT_ALIASES: Record<string, ChromaticKey> = {
   Db: 'C#',
   'C#': 'C#',
@@ -138,8 +160,14 @@ export function viewKeyFromUrlParam(
   chartKey: string,
   userPreferredKey?: string | null,
 ): string {
-  if (param?.trim() && isTransposeUiKey(param.trim())) return param.trim()
+  const p = param?.trim()
+  if (p) {
+    if (isSongCatalogKey(p)) return normalizeCatalogKey(p)
+    if (isTransposeUiKey(p)) return displayTransposeKey(chartKey, p)
+  }
   if (userPreferredKey?.trim()) {
+    const u = userPreferredKey.trim()
+    if (isSongCatalogKey(u)) return normalizeCatalogKey(u)
     return displayTransposeKey(chartKey, userPreferredKey)
   }
   return normalizeCatalogKey(chartKey || 'C')

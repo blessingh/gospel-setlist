@@ -21,7 +21,8 @@ import {
 import { PRIMARY_ORG_SLUG } from '../lib/supabase/org'
 
 const ROLES: { value: UserRole; label: string }[] = [
-  { value: 'admin', label: 'Admin' },
+  { value: 'admin', label: 'Administrator' },
+  { value: 'church_admin', label: 'Church admin' },
   { value: 'musician', label: 'Musician' },
   { value: 'viewer', label: 'Viewer' },
 ]
@@ -29,7 +30,11 @@ const ROLES: { value: UserRole; label: string }[] = [
 const PASSWORD_PLACEHOLDER = 'Min 6 characters (e.g. Welcome123!)'
 
 function normalizeRole(role: ManagedUser['role']): UserRole {
-  return role === 'leader' ? 'admin' : role
+  if (role === 'leader') return 'church_admin'
+  if (role === 'admin') return 'admin'
+  if (role === 'church_admin') return 'church_admin'
+  if (role === 'viewer') return 'viewer'
+  return 'musician'
 }
 
 function roleBadgeClass(role: UserRole): string {

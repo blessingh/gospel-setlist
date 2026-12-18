@@ -6,7 +6,7 @@ const cors = {
     'authorization, x-client-info, apikey, content-type',
 }
 
-type WorshipRole = 'admin' | 'leader' | 'musician' | 'viewer'
+type WorshipRole = 'admin' | 'church_admin' | 'leader' | 'musician' | 'viewer'
 type MemberRole = 'admin' | 'leader' | 'musician' | 'viewer'
 
 function json(body: unknown, status = 200) {
@@ -61,11 +61,27 @@ async function assertCallerIsAdmin(
     .maybeSingle()
 
   const role = settings?.worship_role as string | undefined
-  if (role !== 'admin' && role !== 'leader') {
+  if (role !== 'admin') {
     throw new Error('Forbidden')
   }
 
-  return { user, adminClient }
+  return { user, adminClient, callerRole: role as WorshipRole }
+}
+
+function normalizeWorshipRole(role: string): WorshipRole {
+  if (role === 'leader') return 'church_admin'
+  return role as WorshipRole
+}
+
+function assertValidWorshipRole(role: string): WorshipRole {
+  const allowed = new Set(['admin', 'church_admin', 'musician', 'viewer', 'leader'])
+  if (!allowed.has(role)) throw new Error('Invalid role')
+  const normalized = normalizeWorshipRole(role)
+  if (normalized === 'church_admin' || normalized === 'musician' || normalized === 'viewer') {
+    return normalized
+  }
+  if (normalized === 'admin') return 'admin'
+  throw new Error('Invalid role')
 }
 
 async function syncUserOrganizations(
@@ -226,7 +242,9 @@ Deno.serve(async (req) => {
             (row?.display_name as string | undefined) ??
             (u.user_metadata?.display_name as string | undefined) ??
             '',
-          role: (row?.worship_role as WorshipRole | undefined) ?? 'musician',
+          role: normalizeWorshipRole(
+            (row?.worship_role as string | undefined) ?? 'musician',
+          ),
           loginUsername: (row?.login_username as string | undefined) ?? '',
           organizations: orgsByUser.get(u.id) ?? [],
           createdAt: u.created_at,
@@ -240,7 +258,7 @@ Deno.serve(async (req) => {
       let email = String(body.email ?? '').trim().toLowerCase()
       const password = String(body.password ?? '')
       const displayName = String(body.displayName ?? '').trim()
-      const role = (body.role as WorshipRole) ?? 'musician'
+      const role = assertValidWorshipRole(String(body.role ?? 'musician'))
       const loginUsername = normalizeLoginUsername(
         String(body.loginUsername ?? ''),
       )
@@ -287,7 +305,11 @@ Deno.serve(async (req) => {
         adminClient,
         data.user.id,
         organizationIds,
-        role === 'admin' ? 'admin' : 'musician',
+        role === 'admin'
+          ? 'admin'
+          : role === 'church_admin'
+            ? 'leader'
+            : 'musician',
       )
 
       return json({
@@ -303,8 +325,8 @@ Deno.serve(async (req) => {
 
     if (action === 'updateRole') {
       const userId = String(body.userId ?? '')
-      const role = body.role as WorshipRole
-      if (!userId || !role) throw new Error('userId and role required')
+      const role = assertValidWorshipRole(String(body.role ?? ''))
+      if (!userId) throw new Error('userId and role required')
 
       const { error } = await adminClient.from('gs_user_settings').upsert({
         user_id: userId,

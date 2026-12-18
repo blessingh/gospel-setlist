@@ -143,7 +143,7 @@ export function SetlistReferenceShareDialog({
             Share song list
           </h2>
           <p className="setlist-ref-dialog__hint text-muted text-sm">
-            Colorful image for WhatsApp, or plain text — choose Tamil or English
+            Shareable image for WhatsApp, or plain text — choose Tamil or English
             titles and keys only.
           </p>
         </header>

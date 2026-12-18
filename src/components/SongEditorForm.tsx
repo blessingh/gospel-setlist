@@ -24,17 +24,36 @@ import {
 import { ensureChartSectionRules } from '../lib/chords/sectionLabels'
 import { DuplicateSongDialog } from './DuplicateSongDialog'
 import type { SongInput } from '../lib/songs/catalog'
-import { findDuplicateSong } from '../lib/songs/findDuplicateSong'
+import {
+  duplicateSongLabel,
+  findDuplicateSong,
+} from '../lib/songs/findDuplicateSong'
 import type { Song, SongLanguage } from '../types/song'
 
 interface SongEditorFormProps {
   initial?: Song
   catalog?: Song[]
   submitLabel: string
-  onSubmit: (input: SongInput) => void
+  onSubmit: (input: SongInput) => void | Promise<void>
   /** Replace the duplicate library entry instead of creating another song. */
-  onOverwriteExisting?: (existingId: string, input: SongInput) => void
+  onOverwriteExisting?: (existingId: string, input: SongInput) => void | Promise<void>
   onCancelTo: string
+}
+
+function friendlySaveErrorMessage(message: string): string {
+  if (message.includes('row-level security')) {
+    return 'You do not have permission to save songs for this church. Ask an admin to grant you leader or admin access for this organization.'
+  }
+  if (message.includes('Sign in to add songs')) {
+    return 'Sign in with your worship team account to save songs.'
+  }
+  if (
+    message.includes('duplicate key') ||
+    message.includes('gs_songs_org_slug_idx')
+  ) {
+    return 'Could not save — try again or use “Add as new copy” if a duplicate title was detected.'
+  }
+  return message
 }
 
 const defaultChartText = `INTRO
@@ -55,6 +74,9 @@ export function SongEditorForm({
   const [duplicateOpen, setDuplicateOpen] = useState(false)
   const [duplicateMatch, setDuplicateMatch] = useState<Song | null>(null)
   const [pendingInput, setPendingInput] = useState<SongInput | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [duplicateNotice, setDuplicateNotice] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
   const [titleTa, setTitleTa] = useState(initial?.titleTa ?? '')
   const [titleEn, setTitleEn] = useState(initial?.titleEn ?? '')
   const [language, setLanguage] = useState<SongLanguage>(
@@ -184,34 +206,81 @@ export function SongEditorForm({
     }
   }
 
-  function submitInput(input: SongInput) {
-    onSubmit(input)
-    setPendingInput(null)
-    setDuplicateMatch(null)
-    setDuplicateOpen(false)
+  async function submitInput(input: SongInput) {
+    setSaveError(null)
+    setSaving(true)
+    try {
+      await onSubmit(input)
+      setPendingInput(null)
+      setDuplicateMatch(null)
+      setDuplicateOpen(false)
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Could not save song'
+      setSaveError(friendlySaveErrorMessage(message))
+    } finally {
+      setSaving(false)
+    }
   }
 
-  function handleSave(e: React.FormEvent) {
+  async function submitOverwrite(existingId: string, input: SongInput) {
+    if (!onOverwriteExisting) return
+    setSaveError(null)
+    setSaving(true)
+    try {
+      await onOverwriteExisting(existingId, input)
+      setPendingInput(null)
+      setDuplicateMatch(null)
+      setDuplicateOpen(false)
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Could not save song'
+      setSaveError(friendlySaveErrorMessage(message))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleSave(e: React.FormEvent) {
     e.preventDefault()
+    setSaveError(null)
     const input = buildSongInput()
-    if (!input) return
+    if (!input) {
+      setSaveError('Add at least a Tamil or English title.')
+      return
+    }
 
     const existing = findDuplicateSong(catalog, input, initial?.id)
     if (existing) {
+      setSaveError(null)
+      setDuplicateNotice(
+        `“${duplicateSongLabel(existing)}” is already in the library. Use the dialog to overwrite, add a copy, or cancel.`,
+      )
       setPendingInput(input)
       setDuplicateMatch(existing)
       setDuplicateOpen(true)
       return
     }
-    submitInput(input)
+    setDuplicateNotice(null)
+    await submitInput(input)
   }
 
   return (
     <div className="space-y-4">
       <form
         className="song-editor-form app-card"
-        onSubmit={handleSave}
+        onSubmit={(e) => void handleSave(e)}
       >
+        {saveError ? (
+          <p className="banner banner--error text-sm" role="alert">
+            {saveError}
+          </p>
+        ) : null}
+        {duplicateNotice && duplicateOpen ? (
+          <p className="banner banner--info text-sm" role="status">
+            {duplicateNotice}
+          </p>
+        ) : null}
         <div className="song-editor-titles">
           <label className="song-editor-inline-field">
             <span className="song-editor-inline-field__label">Tamil</span>
@@ -330,8 +399,8 @@ export function SongEditorForm({
           <Link to={onCancelTo} className="btn-secondary text-sm">
             Cancel
           </Link>
-          <button type="submit" className="btn-primary text-sm">
-            {submitLabel}
+          <button type="submit" className="btn-primary text-sm" disabled={saving}>
+            {saving ? 'Saving…' : submitLabel}
           </button>
         </div>
       </form>
@@ -350,18 +419,17 @@ export function SongEditorForm({
         allowAddCopy={!initial}
         onCancel={() => {
           setDuplicateOpen(false)
+          setDuplicateNotice(null)
           setPendingInput(null)
         }}
         onViewExisting={() => setDuplicateOpen(false)}
+        busy={saving}
         onOverwrite={() => {
           if (!pendingInput || !duplicateMatch || !onOverwriteExisting) return
-          onOverwriteExisting(duplicateMatch.id, pendingInput)
-          setPendingInput(null)
-          setDuplicateMatch(null)
-          setDuplicateOpen(false)
+          void submitOverwrite(duplicateMatch.id, pendingInput)
         }}
         onAddAnyway={() => {
-          if (pendingInput) submitInput(pendingInput)
+          if (pendingInput) void submitInput(pendingInput)
         }}
       />
     </div>

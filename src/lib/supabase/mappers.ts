@@ -44,12 +44,14 @@ export interface DbSetlistItemRow {
   position: number
   notes?: string | null
   section?: string | null
+  team_key?: string | null
 }
 
 export type SetlistSongsPayload = {
   songIds: string[]
   songNotes: Record<string, string>
   songSections: Record<string, SetlistSongSection>
+  songTeamKeys: Record<string, string>
 }
 
 export function dbSongToApp(row: DbSongRow, isFavorite = false): Song {
@@ -97,6 +99,7 @@ export function dbSetlistToApp(
   const songIds = Array.isArray(songs) ? songs : songs.songIds
   const songNotes = Array.isArray(songs) ? {} : songs.songNotes
   const songSections = Array.isArray(songs) ? {} : songs.songSections
+  const songTeamKeys = Array.isArray(songs) ? {} : songs.songTeamKeys
   return {
     id,
     title: row.title,
@@ -110,6 +113,7 @@ export function dbSetlistToApp(
     songIds,
     songNotes,
     songSections,
+    songTeamKeys,
     shareSlug: row.share_slug ?? undefined,
     shareEnabled: row.share_enabled,
     ownerUserId: row.owner_user_id ?? undefined,

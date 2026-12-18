@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { AdminOnly } from '../components/AdminOnly'
+import { CatalogAdminOnly } from '../components/CatalogAdminOnly'
 import { SongEditorForm } from '../components/SongEditorForm'
 import { useSongs } from '../hooks/useSongs'
 
@@ -10,7 +10,7 @@ export function EditSongPage() {
   const song = songId ? getSong(songId) : undefined
 
   return (
-    <AdminOnly>
+    <CatalogAdminOnly>
       {loading && !song ? (
         <p className="text-muted text-sm">Loading…</p>
       ) : !song ? (
@@ -29,19 +29,17 @@ export function EditSongPage() {
             catalog={songs}
             submitLabel="Save changes"
             onCancelTo={`/songs/${song.id}`}
-            onSubmit={(input) => {
-              void editSong(song.id, input).then(() =>
-                navigate(`/songs/${song.id}`),
-              )
+            onSubmit={async (input) => {
+              await editSong(song.id, input)
+              navigate(`/songs/${song.id}`)
             }}
-            onOverwriteExisting={(existingId, input) => {
-              void editSong(existingId, input).then(() =>
-                navigate(`/songs/${existingId}`),
-              )
+            onOverwriteExisting={async (existingId, input) => {
+              await editSong(existingId, input)
+              navigate(`/songs/${existingId}`)
             }}
           />
         </div>
       )}
-    </AdminOnly>
+    </CatalogAdminOnly>
   )
 }

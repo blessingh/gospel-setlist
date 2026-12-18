@@ -1,5 +1,5 @@
 import type { AuthUser } from '../auth/AuthProvider'
-import { isAdmin } from '../auth/roles'
+import { isAppAdmin } from '../auth/roles'
 import { demoCatalogSongs } from '../songs/catalog'
 import {
   fetchSongsFromDb,
@@ -89,7 +89,7 @@ export async function loadSongCatalog(options: {
         }
       }
 
-      if (isAdmin(user)) {
+      if (isAppAdmin(user)) {
         await seedSongsIfEmpty()
       }
       const fresh = await fetchSongsFromDb(user.id)

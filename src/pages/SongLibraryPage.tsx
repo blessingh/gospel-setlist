@@ -28,8 +28,7 @@ import {
   SONG_DELETE_WARNINGS,
   songDeleteDescription,
 } from '../lib/songs/songDeleteWarnings'
-import { useAuth } from '../lib/auth/AuthProvider'
-import { isAdmin } from '../lib/auth/roles'
+import { useCatalogPermissions } from '../hooks/useCatalogPermissions'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useSetlists } from '../hooks/useSetlists'
 import { useSongs } from '../hooks/useSongs'
@@ -40,7 +39,7 @@ export function SongLibraryPage() {
   const tab = (searchParams.get('tab') as SongLibraryTab) || 'all'
   const setlistId = searchParams.get('setlistId')
   const fromSetlist = searchParams.get('from') === 'setlist' && setlistId
-  const { user } = useAuth()
+  const { canManageCatalog, canDeleteFromCatalog } = useCatalogPermissions()
   const { songs, loading, error, toggleSongFavorite, removeSongs } =
     useSongs()
   const { setlists, addSongToSetlist, canEditSetlist } = useSetlists()
@@ -48,7 +47,8 @@ export function SongLibraryPage() {
   const canAddToSetlist =
     fromSetlist && setlist && canEditSetlist(setlist.id)
   const [addingId, setAddingId] = useState<string | null>(null)
-  const admin = isAdmin(user)
+  const canEditCatalog = canManageCatalog
+  const canBulkDelete = canDeleteFromCatalog
   const [filters, setFilters] = useState<SongFilters>({
     query: '',
     language: 'all',
@@ -249,9 +249,9 @@ export function SongLibraryPage() {
           )}
         </div>
         <SongLibraryHeroNotes />
-        {admin && (
+        {(canEditCatalog || canBulkDelete) && (
           <div className="song-lib-hero__actions">
-            {selectMode ? (
+            {selectMode && canBulkDelete ? (
               <div className="song-lib-select-actions">
                 <label className="song-lib-select-all">
                   <input
@@ -291,33 +291,37 @@ export function SongLibraryPage() {
               </div>
             ) : (
               <>
-                <button
-                  type="button"
-                  className="btn-secondary song-lib-icon-btn"
-                  title="Select songs"
-                  onClick={() => {
-                    setSelectMode(true)
-                    setBulkMessage(null)
-                  }}
-                >
-                  <IconChecklistSm />
-                  <span className="sr-only">Select</span>
-                </button>
-                <Link
-                  to="/songs/new"
-                  className="btn-primary song-lib-icon-btn"
-                  title="Add song"
-                >
-                  <IconPlusSm />
-                  <span>Add</span>
-                </Link>
+                {canBulkDelete && (
+                  <button
+                    type="button"
+                    className="btn-secondary song-lib-icon-btn"
+                    title="Select songs"
+                    onClick={() => {
+                      setSelectMode(true)
+                      setBulkMessage(null)
+                    }}
+                  >
+                    <IconChecklistSm />
+                    <span className="sr-only">Select</span>
+                  </button>
+                )}
+                {canEditCatalog && (
+                  <Link
+                    to="/songs/new"
+                    className="btn-primary song-lib-icon-btn"
+                    title="Add song"
+                  >
+                    <IconPlusSm />
+                    <span>Add</span>
+                  </Link>
+                )}
               </>
             )}
           </div>
         )}
       </header>
 
-      {admin && bulkMessage && (
+      {canBulkDelete && bulkMessage && (
         <p
           className="banner banner--info text-sm"
           role="status"
@@ -458,7 +462,7 @@ export function SongLibraryPage() {
           return (
             <li key={song.id}>
               <div className="flex items-stretch gap-2">
-                {admin && selectMode && (
+                {canBulkDelete && selectMode && (
                   <label className="flex cursor-pointer items-center pl-3">
                     <input
                       type="checkbox"
@@ -475,7 +479,7 @@ export function SongLibraryPage() {
                   to={`/songs/${song.id}`}
                   className="song-list-row min-w-0 flex-1 px-4 py-3 transition"
                   onClick={
-                    admin && selectMode
+                    canBulkDelete && selectMode
                       ? (e) => {
                           e.preventDefault()
                           toggleSongSelected(song.id)

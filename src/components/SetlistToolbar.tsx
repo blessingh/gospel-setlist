@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { firstSetlistStagePath } from '../lib/stage/startSetlistStage'
 import {
   SETLIST_ADD_PANEL_ID,
   SETLIST_DETAILS_PANEL_ID,
@@ -17,6 +18,7 @@ import {
   IconShareOut,
   IconSongLibrary,
   IconSongListReference,
+  IconStageMode,
 } from './SetlistToolbarIcons'
 
 interface SetlistToolbarProps {
@@ -31,6 +33,8 @@ interface SetlistToolbarProps {
   isFavorite?: boolean
   onToggleFavorite?: () => void | Promise<void>
   onShareReference?: () => void
+  shareSlug?: string
+  shareView?: boolean
 }
 
 export function SetlistToolbar({
@@ -45,6 +49,8 @@ export function SetlistToolbar({
   isFavorite,
   onToggleFavorite,
   onShareReference,
+  shareSlug,
+  shareView,
 }: SetlistToolbarProps) {
   const [copyStatus, setCopyStatus] = useState<'idle' | 'ok' | 'fail'>('idle')
   const canShare =
@@ -86,6 +92,12 @@ export function SetlistToolbar({
 
   const copyCaption =
     copyStatus === 'ok' ? 'Copied' : copyStatus === 'fail' ? 'Failed' : 'Copy'
+
+  const stagePath = firstSetlistStagePath(setlist, {
+    setlistId,
+    shareSlug,
+    shareFlag: Boolean(shareView && !shareSlug),
+  })
 
   const copyLiveMessage =
     copyStatus === 'ok'
@@ -166,6 +178,18 @@ export function SetlistToolbar({
           onClick={onShareReference}
         >
           <IconSongListReference />
+        </SetlistActionButton>
+      )}
+
+      {stagePath && (
+        <SetlistActionButton
+          iconOnly
+          variant="stage"
+          caption="Stage"
+          tooltip="Open stage mode for this setlist (first song)"
+          to={stagePath}
+        >
+          <IconStageMode />
         </SetlistActionButton>
       )}
 

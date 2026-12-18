@@ -6,15 +6,21 @@ import { ChordSheetView } from '../components/ChordSheetView'
 import { StageCloseIcon } from '../components/StageExitIcon'
 import { StageFlankNav } from '../components/StageFlankNav'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { SongKeyLegend } from '../components/SongKeyLegend'
+import { useSetlistTeamKey } from '../hooks/useSetlistTeamKey'
 import { useSongTransposeKey } from '../hooks/useSongTransposeKey'
 import { useSetlistSongNavigation } from '../hooks/useSetlistSongNavigation'
+import { getStoredSongViewKey } from '../lib/chords/songViewKeyStore'
+import { parseFavoriteTransposeKeys } from '../lib/chords/favoriteTransposeKeys'
+import { resolveYourViewKey } from '../lib/chords/resolveSongKeys'
 import { useSongs } from '../hooks/useSongs'
 import { usePreferences } from '../hooks/usePreferences'
 import {
   chartContentModeFromUrlParam,
   songStageQueryString,
 } from '../lib/chords/chartContentMode'
-import { CHROMATIC_KEYS } from '../lib/chords/keys'
+import { StageTransposeQuickKeys } from '../components/StageTransposeQuickKeys'
+import { TransposeKeySelect } from '../components/TransposeKeySelect'
 import { resolveSongChartForDisplay } from '../lib/chords/transposeChartContent'
 import { setlistDetailPath } from '../lib/setlists/setlistNavigation'
 
@@ -38,7 +44,21 @@ export function PerformPage() {
     )
   }, [song?.chordproContent, song?.originalKey, song?.id])
 
-  const { viewKey, onViewKeyChange } = useSongTransposeKey(song, songId, chartKey)
+  const inSetlist = Boolean(setlistId)
+  const setlistTeamKey = useSetlistTeamKey(setlistId, songId)
+  const { viewKey, onViewKeyChange } = useSongTransposeKey(song, songId, chartKey, {
+    setlistTeamKey,
+    inSetlistContext: inSetlist,
+  })
+  const resolvedKeys = useMemo(() => {
+    if (!song) return null
+    return resolveYourViewKey(song, {
+      urlKey: searchParams.get('key'),
+      savedYourKey: songId ? getStoredSongViewKey(songId) : null,
+      setlistTeamKey,
+      inSetlistContext: inSetlist,
+    })
+  }, [song, songId, searchParams, setlistTeamKey, inSetlist])
 
   const contentMode = useMemo(
     () => chartContentModeFromUrlParam(searchParams.get('view')),
@@ -46,6 +66,9 @@ export function PerformPage() {
   )
 
   const lettersMode = prefs.notation === 'letter'
+  const hasStageQuickKeys =
+    lettersMode &&
+    parseFavoriteTransposeKeys(prefs.favoriteTransposeKeys, []).length > 0
 
   const stageKeyboard = useMemo(() => {
     if (!song) {
@@ -142,30 +165,45 @@ export function PerformPage() {
                 ·
               </span>
             ) : null}
-            <span>
-              Original key{' '}
-              <span className="font-mono font-semibold text-stone-400">
-                {song.originalKey}
+            {resolvedKeys && inSetlist ? (
+              <SongKeyLegend
+                keys={resolvedKeys}
+                compact
+                dark
+                alwaysShowSetlist
+              />
+            ) : resolvedKeys ? (
+              <SongKeyLegend keys={resolvedKeys} compact dark />
+            ) : (
+              <span>
+                Original key{' '}
+                <span className="font-mono font-semibold text-stone-400">
+                  {song.originalKey}
+                </span>
               </span>
-            </span>
+            )}
           </p>
         </div>
         {lettersMode ? (
-          <label className="perform-bar__transpose">
-            <span className="sr-only">Transpose to</span>
-            <select
-              value={viewKey}
-                onChange={(e) => onViewKeyChange(e.target.value)}
-              className="perform-bar__transpose-select"
-              aria-label="Transpose chart to this key"
-            >
-              {CHROMATIC_KEYS.map((k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="perform-bar__trailing">
+            <StageTransposeQuickKeys
+              favorites={prefs.favoriteTransposeKeys}
+              activeKey={viewKey}
+              onSelect={onViewKeyChange}
+            />
+            {hasStageQuickKeys ? (
+              <div className="perform-bar__transpose-sep" aria-hidden />
+            ) : null}
+            <label className="perform-bar__transpose">
+              <span className="sr-only">Your key</span>
+              <TransposeKeySelect
+                value={viewKey}
+                onChange={onViewKeyChange}
+                className="perform-bar__transpose-select"
+                aria-label="Transpose chart to this key"
+              />
+            </label>
+          </div>
         ) : (
           <span className="perform-bar__transpose-placeholder" aria-hidden />
         )}

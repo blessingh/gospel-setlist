@@ -11,6 +11,7 @@ export type SetlistActionVariant =
   | 'library'
   | 'create'
   | 'reference'
+  | 'stage'
 
 type SharedProps = {
   variant: SetlistActionVariant

@@ -1,5 +1,5 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { AdminOnly } from '../components/AdminOnly'
+import { CatalogAdminOnly } from '../components/CatalogAdminOnly'
 import { SongEditorForm } from '../components/SongEditorForm'
 import { useSetlists } from '../hooks/useSetlists'
 import { useSongs } from '../hooks/useSongs'
@@ -13,7 +13,7 @@ export function AddSongPage() {
   const setlist = setlistId ? setlists.find((s) => s.id === setlistId) : undefined
 
   return (
-    <AdminOnly>
+    <CatalogAdminOnly>
       <div className="space-y-2">
         <h1 className="text-2xl font-semibold">Add song</h1>
         {setlist ? (
@@ -34,29 +34,26 @@ export function AddSongPage() {
           catalog={songs}
           submitLabel={setlist ? 'Add & put on setlist' : 'Add to library'}
           onCancelTo={setlist ? `/setlists/${setlist.id}` : '/songs'}
-          onSubmit={(input) => {
-            void addSong(input).then(async (song) => {
-              if (setlistId) {
-                await addSongToSetlist(setlistId, song.id)
-                navigate(`/setlists/${setlistId}`)
-              } else {
-                navigate(`/songs/${song.id}`)
-              }
-            })
+          onSubmit={async (input) => {
+            const song = await addSong(input)
+            if (setlistId) {
+              await addSongToSetlist(setlistId, song.id)
+              navigate(`/setlists/${setlistId}`)
+            } else {
+              navigate(`/songs/${song.id}`)
+            }
           }}
-          onOverwriteExisting={(existingId, input) => {
-            void editSong(existingId, input).then((updated) => {
-              if (setlistId) {
-                void addSongToSetlist(setlistId, updated.id).then(() =>
-                  navigate(`/setlists/${setlistId}`),
-                )
-              } else {
-                navigate(`/songs/${updated.id}`)
-              }
-            })
+          onOverwriteExisting={async (existingId, input) => {
+            const updated = await editSong(existingId, input)
+            if (setlistId) {
+              await addSongToSetlist(setlistId, updated.id)
+              navigate(`/setlists/${setlistId}`)
+            } else {
+              navigate(`/songs/${updated.id}`)
+            }
           }}
         />
       </div>
-    </AdminOnly>
+    </CatalogAdminOnly>
   )
 }

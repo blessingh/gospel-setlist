@@ -6,6 +6,7 @@ export interface SetlistNavSnapshot {
   setlistId: string
   songIds: string[]
   setlistTitle?: string
+  songTeamKeys?: Record<string, string>
 }
 
 export function rememberSetlistNav(snapshot: SetlistNavSnapshot): void {

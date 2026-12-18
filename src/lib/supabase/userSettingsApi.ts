@@ -1,3 +1,4 @@
+import { parseFavoriteTransposeKeys } from '../chords/favoriteTransposeKeys'
 import type { UserPreferences } from '../../hooks/usePreferences'
 import type { UserRole } from '../auth/roles'
 import { supabase } from '../supabaseClient'
@@ -9,6 +10,7 @@ export interface UserSettingsRow {
   default_key: string | null
   theme: string | null
   worship_role: string | null
+  favorite_transpose_keys: string[] | null
 }
 
 export async function fetchUserSettings(
@@ -18,7 +20,7 @@ export async function fetchUserSettings(
   const { data, error } = await supabase
     .from('gs_user_settings')
     .select(
-      'display_name, login_username, default_notation, default_key, theme, worship_role',
+      'display_name, login_username, default_notation, default_key, theme, worship_role, favorite_transpose_keys',
     )
     .eq('user_id', userId)
     .maybeSingle()
@@ -37,10 +39,18 @@ export function settingsToPrefs(
     row.default_notation === 'letter' || row.default_notation === 'number'
       ? row.default_notation
       : undefined
+  const favoriteTransposeKeys =
+    row.favorite_transpose_keys != null
+      ? parseFavoriteTransposeKeys(row.favorite_transpose_keys)
+      : undefined
+
   return {
     ...(theme ? { theme } : {}),
     ...(notation ? { notation } : {}),
     ...(row.default_key ? { userKey: row.default_key } : {}),
+    ...(favoriteTransposeKeys !== undefined
+      ? { favoriteTransposeKeys }
+      : {}),
   }
 }
 
@@ -48,7 +58,8 @@ export function worshipRoleFromSettings(
   row: UserSettingsRow | null,
 ): UserRole | null {
   const r = row?.worship_role
-  if (r === 'admin' || r === 'leader') return 'admin'
+  if (r === 'admin') return 'admin'
+  if (r === 'church_admin' || r === 'leader') return 'church_admin'
   if (r === 'musician' || r === 'viewer') return r
   return null
 }
@@ -88,6 +99,10 @@ export async function saveUserSettings(
       default_notation: prefs.notation,
       default_key: prefs.userKey,
       theme: prefs.theme,
+      favorite_transpose_keys: parseFavoriteTransposeKeys(
+        prefs.favoriteTransposeKeys,
+        [],
+      ),
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'user_id' },
