@@ -34,6 +34,8 @@ import {
   updateSetlistSongNoteInDb,
   updateSetlistSongSectionInDb,
   updateSetlistSongTeamKeyInDb,
+  combineSetlistSongsAsMedleyInDb,
+  splitSetlistMedleyInDb,
 } from '../lib/supabase/setlistsApi'
 
 export function useSetlists() {
@@ -251,10 +253,14 @@ export function useSetlists() {
           if (s.id !== setlistId) return s
           const songNotes: Record<string, string> = {}
           const songSections: Record<string, SetlistSongSection> = {}
+          const songTeamKeys: Record<string, string> = {}
+          const songMedleyIds: Record<string, string> = {}
           for (const id of orderedSongIds) {
             songNotes[id] = s.songNotes[id] ?? ''
             songSections[id] =
               s.songSections[id] ?? ('worship' as SetlistSongSection)
+            if (s.songTeamKeys[id]) songTeamKeys[id] = s.songTeamKeys[id]
+            if (s.songMedleyIds[id]) songMedleyIds[id] = s.songMedleyIds[id]
           }
           return {
             ...s,
@@ -262,6 +268,8 @@ export function useSetlists() {
             songCount: orderedSongIds.length,
             songNotes,
             songSections,
+            songTeamKeys,
+            songMedleyIds,
           }
         }),
       )
@@ -418,6 +426,67 @@ export function useSetlists() {
     [canEditSetlist, supabaseReady, user],
   )
 
+  const combineSetlistMedley = useCallback(
+    async (setlistId: string, songIds: string[]) => {
+      if (!canEditSetlist(setlistId)) {
+        throw new Error('You cannot edit this setlist')
+      }
+      const medleyId = crypto.randomUUID()
+      const previous = findSetlistInCatalog(setlistId)
+      patchSetlistCatalog((prev) =>
+        prev.map((s) => {
+          if (s.id !== setlistId) return s
+          const songMedleyIds = { ...s.songMedleyIds }
+          for (const id of songIds) songMedleyIds[id] = medleyId
+          return { ...s, songMedleyIds }
+        }),
+      )
+      if (!supabaseReady || !user || user.isDemo) return
+      try {
+        const updated = await combineSetlistSongsAsMedleyInDb(
+          setlistId,
+          songIds,
+          user.id,
+        )
+        upsertSetlistInCatalog(updated)
+      } catch (e) {
+        if (previous) upsertSetlistInCatalog(previous)
+        throw e
+      }
+    },
+    [canEditSetlist, supabaseReady, user],
+  )
+
+  const splitSetlistMedley = useCallback(
+    async (setlistId: string, songIds: string[]) => {
+      if (!canEditSetlist(setlistId)) {
+        throw new Error('You cannot edit this setlist')
+      }
+      const previous = findSetlistInCatalog(setlistId)
+      patchSetlistCatalog((prev) =>
+        prev.map((s) => {
+          if (s.id !== setlistId) return s
+          const songMedleyIds = { ...s.songMedleyIds }
+          for (const id of songIds) delete songMedleyIds[id]
+          return { ...s, songMedleyIds }
+        }),
+      )
+      if (!supabaseReady || !user || user.isDemo) return
+      try {
+        const updated = await splitSetlistMedleyInDb(
+          setlistId,
+          songIds,
+          user.id,
+        )
+        upsertSetlistInCatalog(updated)
+      } catch (e) {
+        if (previous) upsertSetlistInCatalog(previous)
+        throw e
+      }
+    },
+    [canEditSetlist, supabaseReady, user],
+  )
+
   const updateSetlist = useCallback(
     async (setlistId: string, input: UpdateSetlistInput) => {
       if (!canEditSetlist(setlistId)) {
@@ -471,6 +540,8 @@ export function useSetlists() {
     updateSetlistSongSection,
     updateSetlistSongTeamKey,
     reorderSetlist,
+    combineSetlistMedley,
+    splitSetlistMedley,
     toggleSetlistFavorite,
     isUserOwned,
     canEditSetlist,

@@ -1,5 +1,11 @@
 import { formatSundayServiceDate } from '../dates/formatServiceDate'
 import {
+  buildSetlistDisplayRows,
+  formatMedleyKeys,
+  formatMedleyTitle,
+} from './medley'
+import { SETLIST_SONG_NOTES_ENABLED } from './setlistSongNotesFeature'
+import {
   SETLIST_SONG_SECTION_LABEL,
   groupSetlistSongsBySection,
   type SetlistSongSection,
@@ -68,11 +74,18 @@ export function buildSetlistReferenceModel(
   const services: ReferenceServiceBlock[] = []
 
   for (const setlist of ordered) {
-    const songs = setlist.songIds
-      .map((id) => getSong(id))
-      .filter((s): s is Song => Boolean(s))
-
-    const withId = songs.map((s) => ({ ...s, id: s.id }))
+    const displayRows = buildSetlistDisplayRows(
+      setlist.songIds,
+      setlist.songMedleyIds ?? {},
+    )
+    const rowModels = displayRows.map((row) => ({
+      id: row.songIds[0]!,
+      songIds: row.songIds,
+      songs: row.songIds
+        .map((id) => getSong(id))
+        .filter((s): s is Song => Boolean(s)),
+    }))
+    const withId = rowModels.map((r) => ({ ...r, id: r.id }))
     const grouped = groupSetlistSongsBySection(
       withId,
       setlist.songSections ?? {},
@@ -82,15 +95,30 @@ export function buildSetlistReferenceModel(
     const sections: ReferenceSectionBlock[] = []
     for (const { section, items } of grouped) {
       const rows: ReferenceSongRow[] = []
-      for (const song of items) {
+      for (const row of items) {
         counter += 1
-        const note = setlist.songNotes?.[song.id]?.trim()
-        const teamKey = setlist.songTeamKeys?.[song.id]?.trim()
+        const title =
+          row.songs.length > 1
+            ? formatMedleyTitle(row.songIds, getSong)
+            : row.songs[0]
+              ? songDisplayTitle(row.songs[0], titleLanguage)
+              : '—'
+        const keys = formatMedleyKeys(
+          row.songs.map((song) => {
+            const teamKey = setlist.songTeamKeys?.[song.id]?.trim()
+            return teamKey || song.originalKey || '—'
+          }),
+        )
+        const noteParts = SETLIST_SONG_NOTES_ENABLED
+          ? row.songIds
+              .map((id) => setlist.songNotes?.[id]?.trim())
+              .filter(Boolean)
+          : []
         rows.push({
           index: counter,
-          title: songDisplayTitle(song, titleLanguage),
-          key: teamKey || song.originalKey || '—',
-          note: note || undefined,
+          title,
+          key: keys,
+          note: noteParts.length ? noteParts.join(' · ') : undefined,
         })
       }
       if (rows.length > 0) {

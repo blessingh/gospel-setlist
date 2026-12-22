@@ -17,6 +17,7 @@ import {
   rememberSetlistNav,
   setlistOnlyQueryString,
 } from '../lib/setlists/setlistNavigation'
+import { SETLIST_SONG_NOTES_ENABLED } from '../lib/setlists/setlistSongNotesFeature'
 
 export function SetlistDetailPage() {
   const { setlistId } = useParams()
@@ -37,6 +38,8 @@ export function SetlistDetailPage() {
     updateSetlistSongNote,
     updateSetlistSongSection,
     reorderSetlist,
+    combineSetlistMedley,
+    splitSetlistMedley,
     toggleSetlistFavorite,
   } = useSetlists()
   const { getSong } = useSongs()
@@ -276,16 +279,27 @@ export function SetlistDetailPage() {
         songNotes={setlist.songNotes ?? {}}
         songSections={setlist.songSections ?? {}}
         songTeamKeys={setlist.songTeamKeys ?? {}}
+        songMedleyIds={setlist.songMedleyIds ?? {}}
         setlistSongQuery={setlistSongQuery}
         draggable={!!canEdit}
         onReorder={(ids) => reorderSetlist(setlist.id, ids)}
+        onCombineMedley={
+          canEdit
+            ? (songIds) => combineSetlistMedley(setlist.id, songIds)
+            : undefined
+        }
+        onSplitMedley={
+          canEdit
+            ? (songIds) => splitSetlistMedley(setlist.id, songIds)
+            : undefined
+        }
         onRemove={
           canEdit
             ? (songId) => removeSongFromSetlist(setlist.id, songId)
             : undefined
         }
         onSongNoteChange={
-          canEdit
+          SETLIST_SONG_NOTES_ENABLED && canEdit
             ? (songId, note) => updateSetlistSongNote(setlist.id, songId, note)
             : undefined
         }

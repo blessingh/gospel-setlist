@@ -25,6 +25,8 @@ export interface SetlistSummary {
   songNotes: Record<string, string>
   /** Team/setlist key per song (`team_key`); empty → use song original. Key = song id. */
   songTeamKeys: Record<string, string>
+  /** Medley group id per song; consecutive same id → one list row. Key = song id. */
+  songMedleyIds: Record<string, string>
   /** Worship / offering / communion. Key = song id. Defaults to worship when missing. */
   songSections: Record<string, SetlistSongSection>
   shareSlug?: string

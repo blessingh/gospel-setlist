@@ -1,9 +1,16 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SETLIST_REORDER_HINT_ID } from '../lib/setlistA11y'
 import {
+  areRowIndicesConsecutive,
+  buildSetlistDisplayRows,
+  formatMedleyKeys,
+  groupDisplayRowsBySection,
+  songTitleForList,
+} from '../lib/setlists/medley'
+import { SETLIST_SONG_NOTES_ENABLED } from '../lib/setlists/setlistSongNotesFeature'
+import {
   SETLIST_SONG_SECTION_LABEL,
-  groupSetlistSongsBySection,
   normalizeSetlistSongSection,
   type SetlistSongSection,
 } from '../lib/setlists/sections'
@@ -20,6 +27,63 @@ function moveInArray<T>(items: T[], from: number, to: number): T[] {
   const [removed] = next.splice(from, 1)
   next.splice(to, 0, removed)
   return next
+}
+
+function IconCombineMedley() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M8 12h8"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M6 9V7a3 3 0 0 1 3-3h1M18 9V7a3 3 0 0 0-3-3h-1M6 15v2a3 3 0 0 0 3 3h1M18 15v2a3 3 0 0 1-3 3h-1"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function IconSplitMedley() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <circle cx="12" cy="6" r="2.25" stroke="currentColor" strokeWidth="1.75" />
+      <circle cx="7" cy="18" r="2.25" stroke="currentColor" strokeWidth="1.75" />
+      <circle cx="17" cy="18" r="2.25" stroke="currentColor" strokeWidth="1.75" />
+      <path
+        d="M12 8.25v2.2M12 10.45 7.85 15.2M12 10.45l4.15 4.75"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function IconRemoveFromSetlist() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M4 7h16"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <path
+        d="M7 7l1 13h8l1-13M10 11v5M14 11v5M9 7V5h6v2"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
 }
 
 function IconAddSongNote() {
@@ -46,10 +110,13 @@ interface SetlistSongListProps {
   songNotes: Record<string, string>
   songSections?: Record<string, SetlistSongSection>
   songTeamKeys?: Record<string, string>
+  songMedleyIds?: Record<string, string>
   /** `setlist=…` (+ share params) appended to song links */
   setlistSongQuery?: string
   draggable: boolean
   onReorder: (orderedSongIds: string[]) => Promise<void>
+  onCombineMedley?: (songIds: string[]) => Promise<void>
+  onSplitMedley?: (songIds: string[]) => Promise<void>
   onRemove?: (songId: string) => Promise<void>
   onSongNoteChange?: (songId: string, note: string) => Promise<void>
   onSongSectionChange?: (
@@ -60,17 +127,19 @@ interface SetlistSongListProps {
 }
 
 interface SetlistSongRowItemProps {
-  song: SetlistSong
-  globalIndex: number
+  songs: SetlistSong[]
+  rowIndex: number
+  isMedley: boolean
   isDragging: boolean
   isOver: boolean
   draggable: boolean
   dragFrom: number | null
   busy: boolean
   canRemove: boolean
+  showRowRemove: boolean
   canEditNotes: boolean
   canEditSection: boolean
-  teamKeyValue: string
+  songTeamKeys: Record<string, string>
   sectionValue: SetlistSongSection
   noteValue: string
   removingId: string | null
@@ -85,24 +154,32 @@ interface SetlistSongRowItemProps {
   onDragOver: (e: React.DragEvent) => void
   onDrop: (e: React.DragEvent) => void
   onMoveBy: (delta: -1 | 1) => void
-  songCount: number
+  rowCount: number
   onRemoving: (songId: string) => void
   onRemoved: () => void
   setlistSongQuery?: string
+  selectable: boolean
+  showSelectSlot: boolean
+  selected: boolean
+  onToggleSelect: () => void
+  onSplitMedley?: () => void
+  showMedleyActionSlot: boolean
 }
 
 function SetlistSongRowItem({
-  song,
-  globalIndex,
+  songs,
+  rowIndex,
+  isMedley,
   isDragging,
   isOver,
   draggable,
   dragFrom,
   busy,
   canRemove,
+  showRowRemove,
   canEditNotes,
   canEditSection,
-  teamKeyValue,
+  songTeamKeys,
   sectionValue,
   noteValue,
   removingId,
@@ -114,12 +191,21 @@ function SetlistSongRowItem({
   onDragOver,
   onDrop,
   onMoveBy,
-  songCount,
+  rowCount,
   onRemoving,
   onRemoved,
   setlistSongQuery,
+  selectable,
+  showSelectSlot,
+  selected,
+  onToggleSelect,
+  onSplitMedley,
+  showMedleyActionSlot,
 }: SetlistSongRowItemProps) {
-  const songLabel = song.titleTa ?? song.titleEn ?? 'song'
+  const song = songs[0]!
+  const songLabel = isMedley
+    ? songs.map((s) => songTitleForList(s)).join(' / ')
+    : songTitleForList(song)
   const [draft, setDraft] = useState(noteValue)
   const [editing, setEditing] = useState(false)
   const [savingNote, setSavingNote] = useState(false)
@@ -130,21 +216,21 @@ function SetlistSongRowItem({
   const draftTrimmed = draft.trim()
   const noteDisabled = busy || savingNote
   const [sectionSaving, setSectionSaving] = useState(false)
-  const setlistDisplayKey = resolveSetlistTeamKey(
-    teamKeyValue,
-    normalizeCatalogKey(song.originalKey || 'C'),
-  )
-
   useEffect(() => {
     setDraft(noteValue)
   }, [noteValue])
 
   const showInlineNote =
-    trimmed.length > 0 ||
-    (canEditNotes && (editing || draftTrimmed.length > 0))
+    SETLIST_SONG_NOTES_ENABLED &&
+    (trimmed.length > 0 ||
+      (canEditNotes && (editing || draftTrimmed.length > 0)))
 
   const showAddNoteIcon =
-    canEditNotes && onSongNoteChange && !showInlineNote && !editing
+    SETLIST_SONG_NOTES_ENABLED &&
+    canEditNotes &&
+    onSongNoteChange &&
+    !showInlineNote &&
+    !editing
 
   function beginEdit() {
     if (noteDisabled) return
@@ -165,8 +251,8 @@ function SetlistSongRowItem({
 
   return (
     <li
-      aria-label={`${globalIndex + 1}. ${songLabel}`}
-      className={`setlist-song-row ${isDragging ? 'setlist-song-row--dragging' : ''} ${isOver ? 'setlist-song-row--drop-target' : ''}`}
+      aria-label={`${rowIndex + 1}. ${songLabel}`}
+      className={`setlist-song-row ${isMedley ? 'setlist-song-row--medley' : ''} ${isDragging ? 'setlist-song-row--dragging' : ''} ${isOver ? 'setlist-song-row--drop-target' : ''} ${selected ? 'setlist-song-row--selected' : ''}`}
       draggable={draggable && !busy}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
@@ -176,56 +262,88 @@ function SetlistSongRowItem({
       <div
         className={`setlist-song-row__inner ${draggable ? '' : 'setlist-song-row__inner--no-drag'}`}
       >
-        {draggable && (
-          <span
-            className="setlist-drag-handle setlist-song-row__handle cursor-grab active:cursor-grabbing"
-            title="Drag to reorder"
-            aria-hidden
-          >
-            ⠿
-          </span>
-        )}
-        {draggable && (
-          <span className="setlist-reorder-mobile" aria-hidden={busy}>
-            <button
-              type="button"
-              className="setlist-reorder-mobile__btn"
-              disabled={busy || globalIndex <= 0}
-              aria-label={`Move ${songLabel} up`}
-              onClick={() => onMoveBy(-1)}
+        <div className="setlist-song-row__gutter">
+          {showSelectSlot ? (
+            <span className="setlist-row-select-slot">
+              {selectable ? (
+                <input
+                  type="checkbox"
+                  className="setlist-row-select"
+                  checked={selected}
+                  aria-label={`Select ${songLabel}`}
+                  disabled={busy}
+                  onChange={onToggleSelect}
+                />
+              ) : (
+                <span className="setlist-row-select-spacer" aria-hidden />
+              )}
+            </span>
+          ) : null}
+          {draggable ? (
+            <span
+              className="setlist-drag-handle setlist-song-row__handle cursor-grab active:cursor-grabbing"
+              title="Drag to reorder"
+              aria-hidden
             >
-              ↑
-            </button>
-            <button
-              type="button"
-              className="setlist-reorder-mobile__btn"
-              disabled={busy || globalIndex >= songCount - 1}
-              aria-label={`Move ${songLabel} down`}
-              onClick={() => onMoveBy(1)}
-            >
-              ↓
-            </button>
-          </span>
-        )}
+              ⠿
+            </span>
+          ) : null}
+          {draggable ? (
+            <span className="setlist-reorder-mobile" aria-hidden={busy}>
+              <button
+                type="button"
+                className="setlist-reorder-mobile__btn"
+                disabled={busy || rowIndex <= 0}
+                aria-label={`Move ${songLabel} up`}
+                onClick={() => onMoveBy(-1)}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                className="setlist-reorder-mobile__btn"
+                disabled={busy || rowIndex >= rowCount - 1}
+                aria-label={`Move ${songLabel} down`}
+                onClick={() => onMoveBy(1)}
+              >
+                ↓
+              </button>
+            </span>
+          ) : null}
+        </div>
         <span className="setlist-index setlist-song-row__index" aria-hidden>
-          {globalIndex + 1}
+          {rowIndex + 1}
         </span>
         <div className="setlist-song-head setlist-song-row__head">
           <div className="setlist-song-head__main">
-            <Link
-              to={
-                setlistSongQuery
-                  ? `/songs/${song.id}?${setlistSongQuery}`
-                  : `/songs/${song.id}`
-              }
-              className="setlist-song-title"
-              draggable={false}
-              onClick={(e) => {
-                if (dragFrom !== null) e.preventDefault()
-              }}
+            <div
+              className={`setlist-song-title${isMedley ? ' setlist-song-title--medley' : ''}`}
             >
-              {song.titleTa ?? song.titleEn}
-            </Link>
+              {songs.map((s, i) => (
+                <Fragment key={s.id}>
+                  {i > 0 ? (
+                    <span className="setlist-medley-sep" aria-hidden>
+                      {' '}
+                      /{' '}
+                    </span>
+                  ) : null}
+                  <Link
+                    to={
+                      setlistSongQuery
+                        ? `/songs/${s.id}?${setlistSongQuery}`
+                        : `/songs/${s.id}`
+                    }
+                    className="setlist-song-title__link"
+                    draggable={false}
+                    onClick={(e) => {
+                      if (dragFrom !== null) e.preventDefault()
+                    }}
+                  >
+                    {s.titleTa ?? s.titleEn ?? 'Song'}
+                  </Link>
+                </Fragment>
+              ))}
+            </div>
             {showInlineNote &&
               (canEditNotes && onSongNoteChange ? (
                 <input
@@ -257,6 +375,24 @@ function SetlistSongRowItem({
               ))}
           </div>
           <div className="setlist-song-head__actions">
+            {showMedleyActionSlot ? (
+              <span className="setlist-medley-action-slot">
+                {isMedley && onSplitMedley ? (
+                  <button
+                    type="button"
+                    className="setlist-medley-icon-btn setlist-medley-icon-btn--split"
+                    title="Split medley"
+                    aria-label={`Split medley: ${songLabel}`}
+                    disabled={busy}
+                    onClick={() => onSplitMedley()}
+                  >
+                    <IconSplitMedley />
+                  </button>
+                ) : (
+                  <span className="setlist-medley-action-spacer" aria-hidden />
+                )}
+              </span>
+            ) : null}
             <span className="setlist-song-head__section">
               {canEditSection && onSongSectionChange ? (
                 <SetlistSectionMenu
@@ -265,9 +401,11 @@ function SetlistSongRowItem({
                   ariaLabel={`Section for ${songLabel}`}
                   onChange={(next) => {
                     setSectionSaving(true)
-                    void onSongSectionChange(song.id, next).finally(() =>
-                      setSectionSaving(false),
-                    )
+                    void (async () => {
+                      for (const s of songs) {
+                        await onSongSectionChange!(s.id, next)
+                      }
+                    })().finally(() => setSectionSaving(false))
                   }}
                 />
               ) : (
@@ -287,12 +425,19 @@ function SetlistSongRowItem({
               </button>
             )}
             <span
-              className="setlist-key-badge"
-              title={`Setlist key (original ${song.originalKey})`}
+              className="setlist-key-badge setlist-key-badge--medley"
+              title="Setlist key"
             >
-              {setlistDisplayKey}
+              {formatMedleyKeys(
+                songs.map((s) =>
+                  resolveSetlistTeamKey(
+                    songTeamKeys[s.id] ?? '',
+                    normalizeCatalogKey(s.originalKey || 'C'),
+                  ),
+                ),
+              )}
             </span>
-            {canRemove && onRemove && (
+            {showRowRemove && canRemove && onRemove && (
               <button
                 type="button"
                 className="setlist-song-remove"
@@ -300,11 +445,16 @@ function SetlistSongRowItem({
                 aria-label={`Remove ${songLabel} from setlist`}
                 disabled={busy}
                 onClick={() => {
-                  onRemoving(song.id)
-                  void onRemove(song.id).finally(onRemoved)
+                  const ids = songs.map((s) => s.id)
+                  onRemoving(ids[0]!)
+                  void (async () => {
+                    for (const id of ids) {
+                      await onRemove!(id)
+                    }
+                  })().finally(onRemoved)
                 }}
               >
-                {removingId === song.id ? '…' : '×'}
+                {songs.some((s) => removingId === s.id) ? '…' : '×'}
               </button>
             )}
           </div>
@@ -319,11 +469,14 @@ export function SetlistSongList({
   songNotes,
   songSections = {},
   songTeamKeys = {},
+  songMedleyIds = {},
   draggable,
   onReorder,
   onRemove,
   onSongNoteChange,
   onSongSectionChange,
+  onCombineMedley,
+  onSplitMedley,
   emptyMessage,
   setlistSongQuery,
 }: SetlistSongListProps) {
@@ -331,29 +484,52 @@ export function SetlistSongList({
   const [overIndex, setOverIndex] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const [removingId, setRemovingId] = useState<string | null>(null)
+  const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set())
+  const [medleyError, setMedleyError] = useState<string | null>(null)
+  const [combining, setCombining] = useState(false)
 
   const canRemove = Boolean(onRemove && draggable)
-  const canEditNotes = Boolean(onSongNoteChange && draggable)
+  const canEditNotes = Boolean(
+    SETLIST_SONG_NOTES_ENABLED && onSongNoteChange && draggable,
+  )
   const canEditSection = Boolean(onSongSectionChange && draggable)
-  const busy = saving || removingId !== null
+  const canMedley = Boolean(onCombineMedley && draggable)
+  const bulkSelectionUi = canMedley || (canRemove && draggable)
+  const busy = saving || removingId !== null || combining
 
-  const grouped = groupSetlistSongsBySection(songs, songSections)
+  const displayRows = useMemo(() => {
+    const built = buildSetlistDisplayRows(
+      songs.map((s) => s.id),
+      songMedleyIds,
+    )
+    return built.map((row, rowIndex) => ({
+      rowIndex,
+      isMedley: row.kind === 'medley',
+      songIds: row.songIds,
+      songs: row.songIds
+        .map((id) => songs.find((s) => s.id === id))
+        .filter((s): s is SetlistSong => Boolean(s)),
+    }))
+  }, [songs, songMedleyIds])
 
-  const songGlobalIndex = new Map(songs.map((s, i) => [s.id, i]))
+  const grouped = groupDisplayRowsBySection(displayRows, songSections)
 
-  async function persistOrder(reordered: SetlistSong[]) {
+  async function persistRowOrder(
+    reordered: typeof displayRows,
+  ): Promise<void> {
+    const flat = reordered.flatMap((r) => r.songIds)
     setSaving(true)
     try {
-      await onReorder(reordered.map((s) => s.id))
+      await onReorder(flat)
     } finally {
       setSaving(false)
     }
   }
 
-  async function moveSong(globalIndex: number, delta: -1 | 1) {
-    const toIndex = globalIndex + delta
-    if (toIndex < 0 || toIndex >= songs.length) return
-    await persistOrder(moveInArray(songs, globalIndex, toIndex))
+  async function moveRow(rowIndex: number, delta: -1 | 1) {
+    const toIndex = rowIndex + delta
+    if (toIndex < 0 || toIndex >= displayRows.length) return
+    await persistRowOrder(moveInArray(displayRows, rowIndex, toIndex))
   }
 
   async function finishDrop(toIndex: number) {
@@ -362,11 +538,73 @@ export function SetlistSongList({
       setOverIndex(null)
       return
     }
-    const reordered = moveInArray(songs, dragFrom, toIndex)
+    const reordered = moveInArray(displayRows, dragFrom, toIndex)
     setDragFrom(null)
     setOverIndex(null)
-    await persistOrder(reordered)
+    await persistRowOrder(reordered)
   }
+
+  function selectionCanCombine(indices: number[]): boolean {
+    if (indices.length < 2) return false
+    if (!areRowIndicesConsecutive(indices)) return false
+    return indices.every((i) => !displayRows[i]?.isMedley)
+  }
+
+  async function handleCombineMedley() {
+    if (!onCombineMedley) return
+    const indices = [...selectedRows]
+    if (indices.length < 2) {
+      setMedleyError('Select at least two songs')
+      return
+    }
+    if (!selectionCanCombine(indices)) {
+      setMedleyError(
+        'Pick consecutive single songs (not medleys) to combine',
+      )
+      return
+    }
+    const songIds = indices.flatMap((i) => displayRows[i]?.songIds ?? [])
+    setMedleyError(null)
+    setCombining(true)
+    try {
+      await onCombineMedley(songIds)
+      setSelectedRows(new Set())
+    } catch (e) {
+      setMedleyError(
+        e instanceof Error ? e.message : 'Could not create medley',
+      )
+    } finally {
+      setCombining(false)
+    }
+  }
+
+  async function handleRemoveSelected() {
+    if (!onRemove || selectedRows.size === 0) return
+    const songIds = [...selectedRows].flatMap(
+      (i) => displayRows[i]?.songIds ?? [],
+    )
+    if (songIds.length === 0) return
+    const prompt =
+      songIds.length === 1
+        ? 'Remove this song from the setlist?'
+        : `Remove ${songIds.length} songs from the setlist?`
+    if (!window.confirm(prompt)) return
+    setMedleyError(null)
+    setRemovingId(songIds[0]!)
+    try {
+      for (const id of songIds) {
+        await onRemove(id)
+      }
+      setSelectedRows(new Set())
+    } finally {
+      setRemovingId(null)
+    }
+  }
+
+  const selectedIndices = [...selectedRows]
+  const showCombineAction =
+    canMedley && selectionCanCombine(selectedIndices)
+  const showRemoveAction = canRemove && selectedRows.size >= 1
 
   if (songs.length === 0) {
     return (
@@ -379,22 +617,69 @@ export function SetlistSongList({
   }
 
   const count = songs.length
+  const rowCount = displayRows.length
+  const showMedleyActionSlot = canMedley
 
   return (
     <div
-      className={`setlist-songs-panel app-card ${draggable ? 'setlist-songs-panel--editable' : ''}`}
+      className={`setlist-songs-panel app-card ${draggable ? 'setlist-songs-panel--editable' : ''}${bulkSelectionUi ? ' setlist-songs-panel--medley-ui' : ''}`}
     >
       <div className="setlist-songs-panel__header">
-        <span className="setlist-songs-panel__label">Set order</span>
-        <span className="setlist-songs-panel__count">
-          {count} {count === 1 ? 'song' : 'songs'}
-        </span>
+        <div className="setlist-songs-panel__header-main">
+          <span className="setlist-songs-panel__label">Set order</span>
+          <span className="setlist-songs-panel__count">
+            {count} {count === 1 ? 'song' : 'songs'}
+            {rowCount !== count && (
+              <span className="text-muted">
+                {' '}
+                · {rowCount} {rowCount === 1 ? 'slot' : 'slots'}
+              </span>
+            )}
+          </span>
+        </div>
+        {(showRemoveAction || showCombineAction) && (
+          <div className="setlist-songs-panel__header-actions">
+            {showRemoveAction ? (
+              <button
+                type="button"
+                className="setlist-medley-icon-btn setlist-medley-icon-btn--remove"
+                title="Remove selected from setlist"
+                aria-label="Remove selected songs from setlist"
+                disabled={busy}
+                onClick={() => void handleRemoveSelected()}
+              >
+                <IconRemoveFromSetlist />
+              </button>
+            ) : null}
+            {showCombineAction ? (
+              <button
+                type="button"
+                className="setlist-medley-icon-btn setlist-medley-icon-btn--combine"
+                title="Combine selected songs as medley"
+                aria-label="Combine selected songs as medley"
+                disabled={busy}
+                onClick={() => void handleCombineMedley()}
+              >
+                <IconCombineMedley />
+              </button>
+            ) : null}
+          </div>
+        )}
       </div>
+      {medleyError ? (
+        <p className="setlist-medley-banner__error text-sm" role="alert">
+          {medleyError}
+        </p>
+      ) : null}
       {draggable && (
         <p id={SETLIST_REORDER_HINT_ID} className="sr-only">
           Drag a song by the handle on desktop, or use the up and down buttons on
           each row on mobile, to change the order.
-          {canRemove ? ' Use Remove to take a song off this setlist only.' : ''}
+          {bulkSelectionUi
+            ? ' Select rows and use the toolbar to remove or combine.'
+            : canRemove
+              ? ' Use Remove to take a song off this setlist only.'
+              : ''}
         </p>
       )}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
@@ -405,7 +690,7 @@ export function SetlistSongList({
         aria-busy={busy}
         aria-describedby={draggable ? SETLIST_REORDER_HINT_ID : undefined}
       >
-        {grouped.map(({ section, items }) => (
+        {grouped.map(({ section, rows: sectionRows }) => (
           <section
             key={section}
             className="setlist-songs-group"
@@ -418,39 +703,43 @@ export function SetlistSongList({
               {SETLIST_SONG_SECTION_LABEL[section]}
             </h3>
             <ol className="app-list app-divide setlist-songs-group__list">
-              {items.map((song) => {
-                const globalIndex = songGlobalIndex.get(song.id) ?? 0
-                const isDragging = dragFrom === globalIndex
+              {sectionRows.map((row) => {
+                const { rowIndex, songs: rowSongs, isMedley, songIds } = row
+                if (rowSongs.length === 0) return null
+                const isDragging = dragFrom === rowIndex
                 const isOver =
-                  overIndex === globalIndex &&
+                  overIndex === rowIndex &&
                   dragFrom !== null &&
-                  dragFrom !== globalIndex
+                  dragFrom !== rowIndex
+                const leadId = rowSongs[0]!.id
                 const sectionValue = normalizeSetlistSongSection(
-                  songSections[song.id],
+                  songSections[leadId],
                 )
                 return (
                   <SetlistSongRowItem
-                    key={song.id}
-                    song={song}
-                    globalIndex={globalIndex}
+                    key={`${rowIndex}-${songIds.join('-')}`}
+                    songs={rowSongs}
+                    rowIndex={rowIndex}
+                    isMedley={isMedley}
                     isDragging={isDragging}
                     isOver={isOver}
                     draggable={draggable}
                     dragFrom={dragFrom}
                     busy={busy}
                     canRemove={canRemove}
-                    canEditNotes={canEditNotes}
+                    showRowRemove={canRemove && !bulkSelectionUi}
+                    canEditNotes={canEditNotes && !isMedley}
                     canEditSection={canEditSection}
-                    teamKeyValue={songTeamKeys[song.id] ?? ''}
+                    songTeamKeys={songTeamKeys}
                     sectionValue={sectionValue}
-                    noteValue={songNotes[song.id] ?? ''}
+                    noteValue={songNotes[leadId] ?? ''}
                     removingId={removingId}
                     onRemove={onRemove}
                     onSongNoteChange={onSongNoteChange}
                     onSongSectionChange={onSongSectionChange}
                     onDragStart={() => {
                       if (!draggable) return
-                      setDragFrom(globalIndex)
+                      setDragFrom(rowIndex)
                     }}
                     onDragEnd={() => {
                       setDragFrom(null)
@@ -459,17 +748,35 @@ export function SetlistSongList({
                     onDragOver={(e) => {
                       if (!draggable || dragFrom === null) return
                       e.preventDefault()
-                      setOverIndex(globalIndex)
+                      setOverIndex(rowIndex)
                     }}
                     onDrop={(e) => {
                       e.preventDefault()
-                      void finishDrop(globalIndex)
+                      void finishDrop(rowIndex)
                     }}
-                    onMoveBy={(delta) => void moveSong(globalIndex, delta)}
-                    songCount={songs.length}
+                    onMoveBy={(delta) => void moveRow(rowIndex, delta)}
+                    rowCount={displayRows.length}
                     onRemoving={setRemovingId}
                     onRemoved={() => setRemovingId(null)}
                     setlistSongQuery={setlistSongQuery}
+                    selectable={bulkSelectionUi}
+                    showSelectSlot={bulkSelectionUi}
+                    selected={selectedRows.has(rowIndex)}
+                    showMedleyActionSlot={showMedleyActionSlot}
+                    onToggleSelect={() => {
+                      setMedleyError(null)
+                      setSelectedRows((prev) => {
+                        const next = new Set(prev)
+                        if (next.has(rowIndex)) next.delete(rowIndex)
+                        else next.add(rowIndex)
+                        return next
+                      })
+                    }}
+                    onSplitMedley={
+                      isMedley && onSplitMedley
+                        ? () => void onSplitMedley(songIds)
+                        : undefined
+                    }
                   />
                 )
               })}

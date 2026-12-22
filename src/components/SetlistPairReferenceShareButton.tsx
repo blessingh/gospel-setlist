@@ -10,23 +10,19 @@ interface SetlistPairReferenceShareButtonProps {
   className?: string
 }
 
-/** Home / week view: share reference text for one or both Sunday services. */
-export function SetlistPairReferenceShareButton({
-  firstService,
-  secondService,
+/** Share song-list image/text for any setlist (optional Sunday sibling pair). */
+export function SetlistReferenceShareButton({
+  setlist,
+  siblingSetlist = null,
   getSong,
   className = '',
-}: SetlistPairReferenceShareButtonProps) {
+}: {
+  setlist: SetlistSummary
+  siblingSetlist?: SetlistSummary | null
+  getSong: (id: string) => Song | undefined
+  className?: string
+}) {
   const [open, setOpen] = useState(false)
-  const primary = firstService ?? secondService
-  if (!primary) return null
-
-  const sibling =
-    firstService && secondService
-      ? primary.id === firstService.id
-        ? secondService
-        : firstService
-      : null
 
   return (
     <>
@@ -40,10 +36,37 @@ export function SetlistPairReferenceShareButton({
       <SetlistReferenceShareDialog
         open={open}
         onClose={() => setOpen(false)}
-        setlist={primary}
-        siblingSetlist={sibling}
+        setlist={setlist}
+        siblingSetlist={siblingSetlist}
         getSong={getSong}
       />
     </>
+  )
+}
+
+/** Home / week view: share reference for one or both Sunday services. */
+export function SetlistPairReferenceShareButton({
+  firstService,
+  secondService,
+  getSong,
+  className = '',
+}: SetlistPairReferenceShareButtonProps) {
+  const primary = firstService ?? secondService
+  if (!primary) return null
+
+  const sibling =
+    firstService && secondService
+      ? primary.id === firstService.id
+        ? secondService
+        : firstService
+      : null
+
+  return (
+    <SetlistReferenceShareButton
+      setlist={primary}
+      siblingSetlist={sibling}
+      getSong={getSong}
+      className={className}
+    />
   )
 }

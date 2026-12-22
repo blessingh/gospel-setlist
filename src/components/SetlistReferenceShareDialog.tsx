@@ -12,6 +12,7 @@ import {
   buildSetlistReferenceModel,
   type SetlistReferenceTitleLanguage,
 } from '../lib/setlists/setlistReferenceModel'
+import { isChristmasReferenceTheme } from '../lib/setlists/christmasSetlist'
 import type { SetlistSummary } from '../types/setlist'
 import type { Song } from '../types/song'
 import { SetlistReferenceImageCard } from './SetlistReferenceImageCard'
@@ -76,6 +77,11 @@ export function SetlistReferenceShareDialog({
     [setlists, getSong, titleLanguage],
   )
 
+  const christmasImageTheme = useMemo(
+    () => isChristmasReferenceTheme(setlists),
+    [setlists],
+  )
+
   const hasNativeShare =
     typeof navigator !== 'undefined' && 'share' in navigator
 
@@ -108,13 +114,16 @@ export function SetlistReferenceShareDialog({
     setImageStatus(null)
     try {
       const blob = await captureReferenceImagePng(node)
+      const imageFilename = christmasImageTheme
+        ? 'christmas-setlist.png'
+        : 'worship-setlist.png'
       if (share) {
-        const result = await shareReferenceImagePng(blob)
+        const result = await shareReferenceImagePng(blob, imageFilename)
         setImageStatus(
           result === 'shared' ? 'Image shared' : 'Image downloaded',
         )
       } else {
-        downloadBlob(blob, 'worship-setlist.png')
+        downloadBlob(blob, imageFilename)
         setImageStatus('Image downloaded')
       }
       window.setTimeout(() => setImageStatus(null), 2500)
@@ -220,7 +229,11 @@ export function SetlistReferenceShareDialog({
 
         {previewFormat === 'image' ? (
           <div className="setlist-ref-dialog__image-viewport">
-            <SetlistReferenceImageCard ref={cardRef} model={referenceModel} />
+            <SetlistReferenceImageCard
+              ref={cardRef}
+              model={referenceModel}
+              variant={christmasImageTheme ? 'christmas' : 'default'}
+            />
           </div>
         ) : (
           <textarea

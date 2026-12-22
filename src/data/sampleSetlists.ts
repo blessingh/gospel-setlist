@@ -3,6 +3,7 @@ import type { SetlistSummary } from '../types/setlist'
 
 const emptySongNotes = {} as Record<string, string>
 const emptySongTeamKeys = {} as SetlistSummary['songTeamKeys']
+const emptySongMedleyIds = {} as SetlistSummary['songMedleyIds']
 const emptySongSections = {} as SetlistSummary['songSections']
 
 export const sampleSetlists: SetlistSummary[] = [
@@ -25,6 +26,7 @@ export const sampleSetlists: SetlistSummary[] = [
     ],
     songNotes: emptySongNotes,
     songTeamKeys: emptySongTeamKeys,
+    songMedleyIds: emptySongMedleyIds,
     songSections: emptySongSections,
     shareSlug: 'sun-dec14-first',
     shareEnabled: true,
@@ -48,6 +50,7 @@ export const sampleSetlists: SetlistSummary[] = [
     ],
     songNotes: emptySongNotes,
     songTeamKeys: emptySongTeamKeys,
+    songMedleyIds: emptySongMedleyIds,
     songSections: emptySongSections,
     shareSlug: 'sun-dec14-second',
     shareEnabled: true,
@@ -64,6 +67,7 @@ export const sampleSetlists: SetlistSummary[] = [
     songIds: ['balamaaga', 'devan-anbu', 'magimai-unakke', 'yesuve-thuthippom'],
     songNotes: emptySongNotes,
     songTeamKeys: emptySongTeamKeys,
+    songMedleyIds: emptySongMedleyIds,
     songSections: emptySongSections,
     shareSlug: 'rehearsal-dec-11',
     shareEnabled: true,
@@ -79,6 +83,7 @@ export const sampleSetlists: SetlistSummary[] = [
     songIds: ['nan-umidam', 'thuthippen-naan', 'karthar-vaarthai'],
     songNotes: emptySongNotes,
     songTeamKeys: emptySongTeamKeys,
+    songMedleyIds: emptySongMedleyIds,
     songSections: emptySongSections,
     shareEnabled: false,
   },
@@ -99,6 +104,7 @@ export const sampleSetlists: SetlistSummary[] = [
     ],
     songNotes: emptySongNotes,
     songTeamKeys: emptySongTeamKeys,
+    songMedleyIds: emptySongMedleyIds,
     songSections: emptySongSections,
     shareSlug: 'youth-dec-21',
     shareEnabled: true,
@@ -115,6 +121,7 @@ export const sampleSetlists: SetlistSummary[] = [
     songIds: ['sthothiram-idhu', 'paralokathil', 'karthar-nanmai', 'nandri-solli'],
     songNotes: emptySongNotes,
     songTeamKeys: emptySongTeamKeys,
+    songMedleyIds: emptySongMedleyIds,
     songSections: emptySongSections,
     shareSlug: 'sun-nov30-first',
     shareEnabled: true,
@@ -131,6 +138,7 @@ export const sampleSetlists: SetlistSummary[] = [
     songIds: ['ummaiyallamal', 'balamaaga', 'how-great-thou-art'],
     songNotes: emptySongNotes,
     songTeamKeys: emptySongTeamKeys,
+    songMedleyIds: emptySongMedleyIds,
     songSections: emptySongSections,
     shareSlug: 'sun-nov30-second',
     shareEnabled: true,
@@ -146,6 +154,7 @@ export const sampleSetlists: SetlistSummary[] = [
     songIds: ['devan-anbu', 'nan-umidam'],
     songNotes: emptySongNotes,
     songTeamKeys: emptySongTeamKeys,
+    songMedleyIds: emptySongMedleyIds,
     songSections: emptySongSections,
     shareEnabled: true,
     shareSlug: 'acoustic-personal',

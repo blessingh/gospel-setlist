@@ -3,10 +3,12 @@ import { toBlob } from 'html-to-image'
 export async function captureReferenceImagePng(
   element: HTMLElement,
 ): Promise<Blob> {
+  const backgroundColor =
+    element.dataset.exportBackground?.trim() || '#f8fafc'
   const blob = await toBlob(element, {
     pixelRatio: 2,
     cacheBust: true,
-    backgroundColor: '#f8fafc',
+    backgroundColor,
   })
   if (!blob) {
     throw new Error('Could not create image')
@@ -25,8 +27,9 @@ export function downloadBlob(blob: Blob, filename: string) {
 
 export async function shareReferenceImagePng(
   blob: Blob,
+  filename = 'worship-setlist.png',
 ): Promise<'shared' | 'downloaded'> {
-  const file = new File([blob], 'worship-setlist.png', { type: 'image/png' })
+  const file = new File([blob], filename, { type: 'image/png' })
   if (
     typeof navigator !== 'undefined' &&
     'share' in navigator &&
@@ -37,6 +40,6 @@ export async function shareReferenceImagePng(
     await navigator.share({ files: [file] })
     return 'shared'
   }
-  downloadBlob(blob, 'worship-setlist.png')
+  downloadBlob(blob, filename)
   return 'downloaded'
 }

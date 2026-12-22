@@ -1711,6 +1711,126 @@ a.icon-btn {
   color: var(--accent);
 }
 
+.home-minimal--festive .home-welcome {
+  border-color: color-mix(in srgb, #b91c1c 35%, var(--border));
+  background: linear-gradient(
+    145deg,
+    rgb(185 28 28 / 0.07) 0%,
+    rgb(22 101 52 / 0.06) 42%,
+    var(--surface) 72%
+  );
+}
+
+.home-welcome__festive-mark {
+  color: #ca8a04;
+}
+
+.home-christmas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.home-christmas__head {
+  padding: 0 0.15rem;
+}
+
+.home-setlist-card-block__toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.35rem;
+}
+
+.home-christmas__title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #991b1b;
+}
+
+.home-christmas__star {
+  color: #ca8a04;
+  font-size: 0.95rem;
+}
+
+.home-christmas__cards {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.home-christmas__date {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #166534;
+}
+
+.home-christmas__date--open {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.home-slot--christmas {
+  border-left: 4px solid #b91c1c;
+  background: linear-gradient(
+    155deg,
+    rgb(185 28 28 / 0.09) 0%,
+    rgb(22 101 52 / 0.07) 38%,
+    var(--surface) 68%
+  );
+  box-shadow: 0 1px 0 rgb(202 138 4 / 0.12) inset;
+}
+
+.home-slot--christmas .home-slot__label {
+  color: #b91c1c;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.home-slot--christmas .home-slot__hint {
+  color: #15803d;
+}
+
+:root[data-theme='dark'] .home-christmas__title {
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .home-christmas__date {
+  color: #86efac;
+}
+
+:root[data-theme='dark'] .home-slot--christmas {
+  background: linear-gradient(
+    155deg,
+    rgb(185 28 28 / 0.14) 0%,
+    rgb(22 101 52 / 0.1) 40%,
+    var(--surface) 72%
+  );
+}
+
+:root[data-theme='dark'] .home-slot--christmas .home-slot__label {
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .home-slot--christmas .home-slot__hint {
+  color: #4ade80;
+}
+
+:root[data-theme='dark'] .home-minimal--festive .home-welcome {
+  background: linear-gradient(
+    145deg,
+    rgb(185 28 28 / 0.12) 0%,
+    rgb(22 101 52 / 0.1) 45%,
+    var(--surface) 75%
+  );
+}
+
 .home-sunday-pair {
   display: grid;
   gap: 0.85rem;
@@ -2060,6 +2180,7 @@ a.icon-btn {
 }
 
 .setlist-ref-image-card {
+  position: relative;
   width: 400px;
   max-width: 100%;
   margin: 0 auto;
@@ -2070,6 +2191,164 @@ a.icon-btn {
   background: #f1f5f9;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: #111827;
+}
+
+.setlist-ref-image-card--christmas {
+  border-color: #fecaca;
+  box-shadow:
+    0 8px 28px rgb(69 10 10 / 0.35),
+    inset 0 1px 0 rgb(254 243 199 / 0.15);
+  background: linear-gradient(
+    165deg,
+    #991b1b 0%,
+    #7f1d1d 38%,
+    #5c1212 100%
+  );
+  color: #fff7ed;
+}
+
+.setlist-ref-image-card__festive-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.setlist-ref-image-card__flake {
+  position: absolute;
+  color: rgb(255 255 255 / 0.22);
+  font-size: 1.35rem;
+  line-height: 1;
+  user-select: none;
+}
+
+.setlist-ref-image-card__flake--1 {
+  top: 0.55rem;
+  right: 0.85rem;
+  font-size: 1.6rem;
+}
+
+.setlist-ref-image-card__flake--2 {
+  top: 3.25rem;
+  left: 0.65rem;
+  font-size: 1.1rem;
+  opacity: 0.85;
+}
+
+.setlist-ref-image-card__flake--3 {
+  bottom: 2.5rem;
+  right: 1.1rem;
+  color: rgb(252 211 77 / 0.45);
+  font-size: 0.95rem;
+}
+
+.setlist-ref-image-card__flake--4 {
+  top: 42%;
+  left: 0.45rem;
+  color: rgb(252 211 77 / 0.35);
+  font-size: 0.8rem;
+}
+
+.setlist-ref-image-card__ornament {
+  position: absolute;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 9999px;
+  opacity: 0.12;
+}
+
+.setlist-ref-image-card__ornament--1 {
+  top: -1.25rem;
+  left: -1rem;
+  background: radial-gradient(
+    circle at 35% 35%,
+    #fde68a 0%,
+  #b91c1c 55%,
+    transparent 72%
+  );
+}
+
+.setlist-ref-image-card__ornament--2 {
+  bottom: -1.5rem;
+  right: -0.75rem;
+  width: 4.25rem;
+  height: 4.25rem;
+  background: radial-gradient(
+    circle at 40% 40%,
+    #86efac 0%,
+    #166534 50%,
+    transparent 70%
+  );
+}
+
+.setlist-ref-image-card--christmas .setlist-ref-image-card__hero,
+.setlist-ref-image-card--christmas .setlist-ref-image-card__body {
+  position: relative;
+  z-index: 1;
+}
+
+.setlist-ref-image-card--christmas .setlist-ref-image-card__hero {
+  background: linear-gradient(
+    180deg,
+    rgb(127 29 29 / 0.95) 0%,
+    rgb(153 27 27 / 0.88) 100%
+  );
+  border-bottom: 1px solid rgb(252 211 77 / 0.35);
+}
+
+.setlist-ref-image-card__christmas-eyebrow {
+  margin: 0 0 0.2rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fde68a;
+}
+
+.setlist-ref-image-card--christmas .setlist-ref-image-card__date {
+  color: #fffbeb;
+  text-shadow: 0 1px 2px rgb(69 10 10 / 0.35);
+}
+
+.setlist-ref-image-card--christmas .setlist-ref-image-card__body {
+  padding-top: 0.65rem;
+  background: linear-gradient(
+    180deg,
+    rgb(92 18 18 / 0.55) 0%,
+    rgb(69 10 10 / 0.35) 100%
+  );
+}
+
+.setlist-ref-image-card--christmas .setlist-ref-image-card__service {
+  background: rgb(255 251 235 / 0.97);
+  border-color: rgb(252 211 77 / 0.55);
+  color: #1f2937;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+}
+
+.setlist-ref-image-card--christmas .setlist-ref-image-card__service--other,
+.setlist-ref-image-card--christmas .setlist-ref-image-card__service--first {
+  border-left: 3px solid #b91c1c;
+}
+
+.setlist-ref-image-card--christmas .setlist-ref-image-card__service-title {
+  color: #991b1b;
+}
+
+.setlist-ref-image-card--christmas .setlist-ref-image-card__section-label {
+  color: #475569;
+  border-left-color: #16a34a;
+}
+
+.setlist-ref-image-card--christmas .setlist-ref-image-card__key {
+  color: #991b1b;
+  background: rgb(185 28 28 / 0.1);
+  border-color: rgb(185 28 28 / 0.25);
+}
+
+.setlist-ref-image-card--christmas .setlist-ref-image-card__empty {
+  color: #64748b;
 }
 
 .setlist-ref-image-card__hero {
@@ -2418,19 +2697,35 @@ a.icon-btn {
   list-style: none;
 }
 
+.home-more__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.home-more__list li:first-child.home-more__item {
+  border-top: none;
+  padding-top: 0;
+}
+
 .home-more__row {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
-  padding: 0.55rem 0;
-  border-top: 1px solid var(--border);
+  flex: 1 1 12rem;
+  min-width: 0;
   text-decoration: none;
   color: inherit;
 }
 
-.home-more__list li:first-child .home-more__row {
-  border-top: none;
-  padding-top: 0;
+.home-more__share {
+  flex-shrink: 0;
+  padding: 0.35rem 0.65rem !important;
+  font-size: 0.75rem !important;
 }
 
 .home-more__row:hover .home-more__name {
@@ -3446,6 +3741,14 @@ a.icon-btn {
   background: var(--surface-hover);
 }
 
+.setlist-songs-panel__header-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  min-width: 0;
+}
+
 .setlist-songs-panel__label {
   font-size: 0.7rem;
   font-weight: 600;
@@ -3488,11 +3791,35 @@ a.icon-btn {
   grid-template-columns: auto minmax(0, 1fr);
 }
 
-.setlist-song-row__handle {
+.setlist-song-row__gutter {
   grid-column: 1;
   grid-row: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  min-width: 3.85rem;
+}
+
+.setlist-row-select-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.setlist-row-select-spacer {
+  display: block;
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.setlist-song-row__handle {
   align-self: center;
-  padding: 0.15rem 0.35rem;
+  padding: 0.15rem 0.1rem;
 }
 
 .setlist-song-row__index {
@@ -3549,6 +3876,128 @@ a.icon-btn {
   color: var(--text);
   text-decoration: none;
   overflow-wrap: anywhere;
+}
+
+.setlist-song-title--medley {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0;
+}
+
+.setlist-song-title__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.setlist-song-title__link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.setlist-medley-sep {
+  color: var(--muted);
+  font-weight: 400;
+  user-select: none;
+}
+
+.setlist-song-row--medley {
+  background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
+}
+
+.setlist-row-select {
+  flex-shrink: 0;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.setlist-medley-banner__error {
+  margin: 0;
+  padding: 0.45rem 1rem 0.35rem;
+  color: rgb(185 28 28);
+}
+
+.setlist-medley-action-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+}
+
+.setlist-medley-action-spacer {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+}
+
+.setlist-medley-icon-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  margin: -0.25rem 0;
+  padding: 0;
+  border: none;
+  border-radius: 0.45rem;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.setlist-medley-icon-btn:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.setlist-medley-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.setlist-medley-icon-btn--combine {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.setlist-medley-icon-btn--combine:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.setlist-songs-panel__header-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.setlist-medley-icon-btn--remove {
+  color: rgb(185 28 28);
+  background: rgb(185 28 28 / 0.1);
+}
+
+.setlist-medley-icon-btn--remove:hover:not(:disabled) {
+  color: rgb(153 27 27);
+  background: rgb(185 28 28 / 0.18);
+}
+
+.setlist-medley-icon-btn--split {
+  color: var(--muted);
+}
+
+.setlist-medley-icon-btn--split:hover:not(:disabled) {
+  color: #b45309;
+}
+
+.setlist-song-row--selected {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: -2px;
 }
 
 .setlist-song-note-line {

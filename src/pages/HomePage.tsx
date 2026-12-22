@@ -8,22 +8,24 @@ import {
   filterSetlists,
   groupSundaySetlists,
 } from '../data/sampleSetlists'
-import { formatSundayServiceDate } from '../lib/dates/formatServiceDate'
+import { formatSundayServiceDate, formatServiceDate } from '../lib/dates/formatServiceDate'
+import {
+  christmasSetlistsForHome,
+  isAdventChristmasSeason,
+} from '../lib/setlists/christmasSetlist'
 import type { SetlistSummary, SundayServiceSlot } from '../types/setlist'
 import { SUNDAY_SLOT_LABEL } from '../types/setlist'
 import type { Song } from '../types/song'
-import { SetlistPairReferenceShareButton } from '../components/SetlistPairReferenceShareButton'
+import {
+  buildSetlistDisplayRows,
+  formatMedleyKeys,
+  formatMedleyTitle,
+} from '../lib/setlists/medley'
+import {
+  SetlistPairReferenceShareButton,
+  SetlistReferenceShareButton,
+} from '../components/SetlistPairReferenceShareButton'
 import { IconCalendarPlusSm } from '../components/SongLibraryIcons'
-
-function songLineTitle(song: Song | undefined): string {
-  if (!song) return ''
-  return (
-    song.titleEn?.trim() ||
-    song.titleTranslit?.trim() ||
-    song.titleTa?.trim() ||
-    ''
-  )
-}
 
 function SundaySlotCard({
   slot,
@@ -50,7 +52,14 @@ function SundaySlotCard({
     )
   }
 
-  const previewIds = setlist.songIds.slice(0, 4)
+  const previewRows = buildSetlistDisplayRows(
+    setlist.songIds,
+    setlist.songMedleyIds ?? {},
+  ).slice(0, 4)
+  const previewSongCount = previewRows.reduce(
+    (n, r) => n + r.songIds.length,
+    0,
+  )
 
   return (
     <Link
@@ -64,34 +73,155 @@ function SundaySlotCard({
           {setlist.songCount === 1 ? 'song' : 'songs'}
         </span>
       </p>
-      {previewIds.length > 0 && (
+      {previewRows.length > 0 && (
         <ul className="home-slot__songs">
-          {previewIds.map((id) => {
-            const song = getSong(id)
-            const title = songLineTitle(song)
-            if (!title && !song) return null
+          {previewRows.map((row) => {
+            const lineTitle = formatMedleyTitle(row.songIds, getSong)
+            const keys = formatMedleyKeys(
+              row.songIds
+                .map((id) => getSong(id)?.originalKey ?? '')
+                .filter(Boolean),
+            )
             return (
-              <li key={id} className="home-slot__song-line">
-                <span className="home-slot__song-title">
-                  {title || 'Song'}
-                </span>
-                {song?.originalKey ? (
+              <li
+                key={row.songIds.join('-')}
+                className="home-slot__song-line"
+              >
+                <span className="home-slot__song-title">{lineTitle}</span>
+                {keys !== '—' ? (
                   <span className="home-slot__key" title="Key">
-                    {song.originalKey}
+                    {keys}
                   </span>
                 ) : null}
               </li>
             )
           })}
-          {setlist.songCount > previewIds.length && (
+          {setlist.songCount > previewSongCount && (
             <li className="home-slot__songs-more">
-              +{setlist.songCount - previewIds.length} more
+              +{setlist.songCount - previewSongCount} more
             </li>
           )}
         </ul>
       )}
       <p className="home-slot__hint">Open setlist →</p>
     </Link>
+  )
+}
+
+function ChristmasSetlistCard({
+  setlist,
+  getSong,
+}: {
+  setlist: SetlistSummary
+  getSong: (id: string) => Song | undefined
+}) {
+  const previewRows = buildSetlistDisplayRows(
+    setlist.songIds,
+    setlist.songMedleyIds ?? {},
+  ).slice(0, 4)
+  const previewSongCount = previewRows.reduce(
+    (n, r) => n + r.songIds.length,
+    0,
+  )
+
+  return (
+    <Link
+      to={`/setlists/${setlist.id}`}
+      className="home-slot home-slot--christmas app-card"
+    >
+      <p className="home-slot__label">{setlist.title}</p>
+      {setlist.serviceDate ? (
+        <p className="home-christmas__date">
+          {formatServiceDate(setlist.serviceDate, { kind: setlist.kind })}
+        </p>
+      ) : (
+        <p className="home-christmas__date home-christmas__date--open">
+          Open date · add when you&apos;re ready
+        </p>
+      )}
+      <p className="home-slot__count">
+        {setlist.songCount}
+        <span className="home-slot__count-unit">
+          {setlist.songCount === 1 ? 'song' : 'songs'}
+        </span>
+      </p>
+      {previewRows.length > 0 && (
+        <ul className="home-slot__songs">
+          {previewRows.map((row) => {
+            const lineTitle = formatMedleyTitle(row.songIds, getSong)
+            const keys = formatMedleyKeys(
+              row.songIds
+                .map((id) => getSong(id)?.originalKey ?? '')
+                .filter(Boolean),
+            )
+            return (
+              <li
+                key={row.songIds.join('-')}
+                className="home-slot__song-line"
+              >
+                <span className="home-slot__song-title">{lineTitle}</span>
+                {keys !== '—' ? (
+                  <span className="home-slot__key" title="Key">
+                    {keys}
+                  </span>
+                ) : null}
+              </li>
+            )
+          })}
+          {setlist.songCount > previewSongCount && (
+            <li className="home-slot__songs-more">
+              +{setlist.songCount - previewSongCount} more
+            </li>
+          )}
+        </ul>
+      )}
+      <p className="home-slot__hint">Open Christmas setlist →</p>
+    </Link>
+  )
+}
+
+function ChristmasHomeSection({
+  setlists,
+  getSong,
+}: {
+  setlists: SetlistSummary[]
+  getSong: (id: string) => Song | undefined
+}) {
+  if (setlists.length === 0) return null
+
+  const singleList = setlists.length === 1 ? setlists[0]! : null
+
+  return (
+    <section className="home-christmas" aria-labelledby="home-christmas-h">
+      <div className="home-christmas__head home-week__head">
+        <div className="home-week__head-text">
+          <h2 id="home-christmas-h" className="home-christmas__title">
+            <span className="home-christmas__star" aria-hidden>
+              ✦
+            </span>
+            Christmas
+          </h2>
+        </div>
+        {singleList ? (
+          <SetlistReferenceShareButton setlist={singleList} getSong={getSong} />
+        ) : null}
+      </div>
+      <div className="home-christmas__cards">
+        {setlists.map((list) => (
+          <div key={list.id} className="home-setlist-card-block">
+            {setlists.length > 1 ? (
+              <div className="home-setlist-card-block__toolbar">
+                <SetlistReferenceShareButton
+                  setlist={list}
+                  getSong={getSong}
+                />
+              </div>
+            ) : null}
+            <ChristmasSetlistCard setlist={list} getSong={getSong} />
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -149,6 +279,10 @@ export function HomePage() {
 
   const upcoming = filterSetlists(setlists, 'upcoming')
   const favorites = filterSetlists(setlists, 'favorites')
+  const christmasFeatured = christmasSetlistsForHome(setlists)
+  const christmasIds = new Set(christmasFeatured.map((s) => s.id))
+  const festiveHome =
+    isAdventChristmasSeason() || christmasFeatured.length > 0
   const { groups: sundayGroups, other: otherUpcoming } =
     groupSundaySetlists(upcoming)
 
@@ -166,27 +300,47 @@ export function HomePage() {
     followingSunday?.items.find((s) => s.sundaySlot === 'second') ?? null
 
   const rehearsalLists = otherUpcoming
-    .filter((s) => s.kind !== 'sunday')
+    .filter((s) => s.kind !== 'sunday' && !christmasIds.has(s.id))
     .slice(0, 3)
 
   const totalSongsThisSunday =
     (firstService?.songCount ?? 0) + (secondService?.songCount ?? 0)
 
+  const christmasSongTotal = christmasFeatured.reduce(
+    (n, s) => n + s.songCount,
+    0,
+  )
+
   return (
-    <div className="home-minimal">
+    <div
+      className={`home-minimal${festiveHome ? ' home-minimal--festive' : ''}`}
+    >
       <header className="home-welcome app-card">
         <p className="home-welcome__eyebrow">
-          {activeOrg?.name ?? 'Worship team'}
+          {festiveHome ? (
+            <>
+              <span className="home-welcome__festive-mark" aria-hidden>
+                ✦
+              </span>{' '}
+              {isAdventChristmasSeason() ? 'Christmas season' : 'Seasonal'}
+              <span aria-hidden> · </span>
+              {activeOrg?.name ?? 'Worship team'}
+            </>
+          ) : (
+            (activeOrg?.name ?? 'Worship team')
+          )}
         </p>
         <h1 className="home-welcome__title">
           Hello{user?.displayName ? `, ${user.displayName.split(' ')[0]}` : ''}
         </h1>
         <p className="home-welcome__sub">
-          {nextSunday
-            ? totalSongsThisSunday > 0
-              ? `${totalSongsThisSunday} songs planned across both services this Sunday.`
-              : 'Your Sunday setlists are ready to fill in.'
-            : 'Plan 1st and 2nd service setlists when you’re ready.'}
+          {christmasFeatured.length > 0 && christmasSongTotal > 0
+            ? `${christmasSongTotal} songs on your Christmas setlist${christmasFeatured.length > 1 ? 's' : ''}.`
+            : nextSunday
+              ? totalSongsThisSunday > 0
+                ? `${totalSongsThisSunday} songs planned across both services this Sunday.`
+                : 'Your Sunday setlists are ready to fill in.'
+              : 'Plan 1st and 2nd service setlists when you’re ready.'}
         </p>
         {!showSkeleton && (
           <p className="home-welcome__stats text-muted text-sm">
@@ -214,6 +368,10 @@ export function HomePage() {
         <p className="text-sm text-red-600 dark:text-red-400" role="alert">
           {error}
         </p>
+      )}
+
+      {!showSkeleton && christmasFeatured.length > 0 && (
+        <ChristmasHomeSection setlists={christmasFeatured} getSong={getSong} />
       )}
 
       {!showSkeleton && nextSunday && (
@@ -262,7 +420,7 @@ export function HomePage() {
           </h2>
           <ul className="home-more__list">
             {rehearsalLists.map((list) => (
-              <li key={list.id}>
+              <li key={list.id} className="home-more__item">
                 <Link to={`/setlists/${list.id}`} className="home-more__row">
                   <span className="home-more__name">{list.title}</span>
                   <span className="home-more__meta text-muted">
@@ -273,6 +431,11 @@ export function HomePage() {
                     {list.songCount} songs
                   </span>
                 </Link>
+                <SetlistReferenceShareButton
+                  setlist={list}
+                  getSong={getSong}
+                  className="home-more__share"
+                />
               </li>
             ))}
           </ul>

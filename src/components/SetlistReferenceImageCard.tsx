@@ -3,17 +3,55 @@ import type { SetlistReferenceModel } from '../lib/setlists/setlistReferenceMode
 
 interface SetlistReferenceImageCardProps {
   model: SetlistReferenceModel
+  variant?: 'default' | 'christmas'
 }
 
 export const SetlistReferenceImageCard = forwardRef<
   HTMLDivElement,
   SetlistReferenceImageCardProps
->(function SetlistReferenceImageCard({ model }, ref) {
+>(function SetlistReferenceImageCard({ model, variant = 'default' }, ref) {
+  const christmas = variant === 'christmas'
+  const exportBackground = christmas ? '#5c1212' : '#f1f5f9'
+
   return (
-    <div ref={ref} className="setlist-ref-image-card" data-export-root>
+    <div
+      ref={ref}
+      className={`setlist-ref-image-card${christmas ? ' setlist-ref-image-card--christmas' : ''}`}
+      data-export-root
+      data-export-background={exportBackground}
+    >
+      {christmas ? (
+        <div className="setlist-ref-image-card__festive-art" aria-hidden>
+          <span className="setlist-ref-image-card__flake setlist-ref-image-card__flake--1">
+            ❄
+          </span>
+          <span className="setlist-ref-image-card__flake setlist-ref-image-card__flake--2">
+            ❄
+          </span>
+          <span className="setlist-ref-image-card__flake setlist-ref-image-card__flake--3">
+            ✦
+          </span>
+          <span className="setlist-ref-image-card__flake setlist-ref-image-card__flake--4">
+            ✦
+          </span>
+          <span className="setlist-ref-image-card__ornament setlist-ref-image-card__ornament--1" />
+          <span className="setlist-ref-image-card__ornament setlist-ref-image-card__ornament--2" />
+        </div>
+      ) : null}
       <header className="setlist-ref-image-card__hero">
+        {christmas ? (
+          <p className="setlist-ref-image-card__christmas-eyebrow">
+            <span aria-hidden>✦</span> Christmas worship <span aria-hidden>✦</span>
+          </p>
+        ) : null}
         <h1 className="setlist-ref-image-card__date">
-          {model.dateLabel ? `SetList · ${model.dateLabel}` : 'SetList'}
+          {christmas
+            ? model.dateLabel
+              ? model.dateLabel
+              : 'Christmas setlist'
+            : model.dateLabel
+              ? `SetList · ${model.dateLabel}`
+              : 'SetList'}
         </h1>
       </header>
 
