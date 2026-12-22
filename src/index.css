@@ -2207,81 +2207,6 @@ a.icon-btn {
   color: #fff7ed;
 }
 
-.setlist-ref-image-card__festive-art {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 0;
-}
-
-.setlist-ref-image-card__flake {
-  position: absolute;
-  color: rgb(255 255 255 / 0.22);
-  font-size: 1.35rem;
-  line-height: 1;
-  user-select: none;
-}
-
-.setlist-ref-image-card__flake--1 {
-  top: 0.55rem;
-  right: 0.85rem;
-  font-size: 1.6rem;
-}
-
-.setlist-ref-image-card__flake--2 {
-  top: 3.25rem;
-  left: 0.65rem;
-  font-size: 1.1rem;
-  opacity: 0.85;
-}
-
-.setlist-ref-image-card__flake--3 {
-  bottom: 2.5rem;
-  right: 1.1rem;
-  color: rgb(252 211 77 / 0.45);
-  font-size: 0.95rem;
-}
-
-.setlist-ref-image-card__flake--4 {
-  top: 42%;
-  left: 0.45rem;
-  color: rgb(252 211 77 / 0.35);
-  font-size: 0.8rem;
-}
-
-.setlist-ref-image-card__ornament {
-  position: absolute;
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 9999px;
-  opacity: 0.12;
-}
-
-.setlist-ref-image-card__ornament--1 {
-  top: -1.25rem;
-  left: -1rem;
-  background: radial-gradient(
-    circle at 35% 35%,
-    #fde68a 0%,
-  #b91c1c 55%,
-    transparent 72%
-  );
-}
-
-.setlist-ref-image-card__ornament--2 {
-  bottom: -1.5rem;
-  right: -0.75rem;
-  width: 4.25rem;
-  height: 4.25rem;
-  background: radial-gradient(
-    circle at 40% 40%,
-    #86efac 0%,
-    #166534 50%,
-    transparent 70%
-  );
-}
-
 .setlist-ref-image-card--christmas .setlist-ref-image-card__hero,
 .setlist-ref-image-card--christmas .setlist-ref-image-card__body {
   position: relative;
@@ -2289,24 +2214,127 @@ a.icon-btn {
 }
 
 .setlist-ref-image-card--christmas .setlist-ref-image-card__hero {
-  background: linear-gradient(
-    180deg,
-    rgb(127 29 29 / 0.95) 0%,
-    rgb(153 27 27 / 0.88) 100%
-  );
+  position: relative;
+  overflow: hidden;
+  padding: 0.85rem 1rem;
+  background:
+    radial-gradient(
+      ellipse 100% 70% at 50% -15%,
+      rgb(252 211 77 / 0.12) 0%,
+      transparent 50%
+    ),
+    linear-gradient(
+      180deg,
+      rgb(127 29 29 / 0.98) 0%,
+      rgb(153 27 27 / 0.92) 100%
+    );
   border-bottom: 1px solid rgb(252 211 77 / 0.35);
 }
 
+.setlist-ref-image-card__hero-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.setlist-ref-image-card__hero-copy {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+
+.setlist-ref-image-card__hero-sparkle {
+  position: absolute;
+  display: block;
+}
+
+.setlist-ref-image-card__hero-sparkle--snow {
+  color: rgb(255 255 255 / 0.42);
+}
+
+.setlist-ref-image-card__hero-sparkle--star {
+  color: rgb(252 211 77 / 0.55);
+}
+
+.setlist-ref-image-card__hero-sparkle--1 {
+  top: 0.35rem;
+  left: 0.5rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  opacity: 0.85;
+}
+
+.setlist-ref-image-card__hero-sparkle--2 {
+  top: 0.55rem;
+  right: 0.65rem;
+  width: 0.65rem;
+  height: 0.65rem;
+  opacity: 0.7;
+}
+
+.setlist-ref-image-card__hero-sparkle--3 {
+  top: 2.1rem;
+  left: 1.15rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  opacity: 0.55;
+  transform: rotate(12deg);
+}
+
+.setlist-ref-image-card__hero-sparkle--4 {
+  bottom: 0.4rem;
+  right: 1.25rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  opacity: 0.65;
+}
+
+.setlist-ref-image-card__hero-sparkle--5 {
+  bottom: 0.45rem;
+  left: 0.4rem;
+  width: 1rem;
+  height: 1rem;
+  opacity: 0.5;
+}
+
+.setlist-ref-image-card__hero-sparkle--6 {
+  top: 1.35rem;
+  right: 0.35rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  opacity: 0.45;
+}
+
+.setlist-ref-image-card__hero-sparkle--7 {
+  top: 0.75rem;
+  right: 2.25rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  opacity: 0.4;
+}
+
+.setlist-ref-image-card__hero-sparkle--8 {
+  bottom: 0.55rem;
+  right: 3.5rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  opacity: 0.5;
+}
+
 .setlist-ref-image-card__christmas-eyebrow {
-  margin: 0 0 0.2rem;
-  font-size: 0.62rem;
+  margin: 0 0 0.25rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #fde68a;
+  line-height: 1.2;
 }
 
 .setlist-ref-image-card--christmas .setlist-ref-image-card__date {
+  font-size: 0.88rem;
+  font-weight: 600;
   color: #fffbeb;
   text-shadow: 0 1px 2px rgb(69 10 10 / 0.35);
 }

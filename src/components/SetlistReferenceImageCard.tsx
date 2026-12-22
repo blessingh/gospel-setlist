@@ -1,4 +1,5 @@
 import { forwardRef } from 'react'
+import { ChristmasReferenceHeroArt } from './ChristmasReferenceHeroArt'
 import type { SetlistReferenceModel } from '../lib/setlists/setlistReferenceModel'
 
 interface SetlistReferenceImageCardProps {
@@ -20,39 +21,25 @@ export const SetlistReferenceImageCard = forwardRef<
       data-export-root
       data-export-background={exportBackground}
     >
-      {christmas ? (
-        <div className="setlist-ref-image-card__festive-art" aria-hidden>
-          <span className="setlist-ref-image-card__flake setlist-ref-image-card__flake--1">
-            ❄
-          </span>
-          <span className="setlist-ref-image-card__flake setlist-ref-image-card__flake--2">
-            ❄
-          </span>
-          <span className="setlist-ref-image-card__flake setlist-ref-image-card__flake--3">
-            ✦
-          </span>
-          <span className="setlist-ref-image-card__flake setlist-ref-image-card__flake--4">
-            ✦
-          </span>
-          <span className="setlist-ref-image-card__ornament setlist-ref-image-card__ornament--1" />
-          <span className="setlist-ref-image-card__ornament setlist-ref-image-card__ornament--2" />
-        </div>
-      ) : null}
       <header className="setlist-ref-image-card__hero">
-        {christmas ? (
-          <p className="setlist-ref-image-card__christmas-eyebrow">
-            <span aria-hidden>✦</span> Christmas worship <span aria-hidden>✦</span>
-          </p>
-        ) : null}
-        <h1 className="setlist-ref-image-card__date">
-          {christmas
-            ? model.dateLabel
+        {christmas ? <ChristmasReferenceHeroArt /> : null}
+        <div className="setlist-ref-image-card__hero-copy">
+          {christmas ? (
+            <p className="setlist-ref-image-card__christmas-eyebrow">
+              <span aria-hidden>✦</span> Christmas worship{' '}
+              <span aria-hidden>✦</span>
+            </p>
+          ) : null}
+          <h1 className="setlist-ref-image-card__date">
+            {christmas
               ? model.dateLabel
-              : 'Christmas setlist'
-            : model.dateLabel
-              ? `SetList · ${model.dateLabel}`
-              : 'SetList'}
-        </h1>
+                ? model.dateLabel
+                : 'Christmas setlist'
+              : model.dateLabel
+                ? `SetList · ${model.dateLabel}`
+                : 'SetList'}
+          </h1>
+        </div>
       </header>
 
       <div className="setlist-ref-image-card__body">
