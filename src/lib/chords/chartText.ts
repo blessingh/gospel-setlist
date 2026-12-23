@@ -4,6 +4,7 @@ import {
   parsePlainSectionLabel,
 } from './sectionLabels'
 import { isChordLine } from './chordLineDetect'
+import { shouldDropLyricLeakChordRow } from './lyricChordLeak'
 import { normalizePastedChartText } from './pasteChartNormalize'
 
 const SECTION_DIRECTIVE = /^\{start_of_\w+:\s*(.+?)\s*\}$/i
@@ -116,6 +117,11 @@ export function chartTextToStoredContent(
     const sectionLabel = parsePlainSectionLabel(trimmed)
     if (sectionLabel) {
       out.push(sectionLabel)
+      i += 1
+      continue
+    }
+
+    if (isChordLine(trimmed) && shouldDropLyricLeakChordRow(trimmed, lines, i)) {
       i += 1
       continue
     }

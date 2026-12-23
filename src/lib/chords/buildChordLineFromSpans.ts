@@ -1,3 +1,4 @@
+import { normalizeWtChordSymbol } from './importChordSpelling'
 import { CHORD_TOKEN_IN_LINE_RE } from './chordSymbols'
 
 /** Space-aligned chord row for a monospace lyric line. */
@@ -11,7 +12,8 @@ export function buildChordLineFromSpans(
     lyricLine.length > 0 ? Array.from({ length: lyricLine.length }, () => ' ') : []
 
   let lastEnd = -1
-  for (const { lyricIndex, chord } of sorted) {
+  for (const { lyricIndex, chord: rawChord } of sorted) {
+    const chord = normalizeWtChordSymbol(rawChord)
     if (!chord) continue
     let start = lyricIndex
     if (lastEnd >= 0) {

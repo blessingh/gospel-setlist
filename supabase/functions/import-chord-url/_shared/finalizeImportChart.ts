@@ -1,5 +1,6 @@
 import { reflowSpacedChordLine } from './chordLineFromSpans.ts'
 import { decodeHtmlEntities } from './htmlEntities.ts'
+import { repairBrokenWtChordLine } from './scrapeChordRow.ts'
 
 function shouldReflowChordRow(line: string): boolean {
   const t = line.trim()
@@ -16,9 +17,11 @@ export function finalizeImportChart(rawChart: string): string {
   return decodeHtmlEntities(rawChart)
     .replace(/\r\n/g, '\n')
     .split('\n')
-    .map((line) =>
-      shouldReflowChordRow(line) ? reflowSpacedChordLine(line) : line,
-    )
+    .map((line) => {
+      if (!shouldReflowChordRow(line)) return line
+      const repaired = repairBrokenWtChordLine(line)
+      return reflowSpacedChordLine(repaired)
+    })
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trimEnd()

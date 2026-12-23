@@ -82,8 +82,12 @@ export function SongImportUrlDialog({
           <strong className="font-semibold text-[var(--text)]">
             worshipalldays.com
           </strong>
-          . We fetch Tamil chords and line them up in the editor for you to
-          review before saving.
+          , or{' '}
+          <strong className="font-semibold text-[var(--text)]">
+            worshiptogether.com
+          </strong>
+          . We fetch chords and line them up in the editor for you to review
+          before saving.
         </p>
 
         <label className="mt-4 block text-sm">
@@ -91,7 +95,7 @@ export function SongImportUrlDialog({
           <input
             type="url"
             className="field-input mt-1 w-full px-3 py-2 text-sm"
-            placeholder="https://worshipalldays.com/… or /chords/… URL"
+            placeholder="https://worshiptogether.com/songs/… or /chords/… URL"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             disabled={busy}

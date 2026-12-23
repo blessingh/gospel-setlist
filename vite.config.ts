@@ -8,7 +8,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
+      injectRegister: null,
       includeAssets: ['favicon.svg'],
       manifest: {
         name: 'Gospel Setlist',
@@ -28,8 +29,26 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        // Hashed JS/CSS only — fetch index.html from the network so deploys show up immediately.
+        globPatterns: ['**/*.{js,css,svg,woff2,webmanifest}'],
+        cleanupOutdatedCaches: true,
+        // Wait for user refresh so open forms (Add song) are not hard-reloaded.
+        clientsClaim: false,
+        skipWaiting: false,
+        navigateFallback: '/index.html',
         runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'app-shell',
+              networkTimeoutSeconds: 5,
+              expiration: {
+                maxEntries: 4,
+                maxAgeSeconds: 60 * 60,
+              },
+            },
+          },
           {
             urlPattern: ({ url }) => url.hostname.includes('supabase'),
             handler: 'NetworkFirst',

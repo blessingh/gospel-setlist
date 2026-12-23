@@ -22,6 +22,7 @@ import {
   pastedChartNeedsNormalize,
 } from '../lib/chords/pasteChartNormalize'
 import { ensureChartSectionRules } from '../lib/chords/sectionLabels'
+import { chartHasSubstantialTamil } from '../lib/ocr/repairOcrChart'
 import { DuplicateSongDialog } from './DuplicateSongDialog'
 import type { SongInput } from '../lib/songs/catalog'
 import {
@@ -29,6 +30,11 @@ import {
   findDuplicateSong,
 } from '../lib/songs/findDuplicateSong'
 import type { Song, SongLanguage } from '../types/song'
+import {
+  clearSongEditorDraft,
+  readSongEditorDraft,
+  writeSongEditorDraft,
+} from '../lib/songs/songEditorDraft'
 
 interface SongEditorFormProps {
   initial?: Song
@@ -38,6 +44,8 @@ interface SongEditorFormProps {
   /** Replace the duplicate library entry instead of creating another song. */
   onOverwriteExisting?: (existingId: string, input: SongInput) => void | Promise<void>
   onCancelTo: string
+  /** Session draft key (e.g. `add:library`, `edit:<songId>`). Survives accidental reload. */
+  draftScope?: string
 }
 
 function friendlySaveErrorMessage(message: string): string {
@@ -63,6 +71,50 @@ E
 E       A       B
 ஆராதனை செய்கிறோம்`
 
+function resolveSongEditorBootstrap(
+  initial: Song | undefined,
+  draftScope: string | undefined,
+) {
+  const draft = draftScope ? readSongEditorDraft(draftScope) : null
+  if (draft) {
+    return {
+      restoredFromDraft: true,
+      titleTa: draft.titleTa,
+      titleEn: draft.titleEn,
+      language: draft.language,
+      key: draft.key,
+      chordSymbolsKey: draft.chordSymbolsKey,
+      symbolsKeyManual: draft.symbolsKeyManual,
+      timeSignature: draft.timeSignature,
+      chordStyle: draft.chordStyle,
+      chartText: draft.chartText,
+    }
+  }
+
+  const content = initial?.chordproContent ?? ''
+  const catalogKey = initial?.originalKey ?? 'C'
+  const converted = normalizePastedChartText(chordproContentToChartText(content))
+  return {
+    restoredFromDraft: false,
+    titleTa: initial?.titleTa ?? '',
+    titleEn: initial?.titleEn ?? '',
+    language: (initial?.language ?? 'ta') as SongLanguage,
+    key: catalogKey,
+    chordSymbolsKey: content
+      ? detectChordSymbolKey(content, catalogKey)
+      : catalogKey,
+    symbolsKeyManual: Boolean(
+      content &&
+        detectChordSymbolKey(content, catalogKey) !== catalogKey,
+    ),
+    timeSignature: initial?.timeSignature ?? '4/4',
+    chordStyle: (content
+      ? parseChordStyleFromContent(content)
+      : 'symbol') as 'number' | 'symbol',
+    chartText: converted.trim() ? converted : defaultChartText,
+  }
+}
+
 export function SongEditorForm({
   initial,
   catalog = [],
@@ -70,52 +122,105 @@ export function SongEditorForm({
   onSubmit,
   onOverwriteExisting,
   onCancelTo,
+  draftScope,
 }: SongEditorFormProps) {
+  const [bootstrap] = useState(() =>
+    resolveSongEditorBootstrap(initial, draftScope),
+  )
+  const [draftRestored, setDraftRestored] = useState(bootstrap.restoredFromDraft)
   const [duplicateOpen, setDuplicateOpen] = useState(false)
   const [duplicateMatch, setDuplicateMatch] = useState<Song | null>(null)
   const [pendingInput, setPendingInput] = useState<SongInput | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [duplicateNotice, setDuplicateNotice] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [titleTa, setTitleTa] = useState(initial?.titleTa ?? '')
-  const [titleEn, setTitleEn] = useState(initial?.titleEn ?? '')
-  const [language, setLanguage] = useState<SongLanguage>(
-    initial?.language ?? 'ta',
+  const [titleTa, setTitleTa] = useState(bootstrap.titleTa)
+  const [titleEn, setTitleEn] = useState(bootstrap.titleEn)
+  const [language, setLanguage] = useState<SongLanguage>(bootstrap.language)
+  const [key, setKey] = useState(bootstrap.key)
+  const [chordSymbolsKey, setChordSymbolsKey] = useState(
+    bootstrap.chordSymbolsKey,
   )
-  const [key, setKey] = useState(initial?.originalKey ?? 'C')
-  const [chordSymbolsKey, setChordSymbolsKey] = useState(() => {
-    const content = initial?.chordproContent ?? ''
-    const catalogKey = initial?.originalKey ?? 'C'
-    if (!content) return catalogKey
-    return detectChordSymbolKey(content, catalogKey)
-  })
   const [symbolsKeyManual, setSymbolsKeyManual] = useState(
-    () =>
-      Boolean(
-        initial?.chordproContent &&
-          detectChordSymbolKey(
-            initial.chordproContent,
-            initial.originalKey ?? 'C',
-          ) !== (initial.originalKey ?? 'C'),
-      ),
+    bootstrap.symbolsKeyManual,
   )
 
   useEffect(() => {
     if (symbolsKeyManual) return
     setChordSymbolsKey(key)
   }, [key, symbolsKeyManual])
-  const [timeSignature, setTimeSignature] = useState(
-    initial?.timeSignature ?? '4/4',
+  const [timeSignature, setTimeSignature] = useState(bootstrap.timeSignature)
+  const [chordStyle, setChordStyle] = useState<'number' | 'symbol'>(
+    bootstrap.chordStyle,
   )
-  const [chordStyle, setChordStyle] = useState<'number' | 'symbol'>(() =>
-    initial?.chordproContent
-      ? parseChordStyleFromContent(initial.chordproContent)
-      : 'symbol',
-  )
-  const [chartText, setChartText] = useState(() => {
-    const converted = chordproContentToChartText(initial?.chordproContent ?? '')
-    return converted.trim() ? converted : defaultChartText
-  })
+  const [chartText, setChartText] = useState(bootstrap.chartText)
+
+  useEffect(() => {
+    if (!draftScope) return
+    const handle = window.setTimeout(() => {
+      writeSongEditorDraft(draftScope, {
+        titleTa,
+        titleEn,
+        language,
+        key,
+        chordSymbolsKey,
+        symbolsKeyManual,
+        timeSignature,
+        chordStyle,
+        chartText,
+        savedAt: Date.now(),
+      })
+    }, 500)
+    return () => window.clearTimeout(handle)
+  }, [
+    chartText,
+    chordStyle,
+    chordSymbolsKey,
+    draftScope,
+    key,
+    language,
+    symbolsKeyManual,
+    timeSignature,
+    titleEn,
+    titleTa,
+  ])
+
+  const isDirty = useMemo(() => {
+    if (draftRestored) return true
+    const storedInitial = chordproContentToChartText(initial?.chordproContent ?? '')
+    const chartBaseline = storedInitial.trim() ? storedInitial : defaultChartText
+    return (
+      titleTa !== (initial?.titleTa ?? '') ||
+      titleEn !== (initial?.titleEn ?? '') ||
+      language !== (initial?.language ?? 'ta') ||
+      key !== (initial?.originalKey ?? 'C') ||
+      timeSignature !== (initial?.timeSignature ?? '4/4') ||
+      chartText !== chartBaseline
+    )
+  }, [
+    chartText,
+    draftRestored,
+    initial?.chordproContent,
+    initial?.language,
+    initial?.originalKey,
+    initial?.timeSignature,
+    initial?.titleEn,
+    initial?.titleTa,
+    key,
+    language,
+    timeSignature,
+    titleEn,
+    titleTa,
+  ])
+
+  useEffect(() => {
+    if (!isDirty) return
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [isDirty])
 
   const storedChart = useMemo(
     () =>
@@ -153,9 +258,14 @@ export function SongEditorForm({
   }
 
   function applyImport(payload: SongEditorImportPayload) {
-    if (payload.titleTa) setTitleTa(payload.titleTa)
-    if (payload.titleEn) setTitleEn(payload.titleEn)
-    if (payload.titleTa && payload.titleEn) setLanguage('ta')
+    const tamilChart = chartHasSubstantialTamil(payload.rawChart)
+    setTitleTa(payload.titleTa?.trim() ?? '')
+    if (payload.titleEn?.trim()) setTitleEn(payload.titleEn.trim())
+    if (tamilChart && payload.titleTa?.trim()) {
+      setLanguage(payload.titleEn?.trim() ? 'both' : 'ta')
+    } else if (payload.titleEn?.trim()) {
+      setLanguage('en')
+    }
     const rawChart = normalizePastedChartText(payload.rawChart)
     const importKey = resolveImportChartKey(rawChart, payload.key ?? key)
     setSymbolsKeyManual(false)
@@ -211,6 +321,7 @@ export function SongEditorForm({
     setSaving(true)
     try {
       await onSubmit(input)
+      if (draftScope) clearSongEditorDraft(draftScope)
       setPendingInput(null)
       setDuplicateMatch(null)
       setDuplicateOpen(false)
@@ -229,6 +340,7 @@ export function SongEditorForm({
     setSaving(true)
     try {
       await onOverwriteExisting(existingId, input)
+      if (draftScope) clearSongEditorDraft(draftScope)
       setPendingInput(null)
       setDuplicateMatch(null)
       setDuplicateOpen(false)
@@ -271,6 +383,22 @@ export function SongEditorForm({
         className="song-editor-form app-card"
         onSubmit={(e) => void handleSave(e)}
       >
+        {draftRestored ? (
+          <p className="banner banner--info text-sm" role="status">
+            Restored your unsaved draft from this session.
+            <button
+              type="button"
+              className="ml-2 underline"
+              onClick={() => {
+                if (draftScope) clearSongEditorDraft(draftScope)
+                setDraftRestored(false)
+                window.location.reload()
+              }}
+            >
+              Discard draft
+            </button>
+          </p>
+        ) : null}
         {saveError ? (
           <p className="banner banner--error text-sm" role="alert">
             {saveError}

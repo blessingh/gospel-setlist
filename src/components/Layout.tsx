@@ -7,6 +7,7 @@ import { NotationToggle } from './NotationToggle'
 import { SignOutButton } from './SignOutButton'
 import { ThemeToggle } from './ThemeToggle'
 import { APP_NAME } from '../lib/branding'
+import { AppUpdateBanner } from './AppUpdateBanner'
 
 export function Layout() {
   const { prefs, update } = usePreferences()
@@ -56,6 +57,7 @@ export function Layout() {
           )}
         </div>
       </header>
+      <AppUpdateBanner />
       <main
         id="main-content"
         className={`app-shell__main mx-auto max-w-3xl py-5 ${onLogin ? 'app-shell__main--login' : ''}`}

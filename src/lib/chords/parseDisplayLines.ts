@@ -36,6 +36,11 @@ import {
   parsePlainSectionLabel,
 } from './sectionLabels'
 import { isChordLine } from './chordLineDetect'
+import {
+  chordLineLooksLikeLyricLeak,
+  shouldDropLyricLeakChordRow,
+} from './lyricChordLeak'
+import { isGarbageScrapeChordRow } from './scrapeChordRow'
 
 const CHORD_ONLY = /^(\s*\[[^\]]+\]\s*)+$/
 const INLINE_ONE_CHORD = /^\[([^\]]+)\](.+)$/
@@ -135,6 +140,16 @@ export function parseDisplayLines(
       continue
     }
 
+    if (isChordLine(trimmed) && shouldDropLyricLeakChordRow(trimmed, lines, i)) {
+      i += 1
+      continue
+    }
+
+    if (isChordLine(trimmed) && isGarbageScrapeChordRow(trimmed)) {
+      i += 1
+      continue
+    }
+
     if (isChordLine(trimmed)) {
       const nextRaw = lines[i + 1] ?? ''
       const nextTrimmed = nextRaw.trim()
@@ -148,11 +163,15 @@ export function parseDisplayLines(
         isChartSectionRuleLine(nextTrimmed)
 
       if (!nextIsChordLine && !nextIsStructural && nextTrimmed) {
-        out.push({
-          type: 'pair',
-          chordLine: raw.replace(/\s+$/, ''),
-          lyricLine: nextRaw,
-        })
+        if (chordLineLooksLikeLyricLeak(trimmed, nextTrimmed)) {
+          out.push({ type: 'pair', chordLine: '', lyricLine: nextRaw })
+        } else {
+          out.push({
+            type: 'pair',
+            chordLine: raw.replace(/\s+$/, ''),
+            lyricLine: nextRaw,
+          })
+        }
         i += 2
         continue
       }

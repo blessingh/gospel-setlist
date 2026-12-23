@@ -16,7 +16,12 @@ function isLyricLine(line: OcrTextLine): boolean {
   if (!t) return false
   if (isChordOnlyLine(t)) return false
   if (ocrSectionLabel(t)) return false
-  if (/[\u0B80-\u0BFF]/.test(t)) return true
+  if (/[\u0B80-\u0BFF]/.test(t)) {
+    const latin = (t.match(/[A-Za-z]/g) ?? []).length
+    const tamil = (t.match(/[\u0B80-\u0BFF]/g) ?? []).length
+    if (latin >= 3 || tamil <= 2) return false
+    return true
+  }
   if (/^[\d\s.)+-]+$/.test(t)) return false
   return t.length > 1 && !isChordOnlyLine(t)
 }

@@ -1,7 +1,12 @@
 import { repairSectionLabelLinesInChart } from '../chords/sectionLabels'
-import { createWorker } from 'tesseract.js'
 import { chartFromOcrGeometry } from './chartFromOcrGeometry'
 import { parseOcrChartText } from './parseOcrChartText'
+import { chartHasSubstantialTamil, repairEnglishOcrChart } from './repairOcrChart'
+import { runOcrOnImage } from './runOcrOnImage'
+import {
+  finalizeOcrImport,
+  lyricLinesLookFailed,
+} from './sanitizeOcrImport'
 
 export interface ChartFromImageResult {
   title: string
@@ -16,39 +21,35 @@ export async function extractChartFromImage(
   file: File,
   onProgress?: (fraction: number) => void,
 ): Promise<ChartFromImageResult> {
-  const worker = await createWorker('eng+tam', undefined, {
-    logger: (m) => {
-      if (m.status === 'recognizing text' && typeof m.progress === 'number') {
-        onProgress?.(m.progress)
-      }
-    },
-  })
+  let data = await runOcrOnImage(file, 'eng', onProgress)
 
-  try {
-    await worker.setParameters({
-      preserve_interword_spaces: '1',
-    })
+  const engParsed = parseOcrChartText(data.text)
+  const engAligned = chartFromOcrGeometry(data)
+  const engBase = repairSectionLabelLinesInChart(
+    engAligned ?? engParsed.rawChart,
+  )
+  const engChart = repairEnglishOcrChart(engBase)
 
-    const { data } = await worker.recognize(
-      file,
-      {},
-      { text: true, blocks: true },
-    )
+  const englishChartOk =
+    !lyricLinesLookFailed(engChart) || !lyricLinesLookFailed(engBase)
 
-    const parsed = parseOcrChartText(data.text)
-    const aligned = chartFromOcrGeometry(data)
-
-    const rawChart = repairSectionLabelLinesInChart(aligned ?? parsed.rawChart)
-
-    return {
-      title: parsed.title,
-      titleTa: parsed.titleTa,
-      titleEn: parsed.titleEn,
-      key: parsed.key,
-      rawChart,
-      chordStyle: parsed.chordStyle,
-    }
-  } finally {
-    await worker.terminate()
+  if (!englishChartOk && !chartHasSubstantialTamil(data.text)) {
+    onProgress?.(0)
+    data = await runOcrOnImage(file, 'eng+tam', (f) => onProgress?.(f * 0.5 + 0.5))
+  } else if (englishChartOk) {
+    return finalizeOcrImport(engParsed, engChart, data.text)
   }
+
+  const parsed = parseOcrChartText(data.text)
+  const aligned = chartFromOcrGeometry(data)
+  const base = repairSectionLabelLinesInChart(aligned ?? parsed.rawChart)
+  const rawChart = repairEnglishOcrChart(base)
+
+  return finalizeOcrImport(
+    parsed,
+    lyricLinesLookFailed(rawChart) && !lyricLinesLookFailed(base)
+      ? base
+      : rawChart,
+    data.text,
+  )
 }

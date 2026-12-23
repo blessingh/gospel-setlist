@@ -1,4 +1,7 @@
-import { isChordOnlyLine } from './chordLineDetect'
+import { isChordOnlyLine, isChordToken } from './chordLineDetect'
+
+const INLINE_LEADING_CHORD =
+  /^([A-G][#b♯♭]?(?:m7|maj7|7|9|11|13|m|maj|min|sus\d*|add\d*|dim|aug)?(?:\/[A-G][#b♯♭]?)?)\s+(.+)$/i
 
 /** Collapse OCR gaps; drop dashed rules; keep chord ↔ lyric pairs. */
 export function normalizeOcrChartLayout(text: string): string {
@@ -30,12 +33,29 @@ export function normalizeOcrChartLayout(text: string): string {
       continue
     }
 
+    const inline = line.match(INLINE_LEADING_CHORD)
+    if (inline) {
+      const chord = inline[1]!
+      const rest = inline[2]!.trim()
+      if (
+        rest.length >= 4 &&
+        isChordToken(chord) &&
+        !isChordOnlyLine(rest) &&
+        /[a-z]/i.test(rest)
+      ) {
+        paired.push(chord)
+        paired.push(rest)
+        i += 1
+        continue
+      }
+    }
+
     if (isChordOnlyLine(line)) {
       paired.push(line)
       i += 1
       while (i < out.length && out[i] === '') i += 1
-      if (i < out.length && !isChordOnlyLine(out[i])) {
-        paired.push(out[i])
+      if (i < out.length && !isChordOnlyLine(out[i]!)) {
+        paired.push(out[i]!)
         i += 1
       }
       continue

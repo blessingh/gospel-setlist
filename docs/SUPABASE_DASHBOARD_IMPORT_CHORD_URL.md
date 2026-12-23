@@ -6,7 +6,7 @@ Project ref: **`gkjwgoxxkcuqbxfegrgq`**
 Function URL (after deploy):  
 `https://gkjwgoxxkcuqbxfegrgq.supabase.co/functions/v1/import-chord-url`
 
-Supported sites: **tamilchristiansongs.in**, **thegodsmusic.com** (`/chords/…`), **worshipalldays.com** (song post URLs).
+Supported sites: **tamilchristiansongs.in**, **thegodsmusic.com** (`/chords/…`), **worshipalldays.com** (song post URLs), **worshiptogether.com** (`/songs/…/`)
 
 ---
 
@@ -44,6 +44,7 @@ In your local repo, paths are under `test-setlist/supabase/functions/import-chor
 | `_shared/godsMusicFromHtml.ts` | `import-chord-url/_shared/godsMusicFromHtml.ts` |
 | `_shared/tamilChristianSongsFromHtml.ts` | `import-chord-url/_shared/tamilChristianSongsFromHtml.ts` |
 | `_shared/worshipAllDaysFromHtml.ts` | `import-chord-url/_shared/worshipAllDaysFromHtml.ts` |
+| `_shared/worshipTogetherFromHtml.ts` | `import-chord-url/_shared/worshipTogetherFromHtml.ts` |
 
 **How to add files in the editor**
 

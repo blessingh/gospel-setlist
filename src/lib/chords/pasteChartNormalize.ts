@@ -8,6 +8,9 @@ import {
 } from './importChordSpelling'
 import { lineContainsLyricScript } from './chordSymbols'
 import { isChordLine, isChordToken } from './chordLineDetect'
+import { shouldDropLyricLeakChordRow } from './lyricChordLeak'
+import { isGarbageScrapeChordRow, repairBrokenWtChordLine } from './scrapeChordRow'
+import { sanitizeMixedChordRow } from './sanitizeChordRow'
 import { parsePlainSectionLabel } from './sectionLabels'
 
 const LETTER_CHORD_START =
@@ -33,7 +36,25 @@ function chordAt(line: string, index: number): string | null {
   const slice = line.slice(index)
   const m = slice.match(LETTER_CHORD_START)
   if (!m || !isChordToken(m[0])) return null
-  return m[0]
+  const chord = m[0]
+  const after = slice[chord.length]
+  // English words (And, Echoing, gladsome…) — not lone A–G roots inside a word.
+  if (
+    chord.length === 1 &&
+    /^[A-Ga-g]$/.test(chord) &&
+    after &&
+    /[a-z]/.test(after)
+  ) {
+    return null
+  }
+  return chord
+}
+
+function lineLooksLikeEnglishLyric(trimmed: string): boolean {
+  if (lineContainsLyricScript(trimmed)) return false
+  const words = trimmed.split(/\s+/).filter(Boolean)
+  if (words.length < 2) return false
+  return trimmed.replace(/[^A-Za-z']/g, '').length >= 10
 }
 
 export function findEmbeddedChords(line: string): Array<{ index: number; chord: string }> {
@@ -63,6 +84,12 @@ function lineHasEmbeddedChords(line: string): boolean {
   if (parsePlainSectionLabel(trimmed)) return false
   const spans = findEmbeddedChords(trimmed)
   if (spans.length === 0) return false
+  if (lineLooksLikeEnglishLyric(trimmed)) {
+    const hasRealChord = spans.some(
+      (s) => s.chord.length > 1 || /[#b\/\d]/.test(s.chord),
+    )
+    if (!hasRealChord) return false
+  }
   const lyricOnly = removeEmbeddedChords(trimmed)
   return lyricOnly.length > 0
 }
@@ -85,6 +112,15 @@ function removeEmbeddedChords(line: string): string {
 export function splitInlineChordsLine(
   line: string,
 ): { chordLine: string; lyricLine: string } | null {
+  const trimmedLine = line.trim()
+  if (lineLooksLikeEnglishLyric(trimmedLine)) {
+    const spansOnly = findEmbeddedChords(trimmedLine)
+    const hasRealChord = spansOnly.some(
+      (s) => s.chord.length > 1 || /[#b\/\d]/.test(s.chord),
+    )
+    if (!hasRealChord) return null
+  }
+
   const spans: Array<{ lyricIndex: number; chord: string }> = []
   let lyric = ''
   let i = 0
@@ -140,9 +176,18 @@ function formatChordRowLine(line: string): string {
   const trimmed = line.trim()
   if (/^\{[^}]+\}$/.test(trimmed)) return line.replace(/\s+$/, '')
   if (parsePlainSectionLabel(trimmed)) return line.replace(/\s+$/, '')
-  return reflowSpacedChordLine(
-    expandGluedChordsInLine(line),
-  ).replace(/\s+$/, '')
+  const prepped = repairBrokenWtChordLine(line.trim())
+  const cleaned = sanitizeMixedChordRow(
+    reflowSpacedChordLine(expandGluedChordsInLine(prepped)),
+  )
+  return cleaned.replace(/\s+$/, '')
+}
+
+function nextNonEmptyTrimmed(lines: string[], from: number): number {
+  for (let j = from; j < lines.length; j++) {
+    if (lines[j]!.trim()) return j
+  }
+  return -1
 }
 
 export function normalizePastedChartText(raw: string): string {
@@ -167,10 +212,44 @@ export function normalizePastedChartText(raw: string): string {
       continue
     }
 
+    if (isChordLine(trimmed) && shouldDropLyricLeakChordRow(trimmed, lines, i)) {
+      i += 1
+      continue
+    }
+
+    if (isGarbageScrapeChordRow(trimmed)) {
+      i += 1
+      continue
+    }
+
+    if (!isChordLine(trimmed) && /^[a-g\s]+$/i.test(trimmed.replace(/\s+/g, '')) && trimmed.split(/\s+/).filter(Boolean).length >= 4) {
+      i += 1
+      continue
+    }
+
+    if (isChordLine(trimmed)) {
+      const nextIdx = nextNonEmptyTrimmed(lines, i + 1)
+      if (nextIdx >= 0 && isGarbageScrapeChordRow(lines[nextIdx]!.trim())) {
+        const lyricIdx = nextNonEmptyTrimmed(lines, nextIdx + 1)
+        if (
+          lyricIdx >= 0 &&
+          !isChordLine(lines[lyricIdx]!.trim()) &&
+          !parsePlainSectionLabel(lines[lyricIdx]!.trim())
+        ) {
+          const chordOut = formatChordRowLine(line)
+          if (chordOut.trim()) out.push(chordOut)
+          out.push(lines[lyricIdx]!)
+          i = lyricIdx + 1
+          continue
+        }
+      }
+    }
+
     if (isChordLine(trimmed) && i + 1 < lines.length) {
       const nextTrimmed = lines[i + 1]!.trim()
       if (nextTrimmed && !isChordLine(nextTrimmed)) {
-        out.push(formatChordRowLine(line))
+        const chordOut = formatChordRowLine(line)
+        if (chordOut.trim()) out.push(chordOut)
         out.push(lines[i + 1]!)
         i += 2
         continue
@@ -178,7 +257,8 @@ export function normalizePastedChartText(raw: string): string {
     }
 
     if (isChordLine(trimmed)) {
-      out.push(formatChordRowLine(line))
+      const chordOut = formatChordRowLine(line)
+      if (chordOut.trim()) out.push(chordOut)
       i += 1
       continue
     }

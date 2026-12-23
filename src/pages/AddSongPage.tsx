@@ -32,6 +32,7 @@ export function AddSongPage() {
         )}
         <SongEditorForm
           catalog={songs}
+          draftScope={`add:${setlistId ?? 'library'}`}
           submitLabel={setlist ? 'Add & put on setlist' : 'Add to library'}
           onCancelTo={setlist ? `/setlists/${setlist.id}` : '/songs'}
           onSubmit={async (input) => {

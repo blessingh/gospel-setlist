@@ -5,6 +5,10 @@ import {
   isWorshipAllDaysHost,
   parseWorshipAllDaysChordPage,
 } from './worshipAllDaysFromHtml.ts'
+import {
+  isWorshipTogetherHost,
+  parseWorshipTogetherChordPage,
+} from './worshipTogetherFromHtml.ts'
 
 export function parseChordImportPage(
   html: string,
@@ -14,9 +18,11 @@ export function parseChordImportPage(
   const parsed =
     host === 'thegodsmusic.com'
       ? parseGodsMusicChordPage(html, sourceUrl)
-      : isWorshipAllDaysHost(host)
-        ? parseWorshipAllDaysChordPage(html, sourceUrl)
-        : parseTamilChristianSongsChordPage(html, sourceUrl)
+      : isWorshipTogetherHost(host)
+        ? parseWorshipTogetherChordPage(html, sourceUrl)
+        : isWorshipAllDaysHost(host)
+          ? parseWorshipAllDaysChordPage(html, sourceUrl)
+          : parseTamilChristianSongsChordPage(html, sourceUrl)
 
   return {
     ...parsed,

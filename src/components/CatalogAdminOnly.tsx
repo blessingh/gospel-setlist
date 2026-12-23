@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth/AuthProvider'
 import { canManageOrgCatalog } from '../lib/auth/roles'
@@ -13,8 +14,15 @@ export function CatalogAdminOnly({ children }: { children: React.ReactNode }) {
   } = useUserOrganizations()
 
   const activeMembership = memberships.find((m) => m.id === activeOrgId)
+  const hadAdminAccess = useRef(false)
 
-  if (loading || orgLoading) {
+  const adminOk =
+    Boolean(user) && canManageOrgCatalog(user, activeMembership)
+  if (adminOk) hadAdminAccess.current = true
+
+  const booting = (loading || orgLoading) && !hadAdminAccess.current
+
+  if (booting) {
     return (
       <p className="text-muted text-sm" aria-live="polite">
         Loading…
@@ -26,7 +34,7 @@ export function CatalogAdminOnly({ children }: { children: React.ReactNode }) {
     return <Navigate to="/login" replace />
   }
 
-  if (!canManageOrgCatalog(user, activeMembership)) {
+  if (!adminOk) {
     return (
       <div className="app-card space-y-3 p-6 text-sm">
         <p>

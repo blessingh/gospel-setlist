@@ -2,6 +2,10 @@ import {
   assertWorshipAllDaysUrl,
   isWorshipAllDaysHost,
 } from './worshipAllDaysFromHtml.ts'
+import {
+  assertWorshipTogetherUrl,
+  isWorshipTogetherHost,
+} from './worshipTogetherFromHtml.ts'
 
 const CHORD_SITE_HOSTS = new Set([
   'tamilchristiansongs.in',
@@ -10,6 +14,7 @@ const CHORD_SITE_HOSTS = new Set([
   'christsongs.org',
   'thegodsmusic.com',
   'worshipalldays.com',
+  'worshiptogether.com',
 ])
 
 export function assertAllowedChordImportUrl(urlString: string): URL {
@@ -30,9 +35,14 @@ export function assertAllowedChordImportUrl(urlString: string): URL {
     return url
   }
 
+  if (isWorshipTogetherHost(host)) {
+    assertWorshipTogetherUrl(url)
+    return url
+  }
+
   if (!CHORD_SITE_HOSTS.has(host)) {
     throw new Error(
-      'This host is not supported yet. Use tamilchristiansongs.in, thegodsmusic.com, or worshipalldays.com.',
+      'This host is not supported yet. Use tamilchristiansongs.in, thegodsmusic.com, worshipalldays.com, or worshiptogether.com.',
     )
   }
   if (!/\/chords\//i.test(url.pathname)) {

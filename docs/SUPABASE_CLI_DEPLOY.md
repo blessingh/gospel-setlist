@@ -22,6 +22,8 @@ Both `.env` and `.env.supabase` are gitignored.
 
 ## Deploy commands
 
+Edge Functions deploy via the **Management API** (`curl`) — **no Docker** required.
+
 | Command | What it deploys |
 |---------|-----------------|
 | `npm run deploy:import-chord-url` | `import-chord-url` (chord URL import) |
@@ -33,6 +35,16 @@ Examples:
 npm run deploy:import-chord-url
 npm run deploy:supabase-fn -- admin-users
 ```
+
+## SQL / migrations on remote (no Docker)
+
+Use the Supabase CLI against the linked project only — not local `supabase start`:
+
+```bash
+npx supabase db query --remote=gkjwgoxxkcuqbxfegrgq --yes -f supabase/migrations/019_setlist_item_medley.sql
+```
+
+See [SUPABASE_MIGRATIONS.md](./SUPABASE_MIGRATIONS.md). Prefer `db query -f` for one-off SQL; avoid `db push` unless you intend to sync migration history.
 
 ## Without `.env.supabase` (CI / one-off)
 
@@ -57,5 +69,7 @@ SUPABASE_PROJECT_REF=gkjwgoxxkcuqbxfegrgq SUPABASE_ACCESS_TOKEN='sbp_…' npm ru
 | Script prints token instructions | Create `.env.supabase` from the example file. |
 | `Invalid access token` | Generate a new token; no quotes/spaces in the file. |
 | Wrong project | Set `SUPABASE_PROJECT_REF` in `.env.supabase`. |
+| `FunctionsApiTransportError` from `supabase functions deploy` | Ignore — deploy scripts use **curl** to the Management API instead of the Go CLI upload. Re-run `npm run deploy:import-chord-url`. |
+| `db query` transport errors | Retry; confirm `SUPABASE_ACCESS_TOKEN` and `--remote=YOUR_PROJECT_REF`. |
 
 Dashboard fallback for edge functions: [SUPABASE_DASHBOARD_IMPORT_CHORD_URL.md](./SUPABASE_DASHBOARD_IMPORT_CHORD_URL.md).

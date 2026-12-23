@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../lib/auth/AuthProvider'
 import {
   fetchActiveOrganizationId,
@@ -12,15 +12,19 @@ export function useUserOrganizations() {
   const { user, supabaseReady } = useAuth()
   const [memberships, setMemberships] = useState<OrganizationMembership[]>([])
   const [activeOrgId, setActiveOrgId] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const loadedForUserId = useRef<string | null>(null)
 
   const reload = useCallback(async () => {
     if (!user || !supabaseReady || user.isDemo) {
       setMemberships([])
       setActiveOrgId(null)
+      setLoading(false)
+      loadedForUserId.current = null
       return
     }
-    setLoading(true)
+    const showSpinner = loadedForUserId.current !== user.id
+    if (showSpinner) setLoading(true)
     try {
       const [list, active] = await Promise.all([
         listOrganizationsForUser(user.id),
@@ -28,6 +32,7 @@ export function useUserOrganizations() {
       ])
       setMemberships(list)
       setActiveOrgId(active)
+      loadedForUserId.current = user.id
     } finally {
       setLoading(false)
     }

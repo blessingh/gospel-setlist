@@ -5326,10 +5326,15 @@ a.icon-btn {
 }
 
 .song-editor-toolbar__preview {
-  max-height: 4.5rem;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  max-height: 10rem;
   border-radius: 0.5rem;
   border: 1px solid var(--border);
   object-fit: contain;
+  object-position: top center;
+  background: color-mix(in srgb, var(--surface-hover) 55%, var(--surface));
 }
 
 .song-editor-toolbar__error {
@@ -5421,4 +5426,45 @@ a.icon-btn {
   background: var(--accent-soft);
   border-color: transparent;
   font-weight: 600;
+}
+
+.app-update-banner {
+  position: fixed;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 90;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.65rem;
+  max-width: min(22rem, calc(100vw - 1.5rem));
+  padding: 0.55rem 0.65rem 0.55rem 0.85rem;
+  transform: translateX(-50%);
+  border-radius: 0.65rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  font-size: 0.8125rem;
+}
+
+.app-update-banner__action {
+  padding: 0.25rem 0.55rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-update-banner__dismiss {
+  margin-left: auto;
+  padding: 0 0.35rem;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
 }

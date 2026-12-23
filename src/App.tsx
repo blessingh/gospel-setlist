@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { ServiceWorkerRegistration } from './components/ServiceWorkerRegistration'
 import { Layout } from './components/Layout'
 import { RequireAuth } from './components/RequireAuth'
 import { PreferencesProvider } from './components/PreferencesProvider'
@@ -21,6 +22,7 @@ export default function App() {
     <AuthProvider>
       <PreferencesProvider>
         <BrowserRouter>
+          <ServiceWorkerRegistration />
           <Routes>
             <Route element={<Layout />}>
               <Route path="login" element={<LoginPage />} />

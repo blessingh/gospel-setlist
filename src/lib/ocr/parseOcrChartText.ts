@@ -5,6 +5,7 @@ import {
   firstTamilLyricLine,
   normalizeOcrChartLayout,
 } from './normalizeOcrChart'
+import { chartHasSubstantialTamil } from './repairOcrChart'
 import {
   extractTitlesFromHeaderLines,
   isLatinTransliterationLine,
@@ -116,14 +117,12 @@ export function parseOcrChartText(text: string): ParsedChartOcr {
   }
 
   const firstTamil = firstTamilLyricLine(rawChart)
-  const hasTamil = /[\u0B80-\u0BFF]/.test(title + rawChart)
+  const hasTamil = chartHasSubstantialTamil(title + rawChart)
 
-  if (!title || title === 'Untitled song') {
-    if (firstTamil) {
-      title = firstTamil
-      titleTa = firstTamil
-      if (!titleEn) titleEn = romanizeTamilTitle(firstTamil)
-    }
+  if ((!title || title === 'Untitled song') && hasTamil && firstTamil) {
+    title = firstTamil
+    titleTa = firstTamil
+    if (!titleEn) titleEn = romanizeTamilTitle(firstTamil)
   }
 
   if (!title) title = 'Untitled song'

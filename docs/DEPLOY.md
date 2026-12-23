@@ -151,6 +151,15 @@ Update Supabase **Site URL** and **Redirect URLs** to match.
 
 ---
 
+## Updates not showing on phones?
+
+The app is a **PWA** (service worker). After deploying a new build:
+
+1. Ship this repo’s `public/_headers` (copied to `dist/`) so `index.html` and `sw.js` are not cached by the CDN.
+2. Users normally get updates on the next visit or when switching back to the tab; a one-time **clear site data** / reinstall fixes a stuck old worker.
+
+---
+
 ## Security notes
 
 - Only put **`VITE_SUPABASE_ANON_KEY`** in the host’s build env (public in the browser by design).

@@ -1,6 +1,6 @@
 /** Worship section titles (plain line or inside `{start_of_*: …}`). */
 export const SECTION_LABEL_LINE =
-  /^(INTRO|OUTRO|VERSE\s*\d*|CHORUS\s*\d*|BRIDGE\s*\d*|PRE-?CHORUS\s*\d*|HOOK|INSTRUMENTAL|TAG|ENDING|SECTION\s*\d*|STANZA\s*\d*|END)(\s*\(\d+x?\))?$/i
+  /^(INTRO|OUTRO|VERSE\s*\d*|CHORUS\s*\d*|HALF-?CHORUS|BRIDGE\s*\d*|PRE-?CHORUS\s*\d*|HOOK|INSTRUMENTAL|TAG|ENDING|SECTION\s*\d*|STANZA\s*\d*|END|REPEAT\s+CHORUS|REPEAT\s+PRE-?CHORUS\s*\d*)(\s*\(\d+x?\))?\s*:?\s*$/i
 
 /** Editor / import line → dashed section break in the chart preview (like tamilchristiansongs &lt;p&gt; gaps). */
 export const CHART_SECTION_RULE_LINE = '---'
@@ -70,6 +70,8 @@ function parseMangledOcrSectionLabel(trimmed: string): string | null {
     return `VERSE ${n}`
   }
 
+  if (/^versel$/i.test(lettersOnly)) return 'VERSE 1'
+
   return null
 }
 
@@ -78,7 +80,7 @@ function lineContainsLyricScript(line: string): boolean {
 }
 
 export function parsePlainSectionLabel(trimmed: string): string | null {
-  const t = trimmed.replace(/\s+/g, ' ').trim()
+  const t = trimmed.replace(/\s+/g, ' ').replace(/:+\s*$/, '').trim()
   if (SECTION_LABEL_LINE.test(t)) {
     const upper = t.toUpperCase()
     const num = upper.match(/\d+/)?.[0]

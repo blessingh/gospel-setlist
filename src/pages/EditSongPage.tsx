@@ -27,6 +27,7 @@ export function EditSongPage() {
           <SongEditorForm
             initial={song}
             catalog={songs}
+            draftScope={`edit:${song.id}`}
             submitLabel="Save changes"
             onCancelTo={`/songs/${song.id}`}
             onSubmit={async (input) => {

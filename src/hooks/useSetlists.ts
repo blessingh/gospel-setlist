@@ -14,6 +14,7 @@ import {
   upsertSetlistInCatalog,
 } from '../lib/cache/setlistCatalogMemory'
 import { useAuth } from '../lib/auth/AuthProvider'
+import { isSongEditorRoute } from '../lib/routes/isSongEditorRoute'
 import { canManageOrgCatalog, isViewer } from '../lib/auth/roles'
 import { useUserOrganizations } from './useUserOrganizations'
 import type {
@@ -75,6 +76,7 @@ export function useSetlists() {
   useEffect(() => {
     function onVisible() {
       if (document.visibilityState !== 'visible' || authLoading) return
+      if (isSongEditorRoute()) return
       void loadSetlistCatalog({
         cacheKey,
         supabaseReady,

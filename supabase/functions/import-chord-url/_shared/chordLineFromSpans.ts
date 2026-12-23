@@ -1,4 +1,7 @@
-import { IMPORT_CHORD_TOKEN_RE } from './importChordTokens.ts'
+import {
+  IMPORT_CHORD_TOKEN_RE,
+  normalizeWtChordSymbol,
+} from './importChordTokens.ts'
 
 /** Space-aligned chord row for monospace lyric line (shared import / paste). */
 export function buildChordLineFromSpans(
@@ -11,7 +14,8 @@ export function buildChordLineFromSpans(
     lyricLine.length > 0 ? Array.from({ length: lyricLine.length }, () => ' ') : []
 
   let lastEnd = -1
-  for (const { lyricIndex, chord } of sorted) {
+  for (const { lyricIndex, chord: rawChord } of sorted) {
+    const chord = normalizeWtChordSymbol(rawChord)
     if (!chord) continue
     let start = lyricIndex
     if (lastEnd >= 0) {

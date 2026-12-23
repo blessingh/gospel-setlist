@@ -2,7 +2,7 @@ import { decodeHtmlEntities } from './htmlEntities.ts'
 
 /** Letter chords incl. slash bass (/Fm), slash-lead (/Gsus4), extensions. */
 const QUAL =
-  '(?:m7|maj7|m|maj|min|7|9|11|13|sus\\d*|add\\d*|dim|aug)?'
+  '(?:m7|maj7|m|maj|min|7|9|11|13|sus\\d*|add\\d*|dim|aug|[2-6])?'
 
 export const IMPORT_CHORD_TOKEN_RE = new RegExp(
   `/[A-G][#b]?${QUAL}(?:\\/[A-G][#b]?m?)?|[A-G][#b]?${QUAL}(?:\\/[A-G][#b]?m?)?`,
@@ -20,6 +20,17 @@ export function normalizeImportChordSpelling(raw: string): string {
     .replace(/\(([A-G][#b]?)\)/g, '/$1')
     .replace(/\u00a0/g, ' ')
     .trim()
+}
+
+/** Worship Together: Ab(add4) → Abadd4; keep Gb2 as one token. */
+export function normalizeWtChordSymbol(raw: string): string {
+  let t = normalizeImportChordSpelling(raw).replace(/\s+/g, '')
+  if (!t) return ''
+  t = t.replace(
+    /^([A-G][#b]?)\((add|sus)(\d+)\)$/i,
+    (_, root, kind, n) => `${root}${kind.toLowerCase()}${n}`,
+  )
+  return t
 }
 
 export function tokenizeImportChordText(

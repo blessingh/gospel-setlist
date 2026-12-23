@@ -10,13 +10,27 @@ export function normalizeImportChordSpelling(raw: string): string {
     .trim()
 }
 
+/**
+ * Worship Together / CCLI spellings → single reflow + parse tokens.
+ * e.g. Ab(add4) → Abadd4, Gb2 stays Gb2 (not “Gb” + “2”).
+ */
+export function normalizeWtChordSymbol(raw: string): string {
+  let t = normalizeImportChordSpelling(raw).replace(/\s+/g, '')
+  if (!t) return ''
+  t = t.replace(
+    /^([A-G][#b♯♭]?)\((add|sus)(\d+)\)$/i,
+    (_, root, kind, n) => `${root}${kind.toLowerCase()}${n}`,
+  )
+  return t
+}
+
 export function normalizeChordRowToken(token: string): string {
   return normalizeImportChordSpelling(token)
 }
 
 /** Site/OCR glitches before chord recognition (display + isChordLine). */
 export function repairChordToken(token: string): string {
-  const t = normalizeChordRowToken(token)
+  const t = normalizeChordRowToken(token).replace(/™/g, 'm7')
   if (/^FEm\/D$/i.test(t)) return 'Fm/Em'
   if (/^FE([A-G][#b♯♭]?m?)$/i.test(t)) return `Fm/${t.slice(2)}`
   return t
