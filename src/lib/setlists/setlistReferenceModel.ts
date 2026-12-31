@@ -99,7 +99,9 @@ export function buildSetlistReferenceModel(
         counter += 1
         const title =
           row.songs.length > 1
-            ? formatMedleyTitle(row.songIds, getSong)
+            ? formatMedleyTitle(row.songIds, getSong, (song) =>
+                song ? songDisplayTitle(song, titleLanguage) : 'Song',
+              )
             : row.songs[0]
               ? songDisplayTitle(row.songs[0], titleLanguage)
               : '—'

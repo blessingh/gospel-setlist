@@ -51,8 +51,9 @@ export function songTitleForList(song: Song | undefined): string {
 export function formatMedleyTitle(
   songIds: string[],
   getSong: (id: string) => Song | undefined,
+  titleForSong: (song: Song | undefined) => string = songTitleForList,
 ): string {
-  return songIds.map((id) => songTitleForList(getSong(id))).join(' / ')
+  return songIds.map((id) => titleForSong(getSong(id))).join(' / ')
 }
 
 /** One key when all match; otherwise unique keys in order without repeats. */
