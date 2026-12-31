@@ -11,6 +11,8 @@ export type SetlistCatalogSnapshot = {
 const listeners = new Set<() => void>()
 
 let scopeKey = ''
+let catalogMutations = 0
+
 let state: SetlistCatalogSnapshot = {
   setlists: [],
   loading: false,
@@ -47,6 +49,29 @@ export function getSetlistCatalogSnapshot(): SetlistCatalogSnapshot {
 
 export function getSetlistCatalogScopeKey(): string {
   return scopeKey
+}
+
+export function hasSetlistCatalogMutations(): boolean {
+  return catalogMutations > 0
+}
+
+export function beginSetlistCatalogMutation(): void {
+  catalogMutations += 1
+}
+
+export function endSetlistCatalogMutation(): void {
+  catalogMutations = Math.max(0, catalogMutations - 1)
+}
+
+export async function withSetlistCatalogMutation<T>(
+  fn: () => Promise<T>,
+): Promise<T> {
+  beginSetlistCatalogMutation()
+  try {
+    return await fn()
+  } finally {
+    endSetlistCatalogMutation()
+  }
 }
 
 export function beginSetlistCatalogScope(cacheKey: string): void {

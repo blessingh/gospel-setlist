@@ -515,6 +515,7 @@ export async function reorderSetlistSongsInDb(
   appSetlistId: string,
   orderedSongSlugs: string[],
   userId: string,
+  songSectionsBySlug: Record<string, SetlistSongSection> = {},
 ): Promise<SetlistSummary> {
   if (!supabase) throw new Error('Not connected')
   const setlistUuid = await setlistUuidByAppId(appSetlistId)
@@ -547,12 +548,16 @@ export async function reorderSetlistSongsInDb(
       const songUuid = slugMap.get(slug)
       if (!songUuid) return null
       const meta = metaBySongUuid.get(songUuid)
+      const clientSection = songSectionsBySlug[slug]
+      const section = clientSection
+        ? normalizeSetlistSongSection(clientSection)
+        : (meta?.section ?? 'worship')
       return {
         setlist_id: setlistUuid,
         song_id: songUuid,
         position: index + 1,
         notes: meta?.notes ?? null,
-        section: meta?.section ?? 'worship',
+        section,
         team_key: meta?.team_key ?? null,
         medley_id: meta?.medley_id ?? null,
       }
@@ -602,41 +607,28 @@ export async function updateSetlistSongSectionInDb(
   appSetlistId: string,
   songSlug: string,
   section: SetlistSongSection,
-  userId: string,
-): Promise<SetlistSummary> {
+  _userId: string,
+): Promise<SetlistSongSection> {
   if (!supabase) throw new Error('Not connected')
-  const setlistUuid = await setlistUuidByAppId(appSetlistId)
-  if (!setlistUuid) throw new Error('Setlist not found')
 
-  const orgId = await getSetlistOrganizationId(setlistUuid)
-  const slugMap = await resolveSongUuidsBySlugs(orgId, [songSlug])
-  const songUuid = slugMap.get(songSlug)
-  if (!songUuid) throw new Error('Song not found')
+  const { data, error } = await supabase.rpc('gs_set_setlist_item_section', {
+    p_setlist_app_id: appSetlistId,
+    p_song_app_id: songSlug,
+    p_section: section,
+  })
 
-  const { error } = await supabase
-    .from('gs_setlist_items')
-    .update({ section })
-    .eq('setlist_id', setlistUuid)
-    .eq('song_id', songUuid)
+  if (error) {
+    const msg = error.message?.trim()
+    if (msg?.includes('gs_set_setlist_item_section')) {
+      throw new Error(
+        'Could not save section. Deploy Supabase migration 021 (Opening song / section RPC) and reload the API schema.',
+      )
+    }
+    throw new Error(msg || 'Could not save section')
+  }
 
-  if (error) throw new Error(error.message)
-
-  const { data: row, error: fetchErr } = await supabase
-    .from('gs_setlists')
-    .select(
-      'id, organization_id, title, service_date, notes, is_shared, owner_user_id, kind, sunday_slot, share_enabled, scope, legacy_id, share_slug',
-    )
-    .eq('id', setlistUuid)
-    .single()
-
-  if (fetchErr || !row) throw new Error(fetchErr?.message ?? 'Reload failed')
-
-  const favorites = await fetchFavoriteSetlistIds(userId)
-  const songData = await fetchSetlistSongDataForSetlists([setlistUuid])
-  return dbSetlistToApp(
-    row as DbSetlistRow,
-    songData.get(setlistUuid) ?? emptySetlistSongs(),
-    favorites.has(setlistUuid),
+  return normalizeSetlistSongSection(
+    typeof data === 'string' ? data : section,
   )
 }
 

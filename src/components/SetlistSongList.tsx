@@ -216,6 +216,7 @@ function SetlistSongRowItem({
   const draftTrimmed = draft.trim()
   const noteDisabled = busy || savingNote
   const [sectionSaving, setSectionSaving] = useState(false)
+  const [sectionError, setSectionError] = useState<string | null>(null)
   useEffect(() => {
     setDraft(noteValue)
   }, [noteValue])
@@ -394,18 +395,38 @@ function SetlistSongRowItem({
               </span>
             ) : null}
             <span className="setlist-song-head__section">
+              {sectionError ? (
+                <span
+                  className="setlist-section-save-error text-xs"
+                  role="alert"
+                  title={sectionError}
+                >
+                  Section not saved
+                </span>
+              ) : null}
               {canEditSection && onSongSectionChange ? (
                 <SetlistSectionMenu
                   value={sectionValue}
                   disabled={busy || sectionSaving}
                   ariaLabel={`Section for ${songLabel}`}
                   onChange={(next) => {
+                    setSectionError(null)
                     setSectionSaving(true)
                     void (async () => {
-                      for (const s of songs) {
-                        await onSongSectionChange!(s.id, next)
+                      try {
+                        for (const s of songs) {
+                          await onSongSectionChange!(s.id, next)
+                        }
+                      } catch (e) {
+                        setSectionError(
+                          e instanceof Error
+                            ? e.message
+                            : 'Could not save section',
+                        )
+                      } finally {
+                        setSectionSaving(false)
                       }
-                    })().finally(() => setSectionSaving(false))
+                    })()
                   }}
                 />
               ) : (

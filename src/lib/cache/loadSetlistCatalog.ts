@@ -9,6 +9,7 @@ import { readCachedSetlists } from './dbCache'
 import {
   getSetlistCatalogSnapshot,
   beginSetlistCatalogScope,
+  hasSetlistCatalogMutations,
   replaceSetlistCatalog,
   setSetlistCatalogMeta,
 } from './setlistCatalogMemory'
@@ -85,6 +86,11 @@ export async function loadSetlistCatalog(options: {
         await seedSongsIfEmpty()
       }
       await seedSetlistsIfEmpty(user.id)
+
+      if (force && hasSetlistCatalogMutations()) {
+        setSetlistCatalogMeta({ loading: false })
+        return
+      }
 
       const fresh = await fetchSetlistsFromDb(user.id)
       replaceSetlistCatalog(fresh, { loading: false, error: null })

@@ -28,6 +28,8 @@ Edge Functions deploy via the **Management API** (`curl`) — **no Docker** requ
 |---------|-----------------|
 | `npm run deploy:import-chord-url` | `import-chord-url` (chord URL import) |
 | `npm run deploy:supabase-fn -- admin-users` | Any edge function by name |
+| `npm run deploy:setlist-section-rpc` | SQL migration 021 (Opening song / section RPC) |
+| `npm run deploy:supabase-migration -- path/to/file.sql` | Any single migration file |
 
 Examples:
 
@@ -41,8 +43,11 @@ npm run deploy:supabase-fn -- admin-users
 Use the Supabase CLI against the linked project only — not local `supabase start`:
 
 ```bash
-npx supabase db query --remote=gkjwgoxxkcuqbxfegrgq --yes -f supabase/migrations/019_setlist_item_medley.sql
+npm run deploy:setlist-section-rpc
+# or: npm run deploy:supabase-migration -- supabase/migrations/019_setlist_item_medley.sql
 ```
+
+`deploy:supabase-migration` uses the Management API via **curl** (same token as edge deploys). The Supabase CLI `db query` command may fail with `Transport error` on some machines even when the token is valid.
 
 See [SUPABASE_MIGRATIONS.md](./SUPABASE_MIGRATIONS.md). Prefer `db query -f` for one-off SQL; avoid `db push` unless you intend to sync migration history.
 

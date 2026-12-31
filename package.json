@@ -12,7 +12,9 @@
     "promote:admin": "npx tsx scripts/promote-self-admin.ts",
     "deploy:import-chord-url": "bash scripts/deploy-import-chord-url.sh",
     "deploy:admin-users": "bash scripts/deploy-admin-users.sh",
-    "deploy:supabase-fn": "bash scripts/deploy-supabase-function.sh"
+    "deploy:supabase-fn": "bash scripts/deploy-supabase-function.sh",
+    "deploy:supabase-migration": "bash scripts/deploy-supabase-migration.sh",
+    "deploy:setlist-section-rpc": "bash scripts/deploy-supabase-migration.sh supabase/migrations/021_setlist_section_update_rpc.sql"
   },
   "dependencies": {
     "@indic-transliteration/sanscript": "^1.3.6",

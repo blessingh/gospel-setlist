@@ -255,22 +255,40 @@ export async function deleteSongsFromDb(
   return { removed, failed }
 }
 
+/** Map catalog ids (slug or uuid) → gs_songs.id for setlist item writes. */
 export async function resolveSongUuidsBySlugs(
   orgId: string,
   slugs: string[],
 ): Promise<Map<string, string>> {
   if (!supabase || slugs.length === 0) return new Map()
-  const { data, error } = await supabase
+  const unique = [...new Set(slugs)]
+  const map = new Map<string, string>()
+
+  const { data: bySlug, error } = await supabase
     .from('gs_songs')
     .select('id, slug')
     .eq('organization_id', orgId)
-    .in('slug', slugs)
+    .in('slug', unique)
 
   if (error) throw new Error(error.message)
-  const map = new Map<string, string>()
-  for (const row of data ?? []) {
+  for (const row of bySlug ?? []) {
     if (row.slug) map.set(row.slug, row.id)
   }
+
+  const missing = unique.filter((id) => !map.has(id))
+  if (missing.length > 0) {
+    const { data: byId, error: idErr } = await supabase
+      .from('gs_songs')
+      .select('id, slug')
+      .eq('organization_id', orgId)
+      .in('id', missing)
+    if (idErr) throw new Error(idErr.message)
+    for (const row of byId ?? []) {
+      map.set(row.id, row.id)
+      if (row.slug) map.set(row.slug, row.id)
+    }
+  }
+
   return map
 }
 
