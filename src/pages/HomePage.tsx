@@ -9,10 +9,7 @@ import {
   groupSundaySetlists,
 } from '../data/sampleSetlists'
 import { formatSundayServiceDate, formatServiceDate } from '../lib/dates/formatServiceDate'
-import {
-  christmasSetlistsForHome,
-  isAdventChristmasSeason,
-} from '../lib/setlists/christmasSetlist'
+import { christmasSetlistsForHome } from '../lib/setlists/christmasSetlist'
 import type { SetlistSummary, SundayServiceSlot } from '../types/setlist'
 import { SUNDAY_SLOT_LABEL } from '../types/setlist'
 import type { Song } from '../types/song'
@@ -281,8 +278,7 @@ export function HomePage() {
   const favorites = filterSetlists(setlists, 'favorites')
   const christmasFeatured = christmasSetlistsForHome(setlists)
   const christmasIds = new Set(christmasFeatured.map((s) => s.id))
-  const festiveHome =
-    isAdventChristmasSeason() || christmasFeatured.length > 0
+  const festiveHome = christmasFeatured.length > 0
   const { groups: sundayGroups, other: otherUpcoming } =
     groupSundaySetlists(upcoming)
 
@@ -322,7 +318,7 @@ export function HomePage() {
               <span className="home-welcome__festive-mark" aria-hidden>
                 ✦
               </span>{' '}
-              {isAdventChristmasSeason() ? 'Christmas season' : 'Seasonal'}
+              Christmas season
               <span aria-hidden> · </span>
               {activeOrg?.name ?? 'Worship team'}
             </>
@@ -334,7 +330,7 @@ export function HomePage() {
           Hello{user?.displayName ? `, ${user.displayName.split(' ')[0]}` : ''}
         </h1>
         <p className="home-welcome__sub">
-          {christmasFeatured.length > 0 && christmasSongTotal > 0
+          {festiveHome && christmasSongTotal > 0
             ? `${christmasSongTotal} songs on your Christmas setlist${christmasFeatured.length > 1 ? 's' : ''}.`
             : nextSunday
               ? totalSongsThisSunday > 0

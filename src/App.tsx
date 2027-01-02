@@ -18,6 +18,8 @@ import { AdminChurchesPage } from './pages/AdminChurchesPage'
 import { AdminUsersPage } from './pages/AdminUsersPage'
 import { AdminUsageReportPage } from './pages/AdminUsageReportPage'
 import { SongPage } from './pages/SongPage'
+import { PadsPage } from './pages/PadsPage'
+import { MetronomePage } from './pages/MetronomePage'
 export default function App() {
   return (
     <AuthProvider>
@@ -34,6 +36,8 @@ export default function App() {
                 <Route path="songs/:songId/edit" element={<EditSongPage />} />
                 <Route path="songs/:songId" element={<SongPage />} />
                 <Route path="add" element={<Navigate to="/songs/new" replace />} />
+                <Route path="pads" element={<PadsPage />} />
+                <Route path="metronome" element={<MetronomePage />} />
                 <Route path="setlists" element={<SetlistsPage />} />
                 <Route path="setlists/new" element={<CreateSetlistPage />} />
                 <Route path="setlists/:setlistId" element={<SetlistDetailPage />} />

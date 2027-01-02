@@ -10,6 +10,8 @@ export function MainNav() {
     { to: '/', label: 'Home', end: true },
     { to: '/songs', label: 'Songs', end: false },
     { to: '/setlists', label: 'Setlists', end: false },
+    { to: '/pads', label: 'Pads', end: false },
+    { to: '/metronome', label: 'Metronome', end: false },
     ...(appAdmin
       ? [
           { to: '/admin/users', label: 'Users', end: false as const },
