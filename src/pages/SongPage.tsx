@@ -10,6 +10,8 @@ import {
   type ChartContentMode,
 } from '../lib/chords/chartContentMode'
 import { SongFavoriteButton } from '../components/SongFavoriteButton'
+import { SongChartFontControls } from '../components/SongChartFontControls'
+import { SongYoutubeSearchButton } from '../components/SongYoutubeSearchButton'
 import { IconStageMode } from '../components/SetlistToolbarIcons'
 import { TransposeKeySelect } from '../components/TransposeKeySelect'
 import { resolveSongChartForDisplay } from '../lib/chords/transposeChartContent'
@@ -21,6 +23,7 @@ import { useSetlistTeamKey } from '../hooks/useSetlistTeamKey'
 import { getStoredSongViewKey } from '../lib/chords/songViewKeyStore'
 import { resolveYourViewKey } from '../lib/chords/resolveSongKeys'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useSongChartFontScale } from '../hooks/useSongChartFontScale'
 import { useSongTransposeKey } from '../hooks/useSongTransposeKey'
 import { usePreferences } from '../hooks/usePreferences'
 import { SetlistSongNav } from '../components/SetlistSongNav'
@@ -79,6 +82,7 @@ export function SongPage() {
     })
   }, [song, songId, searchParams, setlistTeamKey, inSetlist])
   const [contentMode, setContentMode] = useState<ChartContentMode>('chords')
+  const chartFont = useSongChartFontScale()
 
   useEffect(() => {
     if (song) {
@@ -202,6 +206,12 @@ export function SongPage() {
               onChange={setContentMode}
               compact
             />
+            <SongChartFontControls
+              canDecrease={chartFont.canDecrease}
+              canIncrease={chartFont.canIncrease}
+              onDecrease={chartFont.decrease}
+              onIncrease={chartFont.increase}
+            />
             <SongFavoriteButton
               size="compact"
               isFavorite={!!song.isFavorite}
@@ -209,6 +219,7 @@ export function SongPage() {
                 toggleSongFavorite(song.id, !song.isFavorite)
               }
             />
+            <SongYoutubeSearchButton song={song} />
             {lettersMode ? (
               <TransposeKeySelect
                 value={viewKey}
@@ -258,6 +269,7 @@ export function SongPage() {
         userKey={viewKey}
         notation={prefs.notation}
         contentMode={contentMode}
+        fontScale={chartFont.scale}
         chartLabel={`Chord chart for ${titleForDisplay}`}
       />
 

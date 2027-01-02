@@ -11,6 +11,7 @@ import { isChordLine, isChordToken } from './chordLineDetect'
 import { shouldDropLyricLeakChordRow } from './lyricChordLeak'
 import { isGarbageScrapeChordRow, repairBrokenWtChordLine } from './scrapeChordRow'
 import { sanitizeMixedChordRow } from './sanitizeChordRow'
+import { bracketChartLinesToChart } from './bracketChartLines'
 import { parsePlainSectionLabel } from './sectionLabels'
 
 const LETTER_CHORD_START =
@@ -191,7 +192,10 @@ function nextNonEmptyTrimmed(lines: string[], from: number): number {
 }
 
 export function normalizePastedChartText(raw: string): string {
-  const lines = decodeChartEntityLeaks(raw).replace(/\r\n/g, '\n').split('\n')
+  const prepped = raw.includes('[')
+    ? bracketChartLinesToChart(decodeChartEntityLeaks(raw))
+    : decodeChartEntityLeaks(raw)
+  const lines = prepped.replace(/\r\n/g, '\n').split('\n')
   const out: string[] = []
   let i = 0
 

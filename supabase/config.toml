@@ -4,3 +4,6 @@ project_id = "gkjwgoxxkcuqbxfegrgq"
 # Chord URL import: anon + apikey invoke (see docs/SUPABASE_DASHBOARD_IMPORT_CHORD_URL.md)
 [functions.import-chord-url]
 verify_jwt = false
+
+[functions.import-youtube]
+verify_jwt = false

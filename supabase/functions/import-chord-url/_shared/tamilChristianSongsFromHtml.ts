@@ -1,5 +1,6 @@
+import { buildChordLineFromSpans } from './chordLineFromSpans.ts'
 import { stripHtmlLyricFragment } from './htmlEntities.ts'
-import { parseAnchoredChordLine } from './parseAnchoredChordLine.ts'
+import { pushImportChordsFromField } from './importChordTokens.ts'
 import {
   normalizeImportKeyLabel,
   parseKeyFromHtmlMeta,
@@ -14,18 +15,28 @@ export interface TamilChristianSongsImport {
   sourceUrl: string
 }
 
-const CHORD_ANCHOR_RE =
-  /<span class="chord-anchor"><span class="chord-stack"><span class="chord-name" data-chord="([^"]+)">[^<]*<\/span><\/span><\/span>/g
+/** Each chord-name span (one site may stack Gm + Cm inside a single chord-anchor). */
+const CHORD_NAME_DATA_RE =
+  /<span class="chord-name" data-chord="([^"]+)"[^>]*>[\s\S]*?<\/span>/gi
 
 function parseLineSpanInner(
   inner: string,
 ): { chordLine: string; lyricLine: string } | null {
-  return parseAnchoredChordLine(
-    inner,
-    CHORD_ANCHOR_RE,
-    (m) => m[1]!,
-    stripHtmlLyricFragment,
-  )
+  const chords: Array<{ lyricIndex: number; chord: string }> = []
+  let lyric = ''
+  let lastIndex = 0
+  CHORD_NAME_DATA_RE.lastIndex = 0
+  let match: RegExpExecArray | null
+  while ((match = CHORD_NAME_DATA_RE.exec(inner)) !== null) {
+    lyric += stripHtmlLyricFragment(inner.slice(lastIndex, match.index))
+    pushImportChordsFromField(chords, match[1]!, lyric.length)
+    lastIndex = match.index + match[0].length
+  }
+  lyric += stripHtmlLyricFragment(inner.slice(lastIndex))
+  const lyricLine = lyric.trim()
+  if (!lyricLine || chords.length === 0) return null
+  const chordLine = buildChordLineFromSpans(chords, lyric)
+  return { chordLine, lyricLine }
 }
 
 function extractChordDisplayBlock(html: string, id: string): string | null {

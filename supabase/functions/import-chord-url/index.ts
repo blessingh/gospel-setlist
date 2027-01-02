@@ -3,6 +3,8 @@
  * Deploy includes ../_shared/ (Supabase CLI or Dashboard with shared files).
  */
 
+import { fetchChordsForChristImport } from './_shared/chordsForChristImport.ts'
+import { isChordsForChristHost } from './_shared/chordsForChristUrl.ts'
 import { parseChordImportPage } from './_shared/chordImportRouter.ts'
 import { assertAllowedChordImportUrl } from './_shared/allowedImportUrl.ts'
 
@@ -35,6 +37,11 @@ Deno.serve(async (req) => {
 
     const parsedUrl = assertAllowedChordImportUrl(url)
     const host = parsedUrl.hostname.replace(/^www\./, '')
+
+    if (isChordsForChristHost(host)) {
+      return json(await fetchChordsForChristImport(parsedUrl))
+    }
+
     const res = await fetch(parsedUrl.href, {
       headers: {
         'User-Agent':

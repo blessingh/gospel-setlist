@@ -1,3 +1,4 @@
+import { bracketChartLinesToChart } from '../chords/bracketChartLines'
 import { normalizePastedChartText } from '../chords/pasteChartNormalize'
 import { resolveImportChartKey } from '../chords/resolveImportChartKey'
 import { ensureChartSectionRules } from '../chords/sectionLabels'
@@ -62,8 +63,12 @@ export async function fetchChordUrlImport(
     throw new Error('No chart text returned')
   }
 
+  const fromSite = payload.rawChart ?? ''
+  const withBrackets = fromSite.includes('[')
+    ? bracketChartLinesToChart(fromSite)
+    : fromSite
   const rawChart = ensureChartSectionRules(
-    normalizePastedChartText(payload.rawChart),
+    normalizePastedChartText(withBrackets),
   )
 
   return {

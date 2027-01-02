@@ -1,3 +1,4 @@
+import { assertChordsForChristImportUrl } from './chordsForChristUrl.ts'
 import {
   assertWorshipAllDaysUrl,
   isWorshipAllDaysHost,
@@ -30,6 +31,10 @@ export function assertAllowedChordImportUrl(urlString: string): URL {
 
   const host = url.hostname.replace(/^www\./, '')
 
+  if (host === 'chordsforchrist.com') {
+    return assertChordsForChristImportUrl(url)
+  }
+
   if (isWorshipAllDaysHost(host)) {
     assertWorshipAllDaysUrl(url)
     return url
@@ -42,7 +47,7 @@ export function assertAllowedChordImportUrl(urlString: string): URL {
 
   if (!CHORD_SITE_HOSTS.has(host)) {
     throw new Error(
-      'This host is not supported yet. Use tamilchristiansongs.in, thegodsmusic.com, worshipalldays.com, or worshiptogether.com.',
+      'This host is not supported yet. Use chordsforchrist.com, tamilchristiansongs.in, thegodsmusic.com, worshipalldays.com, or worshiptogether.com.',
     )
   }
   if (!/\/chords\//i.test(url.pathname)) {

@@ -86,6 +86,10 @@ export function SongImportUrlDialog({
           <strong className="font-semibold text-[var(--text)]">
             worshiptogether.com
           </strong>
+          , or{' '}
+          <strong className="font-semibold text-[var(--text)]">
+            chordsforchrist.com
+          </strong>
           . We fetch chords and line them up in the editor for you to review
           before saving.
         </p>

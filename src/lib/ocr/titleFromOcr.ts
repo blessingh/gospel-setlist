@@ -33,12 +33,24 @@ export interface ExtractedTitles {
   title: string
 }
 
+function scoreLatinTitleLine(line: string): number {
+  let score = 0
+  if (/\s[-–]\s*[A-G][#b♯♭]?m?\b/i.test(line)) score += 28
+  if (/\([A-G][#b♯♭]?m?\)/i.test(line)) score += 8
+  const words = line.match(/[A-Za-z]{3,}/g) ?? []
+  score += words.length * 5
+  if (words.some((w) => w.length >= 6)) score += 12
+  if (/^[a-z]{1,2}\s+[A-Z]/i.test(line)) score += 6
+  if (words.length <= 2 && line.length < 14) score -= 15
+  return score
+}
+
 export function extractTitlesFromHeaderLines(
   headerLines: string[],
   romanizeTamil: (tamil: string) => string,
 ): ExtractedTitles {
   let titleTa: string | undefined
-  let titleEn: string | undefined
+  let bestLatin: { line: string; score: number } | undefined
 
   for (const raw of headerLines) {
     const line = raw.replace(/^\d+[\s.)]+/, '').trim()
@@ -51,11 +63,16 @@ export function extractTitlesFromHeaderLines(
       if (!titleTa) titleTa = line
       continue
     }
-    if (latin) {
-      if (!titleEn) titleEn = line
-      continue
+    if (latin || looksLikeTitle(line)) {
+      const score = scoreLatinTitleLine(line)
+      if (!bestLatin || score > bestLatin.score) {
+        bestLatin = { line, score }
+      }
     }
   }
+
+  let titleEn =
+    bestLatin && bestLatin.score >= 8 ? bestLatin.line : undefined
 
   if (titleTa && !titleEn) {
     titleEn = romanizeTamil(titleTa)

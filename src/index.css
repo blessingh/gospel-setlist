@@ -1475,6 +1475,10 @@ a.icon-btn {
   max-width: 100%;
 }
 
+.chord-sheet-content {
+  font-size: calc(15px * var(--chord-sheet-scale, 1));
+}
+
 .chord-sheet-content .sheet-pair--words {
   display: flex;
   flex-wrap: wrap;
@@ -1491,7 +1495,7 @@ a.icon-btn {
 
 .chord-sheet-content .sheet-pair--words .chord-token {
   min-height: 1.15em;
-  font-size: 0.95rem;
+  font-size: 0.95em;
   font-weight: 700;
   line-height: 1.15;
   color: var(--chord-color);
@@ -1521,7 +1525,7 @@ a.icon-btn {
     'SF Mono',
     'Menlo',
     monospace;
-  font-size: 0.95rem;
+  font-size: 0.95em;
   font-weight: 700;
   line-height: 1.15;
   color: var(--chord-color);
@@ -1538,7 +1542,7 @@ a.icon-btn {
   color: var(--lyric-color);
   font-weight: 500;
   line-height: 1.3;
-  font-size: 0.875rem;
+  font-size: 0.875em;
 }
 
 .chord-sheet-content .label {
@@ -1549,7 +1553,7 @@ a.icon-btn {
   padding: 0.25rem 0.65rem 0.25rem 0.5rem;
   border-radius: 0.4rem;
   border-left: 3px solid var(--border);
-  font-size: 11px;
+  font-size: 0.73em;
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -1605,7 +1609,7 @@ a.icon-btn {
 
 .chord-sheet-content .inline-chordpro .lyrics {
   color: var(--lyric-color);
-  font-size: 0.875rem;
+  font-size: 0.875em;
   line-height: 1.3;
 }
 
@@ -1616,13 +1620,13 @@ a.icon-btn {
 @media (max-width: 639px) {
   .chord-sheet-content .lyric-line,
   .chord-sheet-content .inline-chordpro .lyrics {
-    font-size: 0.9375rem;
+    font-size: 0.9375em;
     line-height: 1.45;
   }
 
   .chord-sheet-content .chord-line,
   .chord-sheet-content .sheet-pair--words .chord-token {
-    font-size: 1rem;
+    font-size: 1em;
   }
 
   .stage-sheet .chord-sheet-content {
@@ -5151,6 +5155,11 @@ a.icon-btn {
     height: 2.25rem;
   }
 
+  .song-page-icon-btn--youtube {
+    width: 2rem;
+    height: 2rem;
+  }
+
   .song-setlist-keys .song-key-legend--cols {
     gap: 0.35rem 0.75rem;
   }
@@ -5188,6 +5197,77 @@ a.icon-btn {
 
 .song-page-icon-btn--stage:hover {
   background: color-mix(in srgb, #7c3aed 12%, var(--surface-hover));
+}
+
+.song-chart-font-controls {
+  display: inline-flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.song-chart-font-btn {
+  min-width: 2.125rem;
+  height: 2.125rem;
+  padding: 0 0.35rem;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.song-chart-font-btn:first-child {
+  border-right: 1px solid var(--border);
+}
+
+.song-chart-font-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.song-chart-font-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .song-chart-font-btn {
+    min-width: 2rem;
+    height: 2rem;
+  }
+}
+
+.song-page-icon-btn--youtube {
+  width: 2.125rem;
+  height: 2.125rem;
+  color: #fff;
+  border-color: color-mix(in srgb, #dc2626 55%, var(--border));
+  background: #dc2626;
+}
+
+.song-page-icon-btn--youtube svg {
+  width: 21px;
+  height: 21px;
+}
+
+.song-page-icon-btn--youtube:hover {
+  background: #b91c1c;
+}
+
+:root[data-theme='dark'] .song-page-icon-btn--youtube {
+  color: #fff;
+  border-color: color-mix(in srgb, #f87171 40%, var(--border));
+  background: #b91c1c;
+}
+
+:root[data-theme='dark'] .song-page-icon-btn--youtube:hover {
+  background: #991b1b;
 }
 
 :root[data-theme='dark'] .song-page-icon-btn--stage {

@@ -27,6 +27,7 @@ Edge Functions deploy via the **Management API** (`curl`) — **no Docker** requ
 | Command | What it deploys |
 |---------|-----------------|
 | `npm run deploy:import-chord-url` | `import-chord-url` (chord URL import) |
+| `npm run deploy:import-youtube` | `import-youtube` (YouTube captions + description chord link) |
 | `npm run deploy:supabase-fn -- admin-users` | Any edge function by name |
 | `npm run deploy:setlist-section-rpc` | SQL migration 021 (Opening song / section RPC) |
 | `npm run deploy:supabase-migration -- path/to/file.sql` | Any single migration file |

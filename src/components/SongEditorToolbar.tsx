@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { extractChartFromImage } from '../lib/ocr/extractChartFromImage'
 import { SongImportUrlDialog } from './SongImportUrlDialog'
+import { SongImportYoutubeDialog } from './SongImportYoutubeDialog'
 
 export interface SongEditorImportPayload {
   titleTa?: string
@@ -23,6 +24,7 @@ export function SongEditorToolbar({ onImport, searchQuery }: SongEditorToolbarPr
   const [error, setError] = useState<string | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [urlImportOpen, setUrlImportOpen] = useState(false)
+  const [youtubeImportOpen, setYoutubeImportOpen] = useState(false)
 
   async function handleFile(file: File) {
     setError(null)
@@ -85,6 +87,16 @@ export function SongEditorToolbar({ onImport, searchQuery }: SongEditorToolbarPr
         </button>
         <button
           type="button"
+          className="song-action-chip"
+          onClick={() => setYoutubeImportOpen(true)}
+        >
+          <span className="song-action-chip__icon" aria-hidden>
+            ▶
+          </span>
+          Import YouTube
+        </button>
+        <button
+          type="button"
           className="song-action-chip song-action-chip--primary"
           disabled={scanning}
           onClick={() => inputRef.current?.click()}
@@ -120,6 +132,11 @@ export function SongEditorToolbar({ onImport, searchQuery }: SongEditorToolbarPr
       <SongImportUrlDialog
         open={urlImportOpen}
         onClose={() => setUrlImportOpen(false)}
+        onImport={onImport}
+      />
+      <SongImportYoutubeDialog
+        open={youtubeImportOpen}
+        onClose={() => setYoutubeImportOpen(false)}
         onImport={onImport}
       />
     </div>

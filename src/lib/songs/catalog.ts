@@ -19,20 +19,33 @@ function randomSlugSuffix(): string {
   return Math.random().toString(36).slice(2, 8)
 }
 
-export function slugifySongId(title: string): string {
+function latinSlugPart(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 40)
+}
+
+export function slugifySongId(title: string, titleFallback?: string): string {
   const base =
-    title
-      .trim()
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/\s+/g, '-')
-      .slice(0, 40) || 'song'
+    latinSlugPart(title) ||
+    (titleFallback ? latinSlugPart(titleFallback) : '') ||
+    'song'
   return `${base}-${randomSlugSuffix()}`
 }
 
 export function inputToSong(input: SongInput, id?: string): Song {
   return {
-    id: id ?? slugifySongId(input.titleTa ?? input.titleEn ?? 'song'),
+    id:
+      id ??
+      slugifySongId(
+        input.titleEn ?? input.titleTa ?? 'song',
+        input.titleEn ? input.titleTa : undefined,
+      ),
     titleTa: input.titleTa,
     titleEn: input.titleEn,
     titleTranslit: input.titleTranslit ?? input.titleEn,

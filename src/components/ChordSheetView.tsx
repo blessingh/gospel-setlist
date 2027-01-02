@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import type { ChartContentMode } from '../lib/chords/chartContentMode'
 import { renderSongHtml, type NotationMode } from '../lib/chords/renderSong'
 
@@ -11,6 +11,8 @@ interface ChordSheetViewProps {
   notation: NotationMode
   contentMode?: ChartContentMode
   stage?: boolean
+  /** Multiplier for chart body text (song page reader control). */
+  fontScale?: number
   /** Accessible name for the chart region */
   chartLabel?: string
 }
@@ -23,6 +25,7 @@ export function ChordSheetView({
   notation,
   contentMode = 'chords',
   stage = false,
+  fontScale = 1,
   chartLabel = 'Chord chart',
 }: ChordSheetViewProps) {
   const html = useMemo(() => {
@@ -45,7 +48,10 @@ export function ChordSheetView({
       aria-label={chartLabel}
     >
       <div
-        className="chord-sheet-content text-[15px] leading-snug"
+        className="chord-sheet-content leading-snug"
+        style={
+          { '--chord-sheet-scale': fontScale } as CSSProperties
+        }
         dangerouslySetInnerHTML={{ __html: html }}
       />
     </article>
