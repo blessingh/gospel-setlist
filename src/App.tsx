@@ -16,6 +16,7 @@ import { SongLibraryPage } from './pages/SongLibraryPage'
 import { EditSongPage } from './pages/EditSongPage'
 import { AdminChurchesPage } from './pages/AdminChurchesPage'
 import { AdminUsersPage } from './pages/AdminUsersPage'
+import { AdminUsageReportPage } from './pages/AdminUsageReportPage'
 import { SongPage } from './pages/SongPage'
 export default function App() {
   return (
@@ -38,6 +39,7 @@ export default function App() {
                 <Route path="setlists/:setlistId" element={<SetlistDetailPage />} />
                 <Route path="account" element={<AccountPage />} />
                 <Route path="admin/users" element={<AdminUsersPage />} />
+                <Route path="admin/usage" element={<AdminUsageReportPage />} />
                 <Route path="admin/churches" element={<AdminChurchesPage />} />
               </Route>
             </Route>

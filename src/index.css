@@ -5548,3 +5548,84 @@ a.icon-btn {
   line-height: 1;
   cursor: pointer;
 }
+
+.usage-summary__card {
+  padding: 1rem 1.1rem;
+}
+
+.usage-summary__label {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.usage-summary__value {
+  margin: 0.35rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.usage-chart {
+  padding: 1rem 1.1rem 1.15rem;
+}
+
+.usage-chart__title {
+  margin: 0 0 0.85rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.usage-chart__plot {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+  min-height: 10rem;
+  padding: 0.25rem 0 0;
+}
+
+.usage-chart__bar-wrap {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 9rem;
+  justify-content: flex-end;
+}
+
+.usage-chart__bar {
+  width: 100%;
+  max-width: 2.25rem;
+  border-radius: 0.35rem 0.35rem 0.1rem 0.1rem;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 88%, white),
+    var(--accent)
+  );
+  min-height: 2px;
+  transition: height 0.2s ease;
+}
+
+.usage-chart__label {
+  margin-top: 0.35rem;
+  font-size: 0.625rem;
+  line-height: 1.1;
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.usage-table th,
+.usage-table td {
+  padding: 0.45rem 0.35rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.usage-table tbody tr:last-child td {
+  border-bottom: none;
+}

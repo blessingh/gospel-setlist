@@ -8,6 +8,7 @@ import { SignOutButton } from './SignOutButton'
 import { ThemeToggle } from './ThemeToggle'
 import { APP_NAME } from '../lib/branding'
 import { AppUpdateBanner } from './AppUpdateBanner'
+import { AppUsageTelemetry } from './AppUsageTelemetry'
 
 export function Layout() {
   const { prefs, update } = usePreferences()
@@ -18,6 +19,7 @@ export function Layout() {
 
   return (
     <div className="min-h-dvh bg-[var(--bg)] text-[var(--text)]">
+      <AppUsageTelemetry />
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>

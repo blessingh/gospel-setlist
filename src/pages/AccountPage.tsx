@@ -274,9 +274,13 @@ export function AccountPage() {
 
       {isAppAdmin(user) && (
         <p className="text-muted px-0.5 text-xs">
-          Admins manage team logins under{' '}
+          Admins:{' '}
           <Link to="/admin/users" className="underline">
             Users
+          </Link>
+          ,{' '}
+          <Link to="/admin/usage" className="underline">
+            Usage
           </Link>
           .
         </p>

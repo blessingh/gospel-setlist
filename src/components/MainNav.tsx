@@ -14,6 +14,7 @@ export function MainNav() {
       ? [
           { to: '/admin/users', label: 'Users', end: false as const },
           { to: '/admin/churches', label: 'Churches', end: false as const },
+          { to: '/admin/usage', label: 'Usage', end: false as const },
         ]
       : []),
     {

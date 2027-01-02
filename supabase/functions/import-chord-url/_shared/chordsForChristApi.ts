@@ -1,4 +1,4 @@
-import { bracketChartLinesToChart } from './bracketChartLines.ts'
+import { chartFromChordsForChristLyricsField } from './chordsForChristChordSheetMerge.ts'
 import { normalizeImportKeyLabel } from './normalizeImportKey.ts'
 
 export type ChordsForChristApiSong = {
@@ -31,16 +31,6 @@ function englishTitleFromRecord(song: ChordsForChristApiSong): string | undefine
   const pipe = title.split(/\s*\|\s*/)
   if (pipe.length >= 2 && !/[\u0B80-\u0BFF]/.test(pipe[1]!)) return pipe[1]!.trim()
   return title
-}
-
-function songLyricsToChart(lyrics: string): string {
-  const marker = '\n[Chord sheet]\n'
-  const idx = lyrics.indexOf(marker)
-  const body = idx >= 0 ? lyrics.slice(0, idx) : lyrics
-  if (body.includes('[')) {
-    return bracketChartLinesToChart(body)
-  }
-  return body.trimEnd()
 }
 
 export function matchChordsForChristSong(
@@ -92,7 +82,7 @@ export async function importFromChordsForChristApi(titleHint: string) {
   const song = matchChordsForChristSong(songs, titleHint)
   if (!song?.lyrics?.trim()) return null
 
-  const rawChart = songLyricsToChart(song.lyrics)
+  const rawChart = chartFromChordsForChristLyricsField(song.lyrics)
   if (!rawChart.trim()) return null
 
   return {
